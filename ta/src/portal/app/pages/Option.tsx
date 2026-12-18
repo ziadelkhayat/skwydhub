@@ -1,11 +1,10 @@
 // One modifier option (Catalog → Modifiers → a modifier → an option): its cost against its price, its ingredients (taken
 // off stock when it's picked), allergens, nutritional values and tags, as the old option page had them.
+import { RecordHead, RecordTabs } from "../ui/Record";
 import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
-import { RiArrowLeftLine } from "@remixicon/react";
+import { useNavigate, useParams } from "react-router";
 import { put, softDelete, useCol } from "@/lib/db";
 import { Button } from "@/portal/dashboard/src/components/Button";
-import { Card } from "@/portal/dashboard/src/components/Card";
 import { EditDrawer } from "../ui/EditDrawer";
 import { Allergens, Nutrition, Tags } from "../ui/Extras";
 import { Err, Ingredients, None } from "../ui/Sections";
@@ -26,25 +25,16 @@ export default function Option() {
   const price = +o.price || 0;
   return (
     <>
-      <Link to={back} className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-900 dark:hover:text-gray-50"><RiArrowLeftLine className="size-4" aria-hidden="true" />{m ? String(m.name) : "Modifiers"}</Link>
-      <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-lg font-semibold text-gray-900 sm:text-xl dark:text-gray-50">{o.name}</h1>
-          <p className="mt-1 text-sm text-gray-500">Option of {m ? String(m.name) : "a deleted modifier"}{o.sku ? ` · ${o.sku}` : ""}</p>
-        </div>
-        <Button variant="secondary" onClick={() => { setEdit(true); }}>Edit details</Button>
-      </div>
-      <dl className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-        {([[fixed ? "Fixed cost" : "Ingredients cost", money(cost)], ["Price", price ? money(price) : "Free"], ["Cost of price", price ? (cost / price * 100).toFixed(1) + "%" : "—"]] as [string, string][]).map(([a, b]) => (
-          <Card key={a}><dt className="text-sm text-gray-500">{a}</dt><dd className="mt-1 text-2xl font-semibold text-gray-900 tabular-nums dark:text-gray-50">{b}</dd></Card>))}
-      </dl>
+      <RecordHead back={back} backLabel={m ? String(m.name) : "Modifiers"} image={o.imageUrl} noImage={!o.imageUrl} title={o.name} deleted={o.deleted}
+        sub={"Option of " + (m ? String(m.name) : "a deleted modifier") + (o.sku ? " · " + o.sku : "")}
+        menu={[{ label: "Edit details", onSelect: () => setEdit(true) }]}
+        stats={[["Price", price ? money(price) : "Free"], [fixed ? "Fixed cost" : "Cost", money(cost)], ["Cost %", price ? (cost / price * 100).toFixed(1) + "%" : "—"]]} />
       <Err t={err} />
-      <div className="mt-12 space-y-12">
-        <Ingredients p={o} inv={inv} save={save} what="option" />
-        <Allergens col="modifier_options" rec={o} />
-        <Nutrition col="modifier_options" rec={o} />
-        <Tags type="option" rec={o} />
-      </div>
+      <RecordTabs tabs={[
+        { key: "ingredients", label: "Ingredients", n: (o.ingredients || []).length, node: <Ingredients p={o} inv={inv} save={save} what="option" /> },
+        { key: "allergens", label: "Allergens", n: (o.allergens || []).length, node: <Allergens col="modifier_options" rec={o} /> },
+        { key: "more", label: "More", node: <><Nutrition col="modifier_options" rec={o} /><Tags type="option" rec={o} /></> },
+      ]} />
       <EditDrawer col="modifier_options" row={edit ? o : null} title="Option" fields={optionFields(groups)} onClose={() => setEdit(false)}
         check={(d, oid) => {
           if (d.costingMethod === "fixed" && d.cost == null) return "Enter the fixed cost.";

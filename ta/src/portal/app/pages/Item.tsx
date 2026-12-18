@@ -2,10 +2,10 @@
 // the item's details, its cost against its price, then its modifiers and ingredients, or a combo's choices.
 // Saved on the item as the old back office did: modifiers [{ modifierId, min, max, free }], ingredients [{ itemId, qty }]
 // (qty in the ingredient unit), combo { groups: [{ id, name, pick, items: [{ productId, extra }] }] }.
-import { Thumb } from "../ui/Photo";
+import { RecordHead, RecordTabs } from "../ui/Record";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { RiAddLine, RiArrowDownLine, RiArrowLeftLine, RiArrowUpLine, RiPencilLine } from "@remixicon/react";
+import { RiAddLine, RiArrowDownLine, RiArrowUpLine, RiPencilLine } from "@remixicon/react";
 import { newId, put, softDelete, useCol, type Row } from "@/lib/db";
 import { Badge } from "@/portal/dashboard/src/components/Badge";
 import { Button } from "@/portal/dashboard/src/components/Button";
@@ -53,46 +53,27 @@ export default function Item() {
     try { for (const k of kidIds) await softDelete("products", k); await softDelete("products", p!.id); void nav(back); } catch { setErr("Couldn't delete it. Only the owner or an admin can."); }
   }
 
+  const variantNode = combo ? null : parent ? <Block title="Variants" desc="This item is a variant: it has its own price, modifiers and ingredients.">
+      <p className="text-sm text-gray-700 dark:text-gray-300">A variant of <Link className="font-medium text-blue-600 hover:underline dark:text-blue-500" to={"/catalog/items/" + parent.id}>{parent.name}</Link>.</p></Block>
+    : <Variants p={p} products={products} sets={sets} />;
+  const plain = !combo && !hasVariants;
   return (
     <>
-      <Link to={back} className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-900 dark:hover:text-gray-50"><RiArrowLeftLine className="size-4" aria-hidden="true" />{combo ? "Combos" : "Items"}</Link>
-      <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
-        <div className="flex items-center gap-4">{p.imageUrl ? <Thumb url={p.imageUrl} className="size-16" /> : null}<div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-lg font-semibold text-gray-900 sm:text-xl dark:text-gray-50">{p.name}</h1>
-            {p.deleted && <Badge variant="error">Deleted</Badge>}
-          </div>
-          <p className="mt-1 text-sm text-gray-500">{catName}{p.sku ? ` · ${p.sku}` : ""}{p.barcode ? ` · ${p.barcode}` : ""}</p>
-        </div></div>
-        <div className="flex gap-2">
-          {p.deleted ? <Button variant="secondary" onClick={() => { void restoreItem(products, p).catch(() => setErr("Couldn't restore it.")); }}>Restore</Button> : <>
-            <Button variant="secondary" onClick={() => setEdit(true)}>Edit details</Button>
-            <Button variant="destructive" onClick={() => { void delItem(); }}>Delete</Button></>}
-        </div>
-      </div>
-
-      <dl className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-        {([[combo ? "Cost (cheapest choices)" : p.costingMethod === "fixed" ? "Fixed cost" : "Ingredients cost", money(cost)],
-          ["Price", p.pricingMethod === "open" ? "Open price" : money(price)], ["Cost of price", price ? (cost / price * 100).toFixed(1) + "%" : "—"]] as [string, string][]).map(([a, b]) => (
-          <Card key={a}><dt className="text-sm text-gray-500">{a}</dt><dd className="mt-1 text-2xl font-semibold text-gray-900 tabular-nums dark:text-gray-50">{b}</dd></Card>))}
-      </dl>
+      <RecordHead back={back} backLabel={combo ? "Combos" : "Items"} image={p.imageUrl} title={p.name} deleted={p.deleted}
+        sub={[catName, p.sku, p.barcode].filter(Boolean).join(" · ")}
+        actions={p.deleted ? <Button variant="secondary" onClick={() => { void restoreItem(products, p).catch(() => setErr("Couldn't restore it.")); }}>Restore</Button> : undefined}
+        menu={p.deleted ? [] : [{ label: "Edit details", onSelect: () => setEdit(true) }, { label: "Delete", danger: true, onSelect: () => { void delItem(); } }]}
+        stats={[["Price", p.pricingMethod === "open" ? "Open" : money(price)], [combo ? "Cost (cheapest)" : p.costingMethod === "fixed" ? "Fixed cost" : "Cost", money(cost)], ["Cost %", price ? (cost / price * 100).toFixed(1) + "%" : "—"]]} />
       <Err t={err} />
 
-      <div className="mt-12 space-y-12">
-        {combo ? <Combo p={p} products={products} cats={cats} save={save} />
-          : <>
-            {parent ? <Block title="Variants" desc="This item is a variant: it has its own price, modifiers and ingredients.">
-                <p className="text-sm text-gray-700 dark:text-gray-300">A variant of <Link className="font-medium text-blue-600 hover:underline dark:text-blue-500" to={"/catalog/items/" + parent.id}>{parent.name}</Link>.</p></Block>
-              : <Variants p={p} products={products} sets={sets} />}
-          </>}
-        {!combo && !hasVariants && <>
-            <Modifiers p={p} mods={mods} options={options} save={save} />
-            <Ingredients p={p} inv={inv} save={save} />
-            <Allergens col="products" rec={p} />
-            <Nutrition col="products" rec={p} />
-          </>}
-        <Tags type="product" rec={p} />
-      </div>
+      <RecordTabs tabs={[
+        combo && { key: "choices", label: "Combo choices", n: (p.combo?.groups || []).length, node: <Combo p={p} products={products} cats={cats} save={save} /> },
+        plain && { key: "modifiers", label: "Modifiers", n: (p.modifiers || []).length, node: <Modifiers p={p} mods={mods} options={options} save={save} /> },
+        plain && { key: "ingredients", label: "Ingredients", n: (p.ingredients || []).length, node: <Ingredients p={p} inv={inv} save={save} /> },
+        !combo && { key: "variants", label: "Variants", n: parent ? undefined : (p.variants || []).length, node: variantNode },
+        { key: "more", label: "More", node: <>{plain && <Allergens col="products" rec={p} />}{plain && <Nutrition col="products" rec={p} />}<Tags type="product" rec={p} />
+          {(p.description || p.descriptionAr) && <Block title="Description" desc="Shown on the ordering pages under the item's name."><p className="whitespace-pre-line text-sm text-gray-700 dark:text-gray-300">{[p.description, p.descriptionAr].filter(Boolean).join("\n\n")}</p></Block>}</> },
+      ]} />
 
       <EditDrawer col="products" row={edit ? p : null} title={combo ? "Combo" : "Item"} onClose={() => setEdit(false)}
         fields={combo ? comboFields(cats, groups) : itemFields(cats, groups)} check={d => skuTaken(products, d.sku, p.id)} />

@@ -3,15 +3,15 @@
 // maximum levels per store or warehouse, what it's made of (produced items) and the items that use it; the supplier's items.
 // Supplier links are kept in settings "supplier_items" ({ links: [{ supplierId, itemId, packName, packSize, packCost }] }) and
 // levels in settings "inv_levels" ({ levels: { itemId: { place: { min, par, max } } } }), as before.
+import { RecordHead, RecordTabs } from "../ui/Record";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { RiArrowLeftLine, RiDeleteBinLine, RiPencilLine } from "@remixicon/react";
+import { RiDeleteBinLine, RiPencilLine } from "@remixicon/react";
 import { put, softDelete, useCol, type Row } from "@/lib/db";
 import { coSet, money } from "@/lib/util";
 import { stockAll, supLinks, type SupLink } from "@/skwyd/pages/inv-lib";
 import { Badge } from "@/portal/dashboard/src/components/Badge";
 import { Button } from "@/portal/dashboard/src/components/Button";
-import { Card } from "@/portal/dashboard/src/components/Card";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/portal/dashboard/src/components/Dialog";
 import { Input } from "@/portal/dashboard/src/components/Input";
 import { Label } from "@/portal/dashboard/src/components/Label";
@@ -25,11 +25,6 @@ const live = (r: Row) => !r.deleted;
 const byName = (a: Row, b: Row) => String(a.name).localeCompare(String(b.name));
 const sym = () => String(coSet().currencySymbol || "").trim() || "$";
 const saveLinks = (links: SupLink[]) => put("settings", "supplier_items", { links });
-
-function Back({ to, label }: { to: string; label: string }) {
-  return <Link to={to} className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-900 dark:hover:text-gray-50"><RiArrowLeftLine className="size-4" aria-hidden="true" />{label}</Link>;
-}
-function Stat({ l, v }: { l: string; v: string }) { return <Card><dt className="text-sm text-gray-500">{l}</dt><dd className="mt-1 text-2xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v}</dd></Card>; }
 
 /** an item's suppliers, or a supplier's items, each with the pack it's sold in */
 function SupLinks({ side, id, items, sups, all }: { side: "item" | "sup"; id: string; items: Row[]; sups: Row[]; all: SupLink[] }) {
@@ -128,22 +123,20 @@ export function InvItem() {
   const save = async (d: Record<string, any>) => { setErr(""); try { await put("inv_items", it.id, d); } catch { setErr("Couldn't save."); } };
   return (
     <>
-      <Back to="/inventory/items" label="Inventory items" />
-      <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
-        <div><div className="flex items-center gap-2"><h1 className="text-lg font-semibold text-gray-900 sm:text-xl dark:text-gray-50">{it.name}</h1>{it.deleted && <Badge variant="error">Deleted</Badge>}</div>
-          <p className="mt-1 text-sm text-gray-500">{[it.sku, it.category, it.barcode].filter(Boolean).join(" · ") || "Inventory item"}</p></div>
-        <div className="flex gap-2">{it.deleted ? <Button variant="secondary" onClick={() => { void softDelete("inv_items", it.id, false); }}>Restore</Button> : <>
-          <Button variant="secondary" onClick={() => setEdit(true)}>Edit details</Button>
-          <Button variant="destructive" onClick={() => { void delInvItem(it, products, options).then(m => { if (m) setErr(m); else void nav("/inventory/items"); }); }}>Delete</Button></>}</div>
-      </div>
+      <RecordHead back="/inventory/items" backLabel="Inventory items" noImage title={it.name} deleted={it.deleted} sub={[it.sku, it.category, it.barcode].filter(Boolean).join(" · ") || "Inventory item"}
+        actions={it.deleted ? <Button variant="secondary" onClick={() => { void softDelete("inv_items", it.id, false); }}>Restore</Button> : undefined}
+        menu={it.deleted ? [] : [{ label: "Edit details", onSelect: () => setEdit(true) },
+          { label: "Delete", danger: true, onSelect: () => { void delInvItem(it, products, options).then(m => { if (m) setErr(m); else void nav("/inventory/items"); }); } }]}
+        stats={[[(it.ingredients || []).length ? "Production cost" : "Cost", `${money((it.ingredients || []).length ? ingCost : +it.cost || 0)}/${unit}`], ["Stock", total == null ? "…" : `${n2(total)} ${unit}`],
+          ["Used in", `${usedIn.length + optsIn.length} item${usedIn.length + optsIn.length === 1 ? "" : "s"}`]]} />
       <Err t={err} />
-      <dl className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Stat l={(it.ingredients || []).length ? "Cost of production" : "Cost"} v={`${money((it.ingredients || []).length ? ingCost : +it.cost || 0)} / ${unit}`} />
-        <Stat l="Stock (all places)" v={total == null ? "…" : `${n2(total)} ${unit}`} />
-        <Stat l="Used in" v={`${usedIn.length + optsIn.length} item${usedIn.length + optsIn.length === 1 ? "" : "s"}`} />
-      </dl>
-      <div className="mt-10 space-y-10">
-        <SupLinks side="item" id={it.id} items={items} sups={sups} all={supLinks(settings)} />
+      <RecordTabs tabs={[
+        { key: "stock", label: "Stock", node: <>
+        <Block title="Stock" desc="What each place has now, from counts, purchases, transfers, production and sales.">
+          {stock === null ? <None t="Loading…" /> : !places.some(([k]) => stock[k] !== undefined) ? <None t="Not counted anywhere yet." /> :
+            <TableRoot><Table><TableHead><TableRow><TableHeaderCell>Store / warehouse</TableHeaderCell><TableHeaderCell className="text-right">Quantity</TableHeaderCell></TableRow></TableHead>
+              <TableBody>{places.filter(([k]) => stock[k] !== undefined).map(([k, n]) => <TableRow key={k}><TableCell>{n}</TableCell><TableCell className="text-right tabular-nums">{n2(stock[k])} {unit}</TableCell></TableRow>)}</TableBody></Table></TableRoot>}
+        </Block>
         <Block title="Inventory levels" desc="The minimum, par and maximum to keep at each store or warehouse. Inventory → Stock shows what's low.">
           <div className="mb-4"><Button variant="secondary" disabled={lvRows.length >= places.length} onClick={() => setLv("")}>Add level</Button></div>
           {!lvRows.length ? <None t="No levels yet." /> :
@@ -159,18 +152,17 @@ export function InvItem() {
                 </TableRow>))}</TableBody>
             </Table></TableRoot>}
         </Block>
-        <Block title="Stock" desc="What each place has now, from counts, purchases, transfers, production and sales.">
-          {stock === null ? <None t="Loading…" /> : !places.some(([k]) => stock[k] !== undefined) ? <None t="Not counted anywhere yet." /> :
-            <TableRoot><Table><TableHead><TableRow><TableHeaderCell>Store / warehouse</TableHeaderCell><TableHeaderCell className="text-right">Quantity</TableHeaderCell></TableRow></TableHead>
-              <TableBody>{places.filter(([k]) => stock[k] !== undefined).map(([k, n]) => <TableRow key={k}><TableCell>{n}</TableCell><TableCell className="text-right tabular-nums">{n2(stock[k])} {unit}</TableCell></TableRow>)}</TableBody></Table></TableRoot>}
-        </Block>
-        <Ingredients p={it} inv={items.filter(x => x.id !== it.id)} save={save} what={"unit of " + it.name} />
+        </> },
+        { key: "suppliers", label: "Suppliers", n: supLinks(settings).filter(l => l.itemId === it.id).length, node: <SupLinks side="item" id={it.id} items={items} sups={sups} all={supLinks(settings)} /> },
+        { key: "ingredients", label: "Ingredients", n: (it.ingredients || []).length, node: <Ingredients p={it} inv={items.filter(x => x.id !== it.id)} save={save} what={"unit of " + it.name} /> },
+        { key: "used", label: "Used in", n: usedIn.length + optsIn.length, node: <>
         <Block title="Used in" desc="Items and options that use it as an ingredient.">
           {!usedIn.length && !optsIn.length ? <None t="Not used as an ingredient yet." /> :
             <div className="flex flex-wrap gap-2">{usedIn.map(p => <Link key={p.id} to={"/catalog/items/" + p.id}><Badge variant="default">{p.name}</Badge></Link>)}
               {optsIn.map(o => <Link key={o.id} to={"/catalog/options/" + o.id}><Badge variant="neutral">{o.name}</Badge></Link>)}</div>}
         </Block>
-      </div>
+        </> },
+      ]} />
       {edit && <EditDrawer col="inv_items" row={it} fields={invItemFields(invCats(cats, items))} title="Inventory item" onClose={() => setEdit(false)} />}
       {lv !== null && <LevelsDialog it={it} loc={lv} places={places} cur={mine} all={levels} onClose={() => setLv(null)} />}
     </>);
@@ -188,22 +180,16 @@ export function Supplier() {
   const spent = bought.reduce((a, d) => a + (d.items || []).reduce((x: number, l: any) => x + (+l.qty || 0) * (+l.cost || 0), 0), 0);
   return (
     <>
-      <Back to="/inventory/suppliers" label="Suppliers" />
-      <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
-        <div><div className="flex items-center gap-2"><h1 className="text-lg font-semibold text-gray-900 sm:text-xl dark:text-gray-50">{sp.name}</h1>{sp.deleted && <Badge variant="error">Deleted</Badge>}</div>
-          <p className="mt-1 text-sm text-gray-500">{[sp.code, sp.contactName, sp.phone, sp.email].filter(Boolean).join(" · ") || "Supplier"}</p></div>
-        <div className="flex gap-2">{sp.deleted ? <Button variant="secondary" onClick={() => { void softDelete("suppliers", sp.id, false); }}>Restore</Button> : <>
-          <Button variant="secondary" onClick={() => setEdit(true)}>Edit details</Button>
-          <Button variant="destructive" onClick={() => { if (confirm(`Delete ${sp.name}? You can restore it from Deleted under Suppliers.`)) void softDelete("suppliers", sp.id).then(() => { void nav("/inventory/suppliers"); }, () => setErr("Couldn't delete it.")); }}>Delete</Button></>}</div>
-      </div>
+      <RecordHead back="/inventory/suppliers" backLabel="Suppliers" noImage title={sp.name} deleted={sp.deleted} sub={[sp.code, sp.contactName, sp.phone, sp.email].filter(Boolean).join(" · ") || "Supplier"}
+        actions={sp.deleted ? <Button variant="secondary" onClick={() => { void softDelete("suppliers", sp.id, false); }}>Restore</Button> : undefined}
+        menu={sp.deleted ? [] : [{ label: "Edit details", onSelect: () => setEdit(true) },
+          { label: "Delete", danger: true, onSelect: () => { if (confirm(`Delete ${sp.name}? You can restore it from Deleted under Suppliers.`)) void softDelete("suppliers", sp.id).then(() => { void nav("/inventory/suppliers"); }, () => setErr("Couldn't delete it.")); } }]}
+        stats={[["Items", String(supLinks(settings).filter(l => l.supplierId === sp.id).length)], ["Purchases", String(bought.length)], ["Total bought", money(spent)]]} />
       <Err t={err} />
-      <dl className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Stat l="Items" v={String(supLinks(settings).filter(l => l.supplierId === sp.id).length)} />
-        <Stat l="Purchases received" v={String(bought.length)} />
-        <Stat l="Total bought" v={money(spent)} />
-      </dl>
-      {sp.address || sp.notes ? <p className="mt-4 text-sm text-gray-500">{[sp.address, sp.notes].filter(Boolean).join(" · ")}</p> : null}
-      <div className="mt-10"><SupLinks side="sup" id={sp.id} items={items} sups={sups} all={supLinks(settings)} /></div>
+      <RecordTabs tabs={[
+        { key: "items", label: "Items", n: supLinks(settings).filter(l => l.supplierId === sp.id).length, node: <SupLinks side="sup" id={sp.id} items={items} sups={sups} all={supLinks(settings)} /> },
+        (sp.address || sp.notes) && { key: "about", label: "Details", node: <section className="space-y-3 text-sm text-gray-700 dark:text-gray-300">{sp.address && <p><span className="block text-xs text-gray-500">Address</span>{sp.address}</p>}{sp.notes && <p><span className="block text-xs text-gray-500">Notes</span>{sp.notes}</p>}</section> },
+      ]} />
       {edit && <EditDrawer col="suppliers" row={sp} fields={SUPPLIER_FIELDS} title="Supplier" onClose={() => setEdit(false)} />}
     </>);
 }

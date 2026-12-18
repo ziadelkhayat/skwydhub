@@ -1,14 +1,14 @@
 // Settings → Devices: the POS tablets, kitchen screens, notifiers and customer displays of each store, and one device's
 // page (activation code, force sync, copy settings, device settings, deactivate or delete). Same rules and saved fields
 // as the old Devices page (devices-lib).
+import { RecordHead, RecordTabs } from "../ui/Record";
 import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
-import { RiArrowLeftLine, RiFileCopyLine, RiRefreshLine, RiSettings3Line } from "@remixicon/react";
+import { useNavigate, useParams } from "react-router";
+import { RiSettings3Line } from "@remixicon/react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { newId, put, useCol, type Row } from "@/lib/db";
 import { Badge } from "@/portal/dashboard/src/components/Badge";
 import { Button } from "@/portal/dashboard/src/components/Button";
-import { Card } from "@/portal/dashboard/src/components/Card";
 import { Checkbox } from "@/portal/dashboard/src/components/Checkbox";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/portal/dashboard/src/components/Dialog";
 import { Input } from "@/portal/dashboard/src/components/Input";
@@ -111,32 +111,17 @@ export function Device() {
   const del = () => { if (confirm("Delete this device? Its past orders are kept.")) void run(async () => { await put("devices", d.id, { deleted: true }); await closeDeviceTill(d.id); void nav("/settings/devices"); }, ""); };
   return (
     <>
-      <Link to="/settings/devices" className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-900 dark:hover:text-gray-50"><RiArrowLeftLine className="size-4" aria-hidden="true" />Devices</Link>
-      <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-lg font-semibold text-gray-900 sm:text-xl dark:text-gray-50">{d.name}</h1>
-          <p className="mt-1 flex items-center gap-2 text-sm text-gray-500"><Dot on={onl} />{onl ? "Online" : d.activatedAt ? "Offline" : "Not activated"} · {devType(d.type)} · {sName(d.branchId) || "No store"}</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" className="gap-1.5" onClick={sync}><RiRefreshLine className="-ml-0.5 size-4" aria-hidden="true" />Force sync</Button>
-          <Button variant="secondary" className="gap-1.5" onClick={() => setDlg("copy")}><RiFileCopyLine className="-ml-0.5 size-4" aria-hidden="true" />Copy settings</Button>
-          <Button variant="secondary" className="gap-1.5" onClick={() => setDlg("set")}><RiSettings3Line className="-ml-0.5 size-4" aria-hidden="true" />Device settings</Button>
-        </div>
-      </div>
+      <RecordHead back="/settings/devices" backLabel="Devices" noImage title={d.name}
+        sub={`${onl ? "Online" : d.activatedAt ? "Offline" : "Not activated"} · ${devType(d.type)} · ${sName(d.branchId) || "No store"}`}
+        actions={<Button variant="secondary" className="gap-1.5" onClick={() => setDlg("set")}><RiSettings3Line className="-ml-0.5 size-4" aria-hidden="true" />Device settings</Button>}
+        menu={[{ label: "Force sync", onSelect: sync }, { label: "Copy settings", onSelect: () => setDlg("copy") }, { label: "Device settings", onSelect: () => setDlg("set") },
+          d.activatedAt ? { label: "Deactivate device", danger: true, onSelect: deactivate } : { label: "Delete device", danger: true, onSelect: del }]}
+        stats={[["Code", <span key="c" className={cx("font-mono tracking-[0.2em]", d.activatedAt ? "text-gray-400 line-through" : "text-blue-600 dark:text-blue-500")}>{d.code || "——————"}</span>],
+          ["Activated", when(d.activatedAt)], ["Last seen", <span key="o" className="flex items-center gap-1.5"><Dot on={onl} />{when(d.lastSeen)}</span>]]} />
       {msg && <p className="mt-4 text-sm text-emerald-700 dark:text-emerald-500">{msg}</p>}<Err t={err} />
-      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Card><p className="text-sm text-gray-500">Activation code</p>
-          <p className={cx("mt-1 font-mono text-2xl tracking-[0.3em]", d.activatedAt ? "text-gray-400 line-through" : "text-blue-600 dark:text-blue-500")}>{d.code || "——————"}</p>
-          <p className="mt-1 text-xs text-gray-500">{d.activatedAt ? "Used. Deactivate the device to get a new one." : "Type it on the tablet to connect it."}</p></Card>
-        <Card><p className="text-sm text-gray-500">Activated</p><p className="mt-1 font-medium text-gray-900 dark:text-gray-50">{when(d.activatedAt)}</p></Card>
-        <Card><p className="text-sm text-gray-500">Last online</p><p className="mt-1 font-medium text-gray-900 dark:text-gray-50">{when(d.lastSeen)}</p></Card>
-      </div>
-      <div className="mt-12 space-y-12">
-        <Block title="Device" desc={`${brand ? brand + " · " : ""}${sName(d.branchId) || "No store"}. Name, reference, type and whether it rings for online orders.`}><EditDevice key={d.id} d={d} devices={devices} /></Block>
-        <Block title={d.activatedAt ? "Deactivate" : "Delete"} desc={d.activatedAt ? "Make sure all its orders are uploaded first. The tablet signs out and a new activation code is made." : "Removes this device. Its past orders are kept."}>
-          <Button variant="destructive" onClick={d.activatedAt ? deactivate : del}>{d.activatedAt ? "Deactivate device" : "Delete device"}</Button>
-        </Block>
-      </div>
+      <RecordTabs tabs={[
+        { key: "details", label: "Details", node: <Block title="Details" desc={`${brand ? brand + " · " : ""}${sName(d.branchId) || "No store"}. Name, reference, type and whether it rings for online orders. ${d.activatedAt ? "Used code: deactivate the device to get a new one." : "Type the activation code on the tablet to connect it."}`}><EditDevice key={d.id} d={d} devices={devices} /></Block> },
+      ]} />
       {dlg === "set" && <DeviceSettings d={d} onClose={() => setDlg("")} />}
       {dlg === "copy" && <CopySettings d={d} devices={devices} sName={sName} onClose={() => setDlg("")} />}
     </>
