@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { RiAddLine, RiArrowRightSLine } from "@remixicon/react";
-import { put, putListEntries, type Row } from "@/lib/db";
+import { put, putListEntries, remove, type Row } from "@/lib/db";
 import { Badge } from "@/portal/dashboard/src/components/Badge";
 import { Button } from "@/portal/dashboard/src/components/Button";
 import { Card } from "@/portal/dashboard/src/components/Card";
@@ -16,7 +16,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRoot, TableRow } from "@/portal/dashboard/src/components/Table";
 import { catAt, model, OTYPES, SC_ALLOWED, SC_KINDS, scCode, useChannelData, type Ch, type M, type S } from "../channels-lib";
 import { Err } from "../ui/Sections";
-import { Deleted } from "../ui/Deleted";
 
 const live = (r: Row) => !r.deleted;
 const typeNames = (c: Ch) => [...new Set((c.types || []).map(t => (t === "fast" ? "dinein" : t)))].map(t => (OTYPES.find(x => x[0] === t) || [t, t])[1]).join(", ");
@@ -56,11 +55,6 @@ export default function Channels() {
               </Table></TableRoot>
             </Card>); })}</div>
         </section>))}</div>}
-      <Deleted what="sales channels" rows={M.list.filter(c => c.deleted && (c.kind === "online" ? brands.some(x => x.id === c.brandId) : stores.some(x => x.id === c.branchId))) as Row[]}
-        sub={r => [kindName(r.kind), r.kind === "online" ? String(brands.find(x => x.id === r.brandId)?.name || "") + " (whole brand)" : String(stores.find(x => x.id === r.branchId)?.name || "")].filter(Boolean).join(" · ")}
-        restore={async r => { const c = r as unknown as Ch, b = c.kind === "online" ? stores.find(x => x.brandId === c.brandId)?.id || "" : String(c.branchId || "");
-          if (c.kind !== "integration" && M.scFor(b).some(x => !x.virtual && x.kind === c.kind)) return `${kindName(c.kind)} already has a channel there. Delete that one first to restore this one.`;
-          const { deleted: _d, ...rest } = c; await putListEntries("sales_channels", [{ ...rest, deleted: false }], true); }} />
       {dlg && <ChannelDialog s={s} M={M} b={dlg} code="" onClose={() => setDlg(null)} onSaved={c => open(dlg, c)} />}
     </>
   );
@@ -93,15 +87,24 @@ export function ChannelDialog({ s, M, b, code, onClose, onSaved, onDeleted }: { 
         await put("categories", c.id, { inactiveBranchIds: [...(c.inactiveBranchIds || []), ...here.map(st => "x:" + st)] }).catch(() => {}); } }
     setBusy(false); if (ok) { onClose(); onSaved(newCode); }
   }
-  // a deleted POS, Call Center or Web Ordering channel of the kind picked: it can be restored instead of being replaced
-  const gone = !cur && kind && kind !== "integration" ? M.scFor(b, true).find(c => c.kind === kind && c.deleted) : undefined;
-  async function restoreGone() {
-    if (!gone) return; const code0 = scCode(gone); setBusy(true);
-    const ok = await saveList(l => l.map(c => c.id === gone.id ? { ...c, deleted: false } : c)); setBusy(false); if (ok) { onClose(); onSaved(code0); }
-  }
+  // deleting is for good: the channel goes, with its menu at this store (Web Ordering: at the brand's stores). POS, Call Center and
+  // Web Ordering keep a mark that they were deleted, so they don't come back by themselves until added again.
   async function del() {
-    if (!confirm("Delete this sales channel? It stops selling, and its menu is kept. You can restore both from Deleted sales channels at the bottom of Sales channels.")) return;
-    setBusy(true); if (await saveList(l => l.map(c => scCode(c) === code && !c.deleted ? { ...c, deleted: true } : c))) { onClose(); onDeleted?.(); } setBusy(false);
+    if (!cur || !confirm(`Delete ${cur.name} for good? Its menu goes with it (its categories and their item lists; the items stay in the catalog). This can't be undone.`)) return;
+    setBusy(true); setErr("");
+    try {
+      const keep = cur.kind !== "integration", stores = cur.kind === "online" ? s.branches.filter(x => live(x) && x.brandId === M.brandOf(b)).map(x => x.id) : [b];
+      const next = M.list.filter(c => c.id !== cur.id && !(c.deleted && c.kind === "integration"))
+        .concat(keep ? [{ id: cur.id, kind: cur.kind, code: scCode(cur), name: cur.name, ...(cur.kind === "online" ? { brandId: cur.brandId } : { branchId: cur.branchId }), deleted: true }] : []);
+      await put("settings", "sales_channels", { list: next });
+      for (const c of s.categories.filter(x => x.channel === code)) {
+        const ia: string[] = c.inactiveBranchIds || [], only = ia.filter(k => String(k).startsWith("only:")).map(k => String(k).slice(5));
+        if (cur.kind === "integration" || (only.length && only.every(st => stores.includes(st)))) { await remove("categories", c.id); continue; }   // only this channel's menu: removed
+        const here = stores.filter(st => !ia.includes("x:" + st)); if (here.length) await put("categories", c.id, { inactiveBranchIds: [...ia, ...here.map(st => "x:" + st)] });   // shared with other stores: left there only
+      }
+      onClose(); onDeleted?.();
+    } catch { setErr("Couldn't delete it. Only the owner or an admin can change sales channels."); }
+    setBusy(false);
   }
   return (
     <Dialog open onOpenChange={o => !o && !busy && onClose()}>
@@ -122,9 +125,6 @@ export function ChannelDialog({ s, M, b, code, onClose, onSaved, onDeleted }: { 
               {!kind ? <p className="text-sm text-gray-500">Choose the type first.</p> : <div className="flex flex-wrap gap-4">{OTYPES.filter(([t]) => SC_ALLOWED[kind].includes(t)).map(([t, tl]) => (
                 <Label key={t} className="flex items-center gap-2"><Checkbox checked={types.includes(t)} onCheckedChange={c => setTypes(o => c === true ? [...o, t] : o.filter(x => x !== t))} />{tl}</Label>))}</div>}</div>
           </div>
-          {gone && <div className="mt-4 rounded-md bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-500/10 dark:text-amber-400">
-            <p>A deleted {kindName(gone.kind)} channel ({gone.name}) is kept for {gone.kind === "online" ? "this brand" : "this store"}, with its menu. Restore it to get it back as it was; adding a new one replaces it for good.</p>
-            <Button type="button" variant="secondary" className="mt-2" disabled={busy} onClick={() => { void restoreGone(); }}>Restore {gone.name}</Button></div>}
           <Err t={err} />
           <DialogFooter className="mt-6 sm:justify-between">
             <div>{cur && <Button type="button" variant="destructive" disabled={busy} onClick={() => { void del(); }}>Delete</Button>}</div>
