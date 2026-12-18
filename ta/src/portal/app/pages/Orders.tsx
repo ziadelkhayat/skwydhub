@@ -16,7 +16,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } fro
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/portal/insights/src/components/Tabs";
 import { cx } from "@/portal/insights/src/lib/utils";
 import { CHL, ORD_ST, SGRP, TYPE_LBL, camel, chkNo, ordRef, srcOf, tel } from "@/skwyd/pages/orders-lib";
-import { addDay, dayStart } from "@/skwyd/ui/date-lib";
+import { addDay, bizDateOf, dayStart, todayOf } from "@/skwyd/ui/date-lib";
+import { TabNavigation, TabNavigationLink } from "@/portal/dashboard/src/components/TabNavigation";
+import { useCol } from "@/lib/db";
 import { cutFor, iso, money, useBiz } from "../lib";
 
 const PER = 50;
@@ -24,20 +26,24 @@ const COLS = "id,ref,no,invoice_no,return_no,refund_of,channel,source,type,statu
 const STATUS: [string, string][] = [["all", "All statuses"], ["closed", "Closed"], ["open", "Active"], ["pending", "Pending"], ["draft", "Draft"], ["voids", "Void"], ["returns", "Returned"], ["declined", "Declined"]];
 const TYPES: [string, string][] = [["all", "All types"], ["dinein", "In Store"], ["pickup", "Pickup"], ["delivery", "Delivery"]];
 const tone = (s: string): BadgeProps["variant"] => s === "closed" ? "success" : ["void", "declined"].includes(s) ? "error" : s === "refund" ? "warning" : ["active", "pending"].includes(s) ? "default" : "neutral";
+const dmyOf = (d: string) => d ? d.slice(8, 10) + "-" + d.slice(5, 7) + "-" + d.slice(0, 4) : "—";
+const timeOf = (t?: string) => t ? new Date(t).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true }) : "";
 const when = (t?: string) => t ? new Date(t).toLocaleString("en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—";
 const clean = (v: string) => v.trim().replace(/[,()*%\\]/g, " ").trim();
 
 export default function Orders() {
   const { ready, co, tz, stores } = useBiz(), cut = cutFor(stores, co);
-  const [q, setQ] = useState(""), [pv, setPv] = useState<PanelValues>({}), BS = useBrandStore(), store = BS.store || "all";
+  const [q, setQ] = useState(""), [pv, setPv] = useState<PanelValues>({}), [tab, setTab] = useState("all"), BS = useBrandStore(), store = BS.store || "all";
   const [dates, setDates] = useState<DateRange | undefined>(), [page, setPage] = useState(1), [tick, setTick] = useState(0);
   const [rows, setRows] = useState<any[] | null>(null), [total, setTotal] = useState(0), [err, setErr] = useState("");
   const [open, setOpen] = useState<any>(null);
+  const brands = useCol("brands") || [];
+  const brandName = (o: any) => String(brands.find(b => b.id === (o.brandId || stores.find(s => String(s.id) === String(o.branchId))?.brandId))?.name || "—");
   const storeName = (id: string) => String(stores.find(s => String(s.id) === String(id))?.name || "—");
 
   // a new search, filter, page or live change loads again
   const st: string[] = (pv.status as string[]) || [], ty: string[] = (pv.type as string[]) || [];
-  const key = JSON.stringify([q, st, ty, store, BS.brand, dates?.from && iso(dates.from), dates?.to && iso(dates.to), page, tick, ready, cut, tz]);
+  const key = JSON.stringify([tab, q, st, ty, store, BS.brand, dates?.from && iso(dates.from), dates?.to && iso(dates.to), page, tick, ready, cut, tz]);
   const [seen, setSeen] = useState("");
   if (key !== seen) { setSeen(key); setRows(null); setErr(""); }
   useEffect(() => {
@@ -48,6 +54,15 @@ export default function Orders() {
       const s = clean(q);
       if (s) qq = /^\d+$/.test(s) ? qq.or(`no.eq.${s},invoice_no.eq.${s},phone.ilike.*${s}*,ref.ilike.*${s}`) : qq.or(`ref.ilike.*${s}*,customer_name.ilike.*${s}*,phone.ilike.*${s}*`);
       if (st.length) qq = qq.in("status", st.flatMap(x => SGRP[x] || [x]));
+      // the tabs, as Foodics: today's business day, drafts, pending, active, out with a driver, scheduled ahead, from the API (web, apps, aggregators)
+      if (tab === "today") { const d = todayOf(tz, cut), A = dayStart(d, tz, cut).toISOString(), B = dayStart(addDay(d, 1), tz, cut).toISOString();
+        qq = qq.or(`and(status.eq.closed,closed_at.gte.${A},closed_at.lt.${B}),and(status.neq.closed,created_at.gte.${A},created_at.lt.${B})`); }
+      else if (tab === "draft") qq = qq.eq("status", "draft");
+      else if (tab === "pending") qq = qq.in("status", ["pending", "review"]);
+      else if (tab === "active") qq = qq.eq("status", "active");
+      else if (tab === "dispatched") qq = qq.eq("status", "active").not("dispatched_at", "is", null).is("delivered_at", null);
+      else if (tab === "ahead") qq = qq.gt("scheduled_at", new Date().toISOString()).not("status", "in", "(closed,void,declined,refund,merged)");
+      else if (tab === "api") qq = qq.in("channel", ["online", "web", "marketplace", "api"]);
       if (ty.length) qq = qq.in("type", ty.flatMap(x => x === "pickup" ? ["pickup", "takeaway"] : [x]));
       if (store !== "all") qq = qq.eq("branch_id", store); else if (BS.storeIds) qq = qq.in("branch_id", BS.storeIds.length ? BS.storeIds : ["-"]);
       if (dates?.from) {   // business days: a closed order by when it closed, any other by when it opened
@@ -70,7 +85,9 @@ export default function Orders() {
   return (
     <>
       <h1 className="text-lg font-semibold text-gray-900 sm:text-xl dark:text-gray-50">Orders</h1>
-      <div className="mt-4 sm:mt-6 lg:mt-10">
+      <TabNavigation className="mt-4">{([["all", "All"], ["today", "Today"], ["draft", "Draft"], ["pending", "Pending"], ["active", "Active"], ["dispatched", "Dispatched"], ["ahead", "Ahead"], ["api", "API"]] as [string, string][]).map(([k, l]) => (
+        <TabNavigationLink key={k} asChild active={tab === k}><button type="button" onClick={() => reset(() => setTab(k))}>{l}</button></TabNavigationLink>))}</TabNavigation>
+      <div className="mt-4">
         <div className="flex flex-wrap items-center gap-2">
           <Input type="search" placeholder="Search reference, number, customer…" className="w-full sm:max-w-[250px] [&>input]:py-1.5" value={q} onChange={e => reset(() => setQ(e.target.value))} />
           <FilterPanel bs={BS} values={pv} onApply={v => reset(() => setPv(v))} fields={[
@@ -84,20 +101,25 @@ export default function Orders() {
           <Table>
             <TableHead>
               <TableRow className="border-y border-gray-200 dark:border-gray-800">
-                {["Reference", "Status", "Customer", "Type", "Store", "Opened", "Total"].map(h => <TableHeaderCell key={h} className={cx("whitespace-nowrap py-1", h === "Total" && "text-right")}>{h}</TableHeaderCell>)}
+                {["Reference", "Check", "Number", "Brand / store", "Customer", "Status", "Type", "Channel", "Source", "Business date", "Payment", "Total"].map(h => <TableHeaderCell key={h} className={cx("whitespace-nowrap py-1", h === "Total" && "text-right")}>{h}</TableHeaderCell>)}
               </TableRow>
             </TableHead>
             <TableBody>
-              {rows === null ? <TableRow><TableCell colSpan={7} className="h-24 text-center text-gray-500">Loading…</TableCell></TableRow>
-                : !rows.length ? <TableRow><TableCell colSpan={7} className="h-24 text-center">No orders.</TableCell></TableRow>
+              {rows === null ? <TableRow><TableCell colSpan={12} className="h-24 text-center text-gray-500">Loading…</TableCell></TableRow>
+                : !rows.length ? <TableRow><TableCell colSpan={12} className="h-24 text-center">No orders.</TableCell></TableRow>
                 : rows.map(o => (
                   <TableRow key={o.id} onClick={() => setOpen(o)} className="group cursor-pointer select-none hover:bg-gray-50 dark:hover:bg-gray-900">
-                    <TableCell className="whitespace-nowrap py-2 font-medium text-gray-900 dark:text-gray-50">{ordRef(o)}</TableCell>
+                    <TableCell className="whitespace-nowrap py-2 font-medium text-gray-900 dark:text-gray-50">{o.ref || "—"}</TableCell>
+                    <TableCell className="whitespace-nowrap py-2 text-gray-700 dark:text-gray-300">{chkNo(o)}</TableCell>
+                    <TableCell className="whitespace-nowrap py-2 text-gray-700 dark:text-gray-300">{o.no || "—"}</TableCell>
+                    <TableCell className="whitespace-nowrap py-2 text-gray-700 dark:text-gray-300"><span className="block">{brandName(o)}</span><span className="block text-xs text-gray-500">{storeName(o.branchId)}</span></TableCell>
+                    <TableCell className="whitespace-nowrap py-2 text-gray-700 dark:text-gray-300"><span className="block">{o.customerName || "—"}</span>{o.phone && <span className="block text-xs text-gray-500">{tel(o.phone)}</span>}</TableCell>
                     <TableCell className="whitespace-nowrap py-2"><Badge variant={tone(o.status)}>{ORD_ST[o.status] || o.status}</Badge></TableCell>
-                    <TableCell className="whitespace-nowrap py-2 text-gray-700 dark:text-gray-300">{o.customerName || (o.phone ? tel(o.phone) : "—")}</TableCell>
                     <TableCell className="whitespace-nowrap py-2 text-gray-700 dark:text-gray-300">{TYPE_LBL[o.type] || o.type || "—"}</TableCell>
-                    <TableCell className="whitespace-nowrap py-2 text-gray-700 dark:text-gray-300">{storeName(o.branchId)}</TableCell>
-                    <TableCell className="whitespace-nowrap py-2 text-gray-700 dark:text-gray-300">{when(o.createdAt)}</TableCell>
+                    <TableCell className="whitespace-nowrap py-2 text-gray-700 dark:text-gray-300">{CHL[o.channel] || o.channel || "—"}</TableCell>
+                    <TableCell className="whitespace-nowrap py-2 text-gray-700 dark:text-gray-300">{srcOf(o) || (o.channel === "pos" || !o.channel ? "Cashier" : o.channel === "callcenter" ? "Call Center" : "—")}</TableCell>
+                    <TableCell className="whitespace-nowrap py-2 text-gray-700 dark:text-gray-300"><span className="block">{dmyOf(bizDateOf(o.status === "closed" && o.closedAt ? o.closedAt : o.createdAt, tz, cut))}</span><span className="block text-xs text-gray-500">{timeOf(o.createdAt)}</span></TableCell>
+                    <TableCell className="whitespace-nowrap py-2 text-gray-700 dark:text-gray-300">{o.payment?.method ? String(o.payment.method).replace(/^./, (c: string) => c.toUpperCase()) : "—"}</TableCell>
                     <TableCell className="whitespace-nowrap py-2 text-right font-medium text-gray-900 tabular-nums dark:text-gray-50">{money(o.total)}</TableCell>
                   </TableRow>))}
             </TableBody>

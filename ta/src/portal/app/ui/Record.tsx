@@ -18,7 +18,7 @@ import { cx } from "@/portal/dashboard/src/lib/utils";
 import { FlatCtx, InfoSlot } from "./record-lib";
 
 export type MenuItem = { label: string; onSelect: () => void; danger?: boolean } | false | null | undefined;
-export type Tab = { key: string; label: string; n?: number; node: React.ReactNode } | false | null | undefined;
+export type Tab = { key: string; label: string; n?: number; node: React.ReactNode; /** a button on the card's title row (e.g. Add option) */ act?: React.ReactNode } | false | null | undefined;
 
 export function RecordHead({ back, backLabel, image, noImage, title, deleted, sub, actions: acts, onEdit, menu, stats }: {
   back: string; backLabel: string; image?: string; noImage?: boolean; title: string; deleted?: boolean; sub?: string;
@@ -97,7 +97,7 @@ export function RecordTabs({ tabs }: { tabs: Tab[] }) {
   const lbl = (t: typeof cur) => t.label + (t.n != null ? ` (${t.n})` : "");
   if (!look) return (
     <div className="mt-6 space-y-6">{list.map(t => (
-      <RecordCard key={t.key} label={t.key === "more" ? "More details" : t.label} n={t.n} flat={t.key === "more" ? "" : t.label}>{t.node}</RecordCard>))}
+      <RecordCard key={t.key} label={t.key === "more" ? "More details" : t.label} n={t.n} act={t.act} flat={t.key === "more" ? "" : t.label}>{t.node}</RecordCard>))}
     </div>);
   if (look === "planner") return (
     <div className="mt-8">
@@ -127,11 +127,11 @@ export function RecordTabs({ tabs }: { tabs: Tab[] }) {
 }
 
 /** one section of a record page in its own card; its title row takes the section's info icon */
-function RecordCard({ label, n, flat, children }: { label: string; n?: number; flat: string; children: React.ReactNode }) {
+function RecordCard({ label, n, flat, act, children }: { label: string; n?: number; flat: string; act?: React.ReactNode; children: React.ReactNode }) {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   return (
     <Card className="p-0">
-      <div className="flex items-center gap-2 border-b border-gray-200 px-4 py-3 sm:px-6 dark:border-gray-800"><h2 className="font-semibold text-gray-900 dark:text-gray-50">{label}</h2>{n != null && <Badge variant="neutral">{n}</Badge>}<span ref={setSlot} className="contents" /></div>
+      <div className="flex items-center gap-2 border-b border-gray-200 px-4 py-3 sm:px-6 dark:border-gray-800"><h2 className="font-semibold text-gray-900 dark:text-gray-50">{label}</h2>{n != null && <Badge variant="neutral">{n}</Badge>}<span ref={setSlot} className="contents" />{act && <div className="ms-auto">{act}</div>}</div>
       <InfoSlot.Provider value={slot}><FlatCtx.Provider value={flat}><div className="space-y-10 p-4 sm:p-6">{children}</div></FlatCtx.Provider></InfoSlot.Provider>
     </Card>);
 }
