@@ -80,9 +80,11 @@ export function ChannelDialog({ s, M, b, code, onClose, onSaved, onDeleted }: { 
     setBusy(true);
     const ok = await saveList(l => code ? l.map(c => scCode(c) === code && !c.deleted ? { ...c, name: nm, types, fastSet: true } : c)
       : [...l.filter(c => !(c.deleted && c.kind === kind && kind !== "integration")), { ...rec, createdAt: new Date().toISOString() }]);
-    // a new channel starts empty: that channel's shared categories leave this store's menu
-    if (ok && !code && kind !== "online") for (const c of s.categories.filter(c => live(c) && c.channel === newCode && catAt(c, b)))
-      await put("categories", c.id, { inactiveBranchIds: [...(c.inactiveBranchIds || []).filter((k: string) => k !== "only:" + b), "x:" + b] }).catch(() => {});
+    // a new channel starts empty: no categories or items are added for it. Categories already made for the same kind of channel
+    // (shared, or left from a channel deleted before) leave the menu of every store the new channel covers (Web Ordering: the brand's stores)
+    if (ok && !code) { const stores = kind === "online" ? s.branches.filter(x => live(x) && x.brandId === M.brandOf(b)).map(x => x.id) : [b];
+      for (const c of s.categories.filter(c => live(c) && c.channel === newCode)) { const here = stores.filter(st => catAt(c, st)); if (!here.length) continue;
+        await put("categories", c.id, { inactiveBranchIds: [...(c.inactiveBranchIds || []), ...here.map(st => "x:" + st)] }).catch(() => {}); } }
     setBusy(false); if (ok) { onClose(); onSaved(newCode); }
   }
   async function del() {
