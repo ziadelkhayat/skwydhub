@@ -5,9 +5,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { PickMany } from "./PickMany";
 import { put, putTags, useCol, type Row } from "@/lib/db";
-import { Badge } from "@/portal/dashboard/src/components/Badge";
 import { Button } from "@/portal/dashboard/src/components/Button";
-import { Checkbox } from "@/portal/dashboard/src/components/Checkbox";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/portal/dashboard/src/components/Dialog";
 import { Input } from "@/portal/dashboard/src/components/Input";
 import { Label } from "@/portal/dashboard/src/components/Label";
@@ -18,39 +16,6 @@ const DEF_ALLERGENS = ["Celery", "Cereals containing gluten", "Crustaceans", "Eg
 const NUTR: [string, string, string][] = [["calories", "Calories", "kcal"], ["fat", "Total fat", "g"], ["satFat", "Saturated fat", "g"], ["transFat", "Trans fat", "g"], ["cholesterol", "Cholesterol", "mg"], ["carbs", "Carbohydrate", "g"],
   ["fiber", "Fiber", "g"], ["sugars", "Total sugars", "g"], ["addedSugars", "Added sugars", "g"], ["protein", "Protein", "g"], ["salt", "Salt", "g"], ["sodium", "Sodium", "mg"], ["caffeine", "Caffeine", "mg"]];
 
-/** a dialog of checkboxes, with an optional box to add a new entry */
-function PickDialog({ title, desc, opts, value, onSave, onClose, addLabel, onAdd }: {
-  title: string; desc: string; opts: [string, string][]; value: string[]; onSave: (v: string[]) => Promise<void>; onClose: () => void;
-  addLabel?: string; onAdd?: (name: string) => Promise<string | void>;
-}) {
-  const [v, setV] = useState(value), [busy, setBusy] = useState(false), [err, setErr] = useState(""), [nw, setNw] = useState("");
-  const go = async () => { setBusy(true); setErr(""); try { await onSave(v); onClose(); } catch (e: any) { setErr(e?.message || "Couldn't save."); } setBusy(false); };
-  const add = async () => {
-    const n = nw.trim(); if (!n || !onAdd) return;
-    if (opts.some(([, l]) => l.toLowerCase() === n.toLowerCase())) return setErr(`"${n}" is already in the list.`);
-    setBusy(true); setErr("");
-    try { const id = await onAdd(n); if (id) setV(x => [...x, id]); setNw(""); } catch (e: any) { setErr(e?.message || "Couldn't add it."); }
-    setBusy(false);
-  };
-  return (
-    <Dialog open onOpenChange={o => !o && !busy && onClose()}>
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader><DialogTitle>{title}</DialogTitle><DialogDescription className="mt-1 text-sm">{desc}</DialogDescription></DialogHeader>
-        {!opts.length ? <p className="mt-6 text-sm text-gray-500">Nothing in the list yet.</p>
-          : <div className="mt-6 grid max-h-[50vh] grid-cols-1 gap-3 overflow-y-auto sm:grid-cols-2">{opts.map(([id, l]) => (
-            <Label key={id} className="flex items-center gap-2"><Checkbox checked={v.includes(id)} onCheckedChange={c => setV(x => c === true ? [...x, id] : x.filter(y => y !== id))} />{l}</Label>))}</div>}
-        {onAdd && <form className="mt-6 flex gap-2" onSubmit={e => { e.preventDefault(); void add(); }}>
-          <Input aria-label={addLabel} placeholder={addLabel} value={nw} onChange={e => setNw(e.target.value)} />
-          <Button type="submit" variant="secondary" disabled={!nw.trim() || busy}>Add</Button></form>}
-        <Err t={err} />
-        <DialogFooter className="mt-6">
-          <DialogClose asChild><Button variant="secondary" disabled={busy}>Cancel</Button></DialogClose>
-          <Button isLoading={busy} onClick={() => { void go(); }}>Save</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
 
 /** type: "product" for items and combos, "option" for modifier options (as the old back office named them) */
 /** tags are made in Settings → Tags; here they are only picked from that list */
@@ -69,15 +34,17 @@ export function Tags({ type, rec }: { type: "product" | "option"; rec: Row }) {
   );
 }
 
+/** allergens are listed in Catalog → Allergens; here they are picked from that list, like modifiers */
 export function Allergens({ col, rec }: { col: string; rec: Row }) {
-  const settings = useCol("settings") || [], [open, setOpen] = useState(false);
+  const settings = useCol("settings") || [], [err, setErr] = useState("");
   const doc: any = settings.find(x => x.id === "allergens") || {}, list: string[] = Array.isArray(doc.list) ? doc.list : DEF_ALLERGENS, mine: string[] = rec.allergens || [];
+  const save = async (v: string[]) => { setErr(""); try { await put(col, rec.id, { allergens: v }); } catch { setErr("Couldn't save the allergens."); } };
   return (
-    <Block title="Allergens" desc="Shown to customers on the menu and the ordering pages."
-      act={<Button variant="secondary" onClick={() => { setOpen(true); }}>Edit allergens</Button>}>
-      {!mine.length ? <None t="No allergens." /> : <div className="flex flex-wrap gap-2">{mine.map(a => <Badge key={a} variant="warning">{a}</Badge>)}</div>}
-      {open && <PickDialog title="Allergens" desc={`What ${rec.name} contains.`} opts={[...new Set([...list, ...mine])].map(a => [a, a])} value={mine}
-        onClose={() => setOpen(false)} onSave={v => put(col, rec.id, { allergens: v })} />}
+    <Block title="Allergens" desc="Shown to customers on the menu and the ordering pages.">
+      <PickMany opts={[...new Set([...list, ...mine])].map(a => [a, a] as [string, string])} value={mine} ph="Choose allergens"
+        onAdd={a => save([...mine, a])} onRemove={a => save(mine.filter(x => x !== a))} />
+      <p className="mt-2 text-xs text-gray-500">The list is kept in <Link to="/catalog/allergens" className="text-blue-600 hover:underline dark:text-blue-500">Catalog → Allergens</Link>.</p>
+      <Err t={err} />
     </Block>
   );
 }

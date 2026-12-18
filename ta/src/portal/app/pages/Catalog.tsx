@@ -3,7 +3,8 @@
 import { Thumb } from "../ui/Photo";
 import { useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router";
-import { RiAddLine } from "@remixicon/react";
+import { RiAddLine, RiArrowRightSLine } from "@remixicon/react";
+import { cx } from "@/portal/dashboard/src/lib/utils";
 import type { ColumnDef } from "@tanstack/react-table";
 import { softDelete, useCol, type Row } from "@/lib/db";
 import { Badge } from "@/portal/dashboard/src/components/Badge";
@@ -55,9 +56,17 @@ export function Items() {
   const items = useCol("products"), cats = useCol("categories") || [], groups = useCol("tax_groups") || [], nav = useNavigate();
   const [edit, setEdit] = useState<Row | "new" | null>(null);
   const catName = (id: string) => String(cats.find(c => c.id === id)?.name || "—");
-  const rows = items ? items.filter(live).filter(p => !p.combo) : null;
+  // an item's variants are listed under it (open with the arrow), not as items of their own
+  const kidIds = new Set((items || []).filter(p => live(p) && !p.combo).flatMap(p => (p.variants || []).map((v: any) => String(v.productId))));
+  const kidsOf = (p: Row) => (p.variants || []).map((v: any) => items?.find(x => x.id === v.productId && live(x))).filter(Boolean) as Row[];
+  const rows = items ? items.filter(live).filter(p => !p.combo && !kidIds.has(p.id)) : null;
   const columns: ColumnDef<Row, any>[] = [
-    { id: "name", accessorFn: r => `${r.name || ""} ${r.nameAr || ""} ${r.sku || ""}`, header: sortHead("Name"), cell: ({ row }) => nameImg(row.original), meta: meta("Name"), enableHiding: false },
+    { id: "name", accessorFn: r => `${r.name || ""} ${r.nameAr || ""} ${r.sku || ""}`, header: sortHead("Name"), meta: meta("Name"), enableHiding: false,
+      cell: ({ row }) => <span className={cx("flex items-center gap-2", row.depth > 0 && "pl-14")}>
+        {row.getCanExpand() ? <button type="button" aria-label={row.getIsExpanded() ? "Hide variants" : "Show variants"} aria-expanded={row.getIsExpanded()}
+          onClick={e => { e.stopPropagation(); row.toggleExpanded(); }} className="-ml-1 rounded p-1 text-gray-500 hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-800 dark:hover:text-gray-50">
+          <RiArrowRightSLine className={cx("size-4 transition-transform", row.getIsExpanded() && "rotate-90")} aria-hidden="true" /></button> : row.depth === 0 && !del1.on ? <span className="w-6" /> : null}
+        {nameImg(row.original)}{row.getCanExpand() && <Badge variant="neutral">{row.subRows.length} variant{row.subRows.length === 1 ? "" : "s"}</Badge>}</span> },
     { id: "category", accessorFn: r => catName(r.categoryId), header: sortHead("Category"), filterFn: "arrIncludesSome", meta: meta("Category") },
     { id: "price", accessorFn: r => +r.price || 0, header: sortHead("Price"), cell: ({ row, getValue }) => <span className="tabular-nums">{row.original.pricingMethod === "open" ? "Open" : money(getValue())}</span>, meta: meta("Price", "text-right") },
     { id: "modifiers", accessorFn: r => (r.modifiers || []).length, header: sortHead("Modifiers"), cell: ({ getValue }) => <span className="tabular-nums">{getValue() || "—"}</span>, meta: meta("Modifiers", "text-right") },
@@ -66,7 +75,7 @@ export function Items() {
   return (
     <>
       <Head title="Items" desc="The products you sell. Open an item for its modifiers and ingredients." onNew={del1.on ? undefined : () => setEdit("new")} label="Add item" view={del1.button(((items ? items.filter(p => p.deleted && !p.combo && !(items.some(x => x.deleted && (x.variants || []).some((v: any) => v.productId === p.id)))) : null) || []).length)} />
-      <ListTable columns={del1.cols(columns)} data={del1.on ? (items ? items.filter(p => p.deleted && !p.combo && !(items.some(x => x.deleted && (x.variants || []).some((v: any) => v.productId === p.id)))) : null) : rows} search="name" searchPlaceholder="Search items..." exportName="Items" onRowClick={del1.on ? del1.open : r => nav("/catalog/items/" + r.id)}
+      <ListTable subRows={del1.on ? undefined : r => { const k = kidsOf(r); return k.length ? k : undefined; }} columns={del1.cols(columns)} data={del1.on ? (items ? items.filter(p => p.deleted && !p.combo && !(items.some(x => x.deleted && (x.variants || []).some((v: any) => v.productId === p.id)))) : null) : rows} search="name" searchPlaceholder="Search items..." exportName="Items" onRowClick={del1.on ? del1.open : r => nav("/catalog/items/" + r.id)}
         filters={[{ column: "category", title: "Category", type: "checkbox", options: cats.filter(live).map(c => ({ label: String(c.name), value: String(c.name) })) }]}
         empty={del1.empty("No items yet. Add your first item.")} />
       <EditDrawer col="products" row={edit} fields={itemFields(cats, groups)} title="Item" idPrefix="pro" onClose={() => setEdit(null)}

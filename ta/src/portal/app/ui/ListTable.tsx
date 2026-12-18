@@ -2,7 +2,7 @@
 // view options and pagination (all in the browser, from the data cache). Its own filter bar replaces the template's
 // sample-data one; everything else is the template's parts.
 import * as React from "react";
-import { getCoreRowModel, getFilteredRowModel, getPaginationRowModel, getSortedRowModel, flexRender, useReactTable, type ColumnDef } from "@tanstack/react-table";
+import { getCoreRowModel, getExpandedRowModel, getFilteredRowModel, getPaginationRowModel, getSortedRowModel, flexRender, useReactTable, type ColumnDef } from "@tanstack/react-table";
 import { RiDownloadLine } from "@remixicon/react";
 import { useDebouncedCallback } from "use-debounce";
 import { Button } from "@/portal/dashboard/src/components/Button";
@@ -15,9 +15,11 @@ import { cx } from "@/portal/dashboard/src/lib/utils";
 
 export type ListFilter = { column: string; title: string; type: "select" | "checkbox"; options: { label: string; value: string }[] };
 
-export function ListTable<T>({ columns, data, search, searchPlaceholder = "Search...", filters = [], onRowClick, empty = "No results.", exportName, pageSize = 20 }: {
+export function ListTable<T>({ columns, data, search, searchPlaceholder = "Search...", filters = [], onRowClick, empty = "No results.", exportName, pageSize = 20, subRows }: {
   columns: ColumnDef<T, any>[]; data: T[] | null; search?: string; searchPlaceholder?: string; filters?: ListFilter[];
   onRowClick?: (row: T) => void; empty?: string; exportName?: string; pageSize?: number;
+  /** rows shown under a row when it is opened (an item's variants); search also finds them */
+  subRows?: (row: T) => T[] | undefined;
 }) {
   // TanStack keeps each row's cell values until the data array changes; columns that read other data (a role's users,
   // a modifier's items) change with the columns, so a new copy of the rows is made whenever either changes
@@ -27,6 +29,7 @@ export function ListTable<T>({ columns, data, search, searchPlaceholder = "Searc
   const table = useReactTable({
     data: rows, columns, initialState: { pagination: { pageIndex: 0, pageSize } },
     getFilteredRowModel: getFilteredRowModel(), getPaginationRowModel: getPaginationRowModel(), getCoreRowModel: getCoreRowModel(), getSortedRowModel: getSortedRowModel(),
+    ...(subRows ? { getSubRows: (r: T) => subRows(r), getExpandedRowModel: getExpandedRowModel(), filterFromLeafRows: true, paginateExpandedRows: false } : {}),
   });
   const [term, setTerm] = React.useState("");
   const setSearch = useDebouncedCallback((v: string) => { if (search) table.getColumn(search)?.setFilterValue(v); }, 300);
@@ -65,7 +68,7 @@ export function ListTable<T>({ columns, data, search, searchPlaceholder = "Searc
           <TableBody>
             {data === null ? <TableRow><TableCell colSpan={columns.length} className="h-24 text-center text-gray-500">Loading…</TableCell></TableRow>
               : table.getRowModel().rows.length ? table.getRowModel().rows.map(row => (
-                <TableRow key={row.id} onClick={onRowClick ? () => onRowClick(row.original) : undefined} className={cx("group select-none hover:bg-gray-50 dark:hover:bg-gray-900", onRowClick && "cursor-pointer")}>
+                <TableRow key={row.id} onClick={onRowClick ? () => onRowClick(row.original) : undefined} className={cx("group select-none hover:bg-gray-50 dark:hover:bg-gray-900", onRowClick && "cursor-pointer", row.depth > 0 && "bg-gray-50/60 dark:bg-gray-900/40")}>
                   {row.getVisibleCells().map(cell => <TableCell key={cell.id} className={cx("relative whitespace-nowrap py-2 text-gray-600 dark:text-gray-400", (cell.column.columnDef.meta as any)?.className)}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>)}
                 </TableRow>))
               : <TableRow><TableCell colSpan={columns.length} className="h-24 text-center">{empty}</TableCell></TableRow>}
