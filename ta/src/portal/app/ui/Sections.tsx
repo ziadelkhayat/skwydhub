@@ -48,8 +48,7 @@ export function Ingredients({ p, inv, save, what = "item" }: { p: Row; inv: Row[
   return (
     <Block title="Ingredients" desc={p.costingMethod === "fixed" ? `What one ${what} uses from inventory. Stock goes down by these amounts when it's sold (its cost is fixed in its details).` : `What one ${what} uses from inventory, in each ingredient's unit. Stock goes down by these amounts when it's sold, and they make its cost.`}>
       <div className="mb-4"><PickMany opts={add} value={ings.map(g => g.itemId)} ph="Choose ingredients"
-        onAdd={iid => save({ ingredients: [...ings, { itemId: iid, qty: 0 }] })} onRemove={iid => save({ ingredients: ings.filter(g => g.itemId !== iid) })} />
-        {ings.some(g => !+g.qty) && <p className="mt-2 text-xs text-gray-500">Enter how much of each one is used in the Quantity column.</p>}</div>
+        onAdd={iid => save({ ingredients: [...ings, { itemId: iid, qty: 0 }] })} onRemove={iid => save({ ingredients: ings.filter(g => g.itemId !== iid) })} /></div>
       {!ings.length ? <None t={`No ingredients on this ${what}.`} /> : (
         <TableRoot><Table>
           <TableHead><TableRow><TableHeaderCell>Ingredient</TableHeaderCell><TableHeaderCell className="text-right">Quantity</TableHeaderCell><TableHeaderCell className="text-right">Cost</TableHeaderCell><TableHeaderCell /></TableRow></TableHead>

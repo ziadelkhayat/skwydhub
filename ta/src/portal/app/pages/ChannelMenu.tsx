@@ -116,7 +116,9 @@ function Menu({ s, M, b, ch }: { s: S; M: M; b: string; ch: Ch }) {
   async function delCat(c: Row) {
     const ids = [c.id, ...M.subIds(c.id)], nSub = ids.length - 1;
     if (!confirm(`Delete ${c.name}${nSub ? ` and its ${nSub} sub-categor${nSub === 1 ? "y" : "ies"}` : ""} from the ${ch.name} menu? The items stay in the catalog. This can't be undone.`)) return;
-    setBusy("Deleting…"); setErr(""); try { for (const id of ids) await remove("categories", id); } catch { setErr("Couldn't delete. Only the owner or an admin can change the menu."); } setBusy("");
+    setBusy("Deleting…"); setErr(""); try { for (const id of ids) { const x = s.categories.find(y => y.id === id), ia: string[] = x?.inactiveBranchIds || [], only = ia.filter(k => String(k).startsWith("only:"));
+      // a category only this store uses goes for good; one other stores share just leaves this store's menu
+      if (!x || (only.length === 1 && only[0] === "only:" + b)) await remove("categories", id); else await put("categories", id, { inactiveBranchIds: [...ia.filter(k => k !== "only:" + b), "x:" + b] }); } } catch { setErr("Couldn't delete. Only the owner or an admin can change the menu."); } setBusy("");
   }
   async function removeItems(ids: string[]) {
     if (!cur || !confirm(`Remove ${ids.length === 1 ? "this item" : ids.length + " items"} from ${cur.name}? ${ids.length === 1 ? "It stays" : "They stay"} in the catalog.`)) return;
@@ -140,13 +142,13 @@ function Menu({ s, M, b, ch }: { s: S; M: M; b: string; ch: Ch }) {
         else await put("categories", c.id, { inactiveBranchIds: [...ia.filter((k: string) => k !== "only:" + b), "x:" + b] }); }
       const srcCats = M.chCats(src, b), nid: Record<string, string> = {}, stamp = stampNow(); srcCats.forEach((c, k) => { nid[c.id] = "cat_" + code + "_" + stamp + k; });
       for (const c of [...srcCats.filter(x => !catPar(x)), ...srcCats.filter(x => catPar(x))]) await put("categories", nid[c.id], { name: c.name, nameAr: c.nameAr || null, brandId: c.brandId || null, imageUrl: catPar(c) ? null : c.imageUrl || null, sort: c.sort, channel: code, productIds: [...(c.productIds || [])], reference: catPar(c) && nid[catPar(c)] ? "sub:" + nid[catPar(c)] : null,
-        inactiveBranchIds: [...(c.inactiveBranchIds || []).filter((x: string) => !/^(only|x):/.test(x)).map((x: string) => x.endsWith(":" + src) ? x.slice(0, -src.length) + code : x), ...(code === "online" ? [] : ["only:" + b])] });
+        inactiveBranchIds: [...(c.inactiveBranchIds || []).filter((x: string) => !/^(only|x):/.test(x)).map((x: string) => x.endsWith(":" + src) ? x.slice(0, -src.length) + code : x), "only:" + b] });
     } catch { setErr("Couldn't copy. Only the owner or an admin can change the menu."); }
     setBusy("");
   }
 
   const others = M.scFor(b).filter(c => scCode(c) !== code), topCats = catRows.filter(x => !x.sub).map(x => x.c);
-  const where = ch.kind === "online" ? `${s.brands.find(x => x.id === ch.brandId)?.name || ""} · all stores` : [s.brands.find(x => x.id === br?.brandId)?.name, br?.name].filter(Boolean).join(" · ");
+  const where = [s.brands.find(x => x.id === br?.brandId)?.name, br?.name].filter(Boolean).join(" · ");
   return (
     <>
       <Link to="/channels" className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-900 dark:hover:text-gray-50"><RiArrowLeftLine className="size-4" aria-hidden="true" />Sales channels</Link>
@@ -240,7 +242,7 @@ function Menu({ s, M, b, ch }: { s: S; M: M; b: string; ch: Ch }) {
                       </TableRow>); })}
                 </TableBody>
               </Table></TableRoot>
-              <p className="px-4 py-3 text-xs text-gray-500">An empty price box uses the item's own price. Prices and switches here apply to {ch.name}{ch.kind === "online" ? "" : ` at ${br?.name || "this store"}`} only, unless you pick more channels when asked.</p>
+              <p className="px-4 py-3 text-xs text-gray-500">An empty price box uses the item's own price. Prices and switches here apply to {ch.name}{` at ${br?.name || "this store"}`} only, unless you pick more channels when asked.</p>
             </>}
           </>}
         </Card>
@@ -310,7 +312,7 @@ function CategoryDialog({ s, M, b, code, c, cats, onClose, onNew }: { s: S; M: M
       id = "cat_" + p.channel + "_" + Date.now().toString(36);
     } else {
       const mine = s.categories.filter(x => live(x) && x.channel === code);
-      Object.assign(data, { channel: code, productIds: [], sort: Math.max(0, ...mine.map(x => +x.sort || 0)) + 10, ...(code !== "online" ? { inactiveBranchIds: ["only:" + b] } : {}) });
+      Object.assign(data, { channel: code, productIds: [], sort: Math.max(0, ...mine.map(x => +x.sort || 0)) + 10, inactiveBranchIds: ["only:" + b] });
       id = "cat_" + code + "_" + Date.now().toString(36);
     }
     setBusy(true);

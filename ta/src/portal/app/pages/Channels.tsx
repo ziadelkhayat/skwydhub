@@ -7,7 +7,6 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 import { RiAddLine, RiArrowRightSLine } from "@remixicon/react";
 import { put, putListEntries, remove, type Row } from "@/lib/db";
-import { Badge } from "@/portal/dashboard/src/components/Badge";
 import { Button } from "@/portal/dashboard/src/components/Button";
 import { Card } from "@/portal/dashboard/src/components/Card";
 import { Checkbox } from "@/portal/dashboard/src/components/Checkbox";
@@ -48,7 +47,7 @@ export default function Channels() {
                 <TableHead><TableRow><TableHeaderCell className="pl-4">Channel</TableHeaderCell><TableHeaderCell>Type</TableHeaderCell><TableHeaderCell>Order types</TableHeaderCell><TableHeaderCell className="text-right">Categories</TableHeaderCell><TableHeaderCell /></TableRow></TableHead>
                 <TableBody>{cs.map(c => (
                   <TableRow key={c.id} className="cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-900" onClick={() => open(b.id, scCode(c))} tabIndex={0} onKeyDown={e => { if (e.key === "Enter") open(b.id, scCode(c)); }}>
-                    <TableCell className="pl-4 font-medium text-gray-900 dark:text-gray-50">{c.name}{c.kind === "online" && <Badge variant="neutral" className="ml-2">Whole brand</Badge>}</TableCell>
+                    <TableCell className="pl-4 font-medium text-gray-900 dark:text-gray-50">{c.name}</TableCell>
                     <TableCell>{kindName(c.kind)}</TableCell>
                     <TableCell>{typeNames(c) || "—"}</TableCell>
                     <TableCell className="text-right tabular-nums">{M.chCats(scCode(c), b.id).filter(x => !x.reference || !String(x.reference).startsWith("sub:")).length}</TableCell>

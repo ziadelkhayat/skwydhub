@@ -163,9 +163,7 @@ function Combo({ p, products, cats, save }: { p: Row; products: Row[]; cats: Row
               </Table></TableRoot>)}
             <div className="mt-4"><PickMany opts={[...g.items.filter(x => !opts.some(o => o[0] === x.productId)).map(x => [x.productId, label(x.productId)] as [string, string]), ...opts]} value={g.items.map(x => x.productId)} ph="Choose items"
               onAdd={pid => upd(i, { items: [...g.items, { productId: pid, extra: 0 }] })} onRemove={pid => upd(i, { items: g.items.filter(x => x.productId !== pid) })} /></div>
-            {g.items.length === 1 && (g.pick || 1) === 1 && <p className="mt-2 text-xs text-gray-500">One item: it's always included, the cashier isn't asked.</p>}
           </Card>); })}</div>}
-      <p className="mt-4 text-xs text-gray-500">An item picked comes off stock with its own ingredients, as if sold alone. Its modifiers are asked on the POS after the choices.</p>
     </Block>
   );
 }
@@ -194,7 +192,6 @@ function Variants({ p, products, sets }: { p: Row; products: Row[]; sets: Row[] 
             </TableRow>))}
           </TableBody>
         </Table></TableRoot>)}
-      {kids.length > 0 && <p className="mt-3 text-xs text-gray-500">Variants stay with this item for good: they can't be removed one by one. Deleting this item deletes its variants with it. Each variant has its own modifiers and ingredients on its page.</p>}
       <Err t={err} />
       {add && <AddVariants p={p} products={products} onClose={() => setAdd(false)} />}
       {edit && <EditVariant p={p} v={edit.v} k={edit.k} products={products} onClose={() => setEdit(null)} />}

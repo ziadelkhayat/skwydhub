@@ -2,7 +2,6 @@
 // tags in the settings document "tags" ({ list: [{ id, name, type }], on: { [type]: { [recordId]: [tagIds] } } }),
 // allergens on the record (allergens: [names], the business's list in settings "allergens"), nutrition on the record.
 import { useState } from "react";
-import { Link } from "react-router";
 import { PickMany } from "./PickMany";
 import { put, putTags, useCol, type Row } from "@/lib/db";
 import { Badge } from "@/portal/dashboard/src/components/Badge";
@@ -29,7 +28,6 @@ export function Tags({ type, rec }: { type: "product" | "option"; rec: Row }) {
     <Block title="Tags" desc="Labels to filter and group them, like Spicy or Vegan.">
       <PickMany opts={list.map(t => [t.id, String(t.name)] as [string, string])} value={mine} ph="Choose tags"
         onAdd={id => save([...mine, id])} onRemove={id => save(mine.filter(x => x !== id))} />
-      <p className="mt-2 text-xs text-gray-500">{list.length ? "New tags are made in " : "No tags yet. Make them in "}<Link to="/settings/tags" className="text-blue-600 hover:underline dark:text-blue-500">Settings → Tags</Link>.</p>
       <Err t={err} />
     </Block>
   );
@@ -45,7 +43,6 @@ export function Allergens({ col, rec }: { col: string; rec: Row }) {
       <PickMany opts={[...new Set([...list, ...mine])].sort((x, y) => x.localeCompare(y)).map(a => [a, a] as [string, string])} value={mine} ph="Choose allergens"
         onAdd={a => save([...mine, a])} onRemove={a => save(mine.filter(x => x !== a))} />
       {mine.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{[...mine].sort((x, y) => x.localeCompare(y)).map(a => <Badge key={a} variant="warning">{a}</Badge>)}</div>}
-      <p className="mt-2 text-xs text-gray-500">The list is kept in <Link to="/catalog/allergens" className="text-blue-600 hover:underline dark:text-blue-500">Catalog → Allergens</Link>.</p>
       <Err t={err} />
     </Block>
   );

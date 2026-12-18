@@ -1,7 +1,7 @@
 // The app frame: the Tremor Dashboard template's sidebar (lg+) and top bar with a drawer (smaller screens),
 // with Skwyd's pages, the business on top and the signed-in person at the bottom.
 import type { ComponentType, ReactNode } from "react";
-import { Link, Outlet, useLocation } from "react-router";
+import { Link, Outlet, useLocation, useNavigate } from "react-router";
 import { useTheme } from "next-themes";
 import {
   RiArchive2Line, RiCustomerService2Line, RiMegaphoneLine, RiStore2Line, RiBarChartBoxLine, RiBookOpenLine, RiComputerLine, RiGroupLine, RiHome2Line, RiLayoutGridLine, RiLogoutBoxRLine,
@@ -87,7 +87,7 @@ function Business() {
 }
 
 function UserMenu({ children, align = "start" }: { children: ReactNode; align?: "start" | "end" }) {
-  const { staff, signOut } = useAuth(), { theme, setTheme } = useTheme();
+  const { staff, signOut } = useAuth(), { theme, setTheme } = useTheme(), nav = useNavigate();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>{children}</DropdownMenuTrigger>
@@ -107,8 +107,8 @@ function UserMenu({ children, align = "start" }: { children: ReactNode; align?: 
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
-          <DropdownMenuItem asChild><Link to="/account"><RiUserLine className="size-4 shrink-0" aria-hidden="true" />Account</Link></DropdownMenuItem>
-          <DropdownMenuItem asChild><Link to="/subscription"><RiBankCardLine className="size-4 shrink-0" aria-hidden="true" />Subscription</Link></DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => { void nav("/account"); }}><RiUserLine className="size-4 shrink-0" aria-hidden="true" />Account</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => { void nav("/subscription"); }}><RiBankCardLine className="size-4 shrink-0" aria-hidden="true" />Subscription</DropdownMenuItem>
           <DropdownMenuItem onSelect={() => void signOut()}><RiLogoutBoxRLine className="size-4 shrink-0" aria-hidden="true" />Sign out</DropdownMenuItem>
         </DropdownMenuGroup>
       </DropdownMenuContent>
