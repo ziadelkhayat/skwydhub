@@ -20,7 +20,10 @@ const app = {
   items: L(() => import("./app/pages/Catalog").then(m => ({ default: m.Items }))), categories: L(() => import("./app/pages/Catalog").then(m => ({ default: m.Categories }))),
   modifiers: L(() => import("./app/pages/Catalog").then(m => ({ default: m.Modifiers }))), combos: L(() => import("./app/pages/Catalog").then(m => ({ default: m.Combos }))), variants: L(() => import("./app/pages/Catalog").then(m => ({ default: m.Variants }))),
   modifier: L(() => import("./app/pages/Modifier")), option: L(() => import("./app/pages/Option")),
-  item: L(() => import("./app/pages/Item")), channels: L(() => import("./app/pages/Channels")), channel: L(() => import("./app/pages/ChannelMenu")),
+  item: L(() => import("./app/pages/Item")),
+  marketingL: L(() => import("./app/pages/Marketing").then(m => ({ default: m.MarketingLayout }))), promotions: L(() => import("./app/pages/Promotions")),
+  discounts: L(() => import("./app/pages/Marketing").then(m => ({ default: m.Discounts }))), discount: L(() => import("./app/pages/Marketing").then(m => ({ default: m.Discount }))),
+  coupons: L(() => import("./app/pages/Marketing").then(m => ({ default: m.Coupons }))), loyalty: L(() => import("./app/pages/Marketing").then(m => ({ default: m.Loyalty }))), channels: L(() => import("./app/pages/Channels")), channel: L(() => import("./app/pages/ChannelMenu")),
   inventoryL: L(() => import("./app/pages/Inventory").then(m => ({ default: m.InventoryLayout }))),
   invItems: L(() => import("./app/pages/Inventory").then(m => ({ default: m.InvItems }))), stock: L(() => import("./app/pages/Inventory").then(m => ({ default: m.Stock }))),
   settingsL: L(() => import("./app/pages/Settings").then(m => ({ default: m.SettingsLayout }))),
@@ -92,6 +95,14 @@ export default function PortalApp() {
               <Route path="reports" element={<P c={app.reports} />} />
               <Route path="orders" element={<P c={app.orders} />} />
               <Route path="customers" element={<P c={app.customers} />} />
+              <Route path="marketing/discounts/:id" element={<P c={app.discount} />} />
+              <Route path="marketing" element={<PL c={app.marketingL} />}>
+                <Route index element={<Navigate to="promotions" replace />} />
+                <Route path="promotions" element={<P c={app.promotions} />} />
+                <Route path="discounts" element={<P c={app.discounts} />} />
+                <Route path="coupons" element={<P c={app.coupons} />} />
+                <Route path="loyalty" element={<P c={app.loyalty} />} />
+              </Route>
               <Route path="channels" element={<P c={app.channels} />} />
               <Route path="channels/:store/:code" element={<P c={app.channel} />} />
               <Route path="catalog/items/:id" element={<P c={app.item} />} />

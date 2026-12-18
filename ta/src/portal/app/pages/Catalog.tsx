@@ -38,11 +38,11 @@ export const CatalogLayout = () => <Section title="Catalog" tabs={[["/catalog/it
 
 const fixedPrice = (d: Record<string, any>) => d.pricingMethod !== "open" && d.price == null ? "Enter the price, or choose open price." : undefined;
 
-export function Head({ title, desc, onNew, label }: { title: string; desc: string; onNew?: () => void; label?: string }) {
+export function Head({ title, desc, onNew, label, extra }: { title: string; desc: string; onNew?: () => void; label?: string; extra?: React.ReactNode }) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div><h2 className="font-semibold text-gray-900 dark:text-gray-50">{title}</h2><p className="mt-1 text-sm leading-6 text-gray-500">{desc}</p></div>
-      {onNew && <Button onClick={onNew} className="gap-2"><RiAddLine className="-ml-1 size-4 shrink-0" aria-hidden="true" />{label || "Add"}</Button>}
+      <div className="flex flex-wrap gap-2">{extra}{onNew && <Button onClick={onNew} className="gap-2"><RiAddLine className="-ml-1 size-4 shrink-0" aria-hidden="true" />{label || "Add"}</Button>}</div>
     </div>
   );
 }
