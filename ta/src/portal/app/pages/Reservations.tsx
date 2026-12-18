@@ -1,6 +1,7 @@
 // Reservations: table bookings for a store at a time, for a party, on its tables (Stores → Sections & Tables), plus the register's walk-in
 // waitlist and the online booking settings. Same data and rules as the previous back office (skwyd/pages/Reservations.tsx).
 // A reservation can be cancelled (stays in the day's list) or deleted (moves to Deleted, where it can be restored).
+import { Info } from "../ui/Info";
 import { useState } from "react";
 import { RiAddLine, RiArrowLeftSLine, RiArrowRightSLine, RiGlobalLine } from "@remixicon/react";
 import { useAuth } from "@/lib/auth-context";
@@ -33,7 +34,7 @@ import { useDeleted } from "../ui/deleted-lib";
 import { Confirm, StoreFilter } from "./Team";
 
 const Fld = ({ l, req, full, help, children }: { l: string; req?: boolean; full?: boolean; help?: string; children?: React.ReactNode }) =>
-  <div className={cx("space-y-2", full && "col-span-full")}><span className="block text-sm font-medium text-gray-900 dark:text-gray-50">{l}{req && <span className="text-red-600 dark:text-red-500"> *</span>}</span>{children}{help && <p className="text-xs text-gray-500">{help}</p>}</div>;
+  <div className={cx("space-y-2", full && "col-span-full")}><span className="flex items-center gap-1.5 text-sm font-medium text-gray-900 dark:text-gray-50">{l}{req && <span className="text-red-600 dark:text-red-500"> *</span>}<Info text={help} /></span>{children}</div>;
 const STATUS: Record<string, [string, "default" | "success" | "warning" | "error" | "neutral"]> = {
   booked: ["Booked", "default"], seated: ["Seated", "success"], no_show: ["No-show", "error"], cancelled: ["Cancelled", "neutral"],
   waiting: ["Waiting", "warning"], left: ["Left", "neutral"] };

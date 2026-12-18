@@ -5,7 +5,7 @@
 // other (default), "tabs" the card with sections as tabs, "planner" (Planner: flat header,
 // metric indicators, full-width tab navigation), "cover" (Overview: wide photo, one divided stats card, pill tabs),
 // "side" (Dashboard settings: sections as a list on the left on a computer).
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { RiArrowLeftLine, RiImageLine, RiMore2Line, RiPencilLine } from "@remixicon/react";
 import { Badge } from "@/portal/dashboard/src/components/Badge";
@@ -15,7 +15,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Tabs, TabsList, TabsTrigger } from "@/portal/insights/src/components/Tabs";
 import { TabNavigation, TabNavigationLink } from "@/portal/dashboard/src/components/TabNavigation";
 import { cx } from "@/portal/dashboard/src/lib/utils";
-import { FlatCtx } from "./record-lib";
+import { FlatCtx, InfoSlot } from "./record-lib";
 
 export type MenuItem = { label: string; onSelect: () => void; danger?: boolean } | false | null | undefined;
 export type Tab = { key: string; label: string; n?: number; node: React.ReactNode } | false | null | undefined;
@@ -97,10 +97,7 @@ export function RecordTabs({ tabs }: { tabs: Tab[] }) {
   const lbl = (t: typeof cur) => t.label + (t.n != null ? ` (${t.n})` : "");
   if (!look) return (
     <div className="mt-6 space-y-6">{list.map(t => (
-      <Card key={t.key} className="p-0">
-        <div className="flex items-center gap-2 border-b border-gray-200 px-4 py-3 sm:px-6 dark:border-gray-800"><h2 className="font-semibold text-gray-900 dark:text-gray-50">{t.key === "more" ? "More details" : t.label}</h2>{t.n != null && <Badge variant="neutral">{t.n}</Badge>}</div>
-        <FlatCtx.Provider value={t.key === "more" ? "" : t.label}><div className="space-y-10 p-4 sm:p-6">{t.node}</div></FlatCtx.Provider>
-      </Card>))}
+      <RecordCard key={t.key} label={t.key === "more" ? "More details" : t.label} n={t.n} flat={t.key === "more" ? "" : t.label}>{t.node}</RecordCard>))}
     </div>);
   if (look === "planner") return (
     <div className="mt-8">
@@ -127,4 +124,14 @@ export function RecordTabs({ tabs }: { tabs: Tab[] }) {
       </Tabs>}
       <FlatCtx.Provider value={cur.label}><div className={cx(list.length > 1 && "mt-6", "space-y-10")}><Fragment key={cur.key}>{cur.node}</Fragment></div></FlatCtx.Provider>
     </div>);
+}
+
+/** one section of a record page in its own card; its title row takes the section's info icon */
+function RecordCard({ label, n, flat, children }: { label: string; n?: number; flat: string; children: React.ReactNode }) {
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  return (
+    <Card className="p-0">
+      <div className="flex items-center gap-2 border-b border-gray-200 px-4 py-3 sm:px-6 dark:border-gray-800"><h2 className="font-semibold text-gray-900 dark:text-gray-50">{label}</h2>{n != null && <Badge variant="neutral">{n}</Badge>}<span ref={setSlot} className="contents" /></div>
+      <InfoSlot.Provider value={slot}><FlatCtx.Provider value={flat}><div className="space-y-10 p-4 sm:p-6">{children}</div></FlatCtx.Provider></InfoSlot.Provider>
+    </Card>);
 }

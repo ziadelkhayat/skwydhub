@@ -1,6 +1,7 @@
 // Team (Tremor Dashboard frame): the tabs, the store filter they share, Time clock and Requests. Same data and rules as the previous
 // back office (skwyd/pages/Team.tsx): settings "timeclock" (open punches and the log, changed through rpc skwyd_tc_edit, which the
 // cashier and team apps use too) and table work_requests (time off and shift swaps).
+import { Info } from "../ui/Info";
 import { useState } from "react";
 import { RiDownload2Line } from "@remixicon/react";
 import { useAuth } from "@/lib/auth-context";
@@ -42,7 +43,7 @@ export function StoreFilter({ s, brand, setBrand, branch, setBranch }: { s: S; b
     </>);
 }
 export function Fld({ l, children, help }: { l: string; children: React.ReactNode; help?: string }) {
-  return <div className="space-y-2"><span className="block text-sm font-medium text-gray-900 dark:text-gray-50">{l}</span>{children}{help && <p className="text-xs text-gray-500">{help}</p>}</div>;
+  return <div className="space-y-2"><span className="flex items-center gap-1.5 text-sm font-medium text-gray-900 dark:text-gray-50">{l}<Info text={help} /></span>{children}</div>;
 }
 const Flags = ({ x }: { x: any }) => <>{x.source === "manual" && <Badge variant="default" className="ml-1.5" title={x.addedBy ? "Added by " + x.addedBy : undefined}>Added by hand</Badge>}{x.unscheduled && <Badge variant="neutral" className="ml-1.5">Unscheduled</Badge>}
   {x.late ? <Badge variant="error" className="ml-1.5">Late {+x.late}m</Badge> : null}{x.earlyOut ? <Badge variant="warning" className="ml-1.5">Left {+x.earlyOut}m early</Badge> : null}</>;

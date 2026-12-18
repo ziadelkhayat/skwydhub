@@ -1,6 +1,7 @@
 // Team → Knowledge base: folders of texts, links and files (private "kb" bucket), given to roles, stores or employees and read in the
 // team app; read statistics; the editor and the three assignment steps. Same data and rules as the previous back office
 // (skwyd/pages/Knowledge.tsx): kb_articles, kb_reads.
+import { Info } from "../ui/Info";
 import { useBrandStore } from "../ui/BrandStore";
 import { RiAddLine, RiArchive2Line, RiArrowLeftSLine, RiDeleteBinLine, RiFileTextLine, RiFolder3Line, RiLinkM, RiPencilLine, RiPieChart2Line, RiSettings3Line, RiText, RiUserLine } from "@remixicon/react";
 import { useRef, useState } from "react";
@@ -36,7 +37,7 @@ import { useDeleted } from "../ui/deleted-lib";
 type S = Record<string, Row[]>;
 const askYes = async (text: string, _ok?: string, _danger?: boolean) => confirm(text);
 const F = ({ l, req, help, children }: { l: string; req?: boolean; help?: string; full?: boolean; children: React.ReactNode }) =>
-  <div className="space-y-2"><span className="block text-sm font-medium text-gray-900 dark:text-gray-50">{l}{req && <span className="text-red-600 dark:text-red-500"> *</span>}</span>{children}{help && <p className="text-xs text-gray-500">{help}</p>}</div>;
+  <div className="space-y-2"><span className="flex items-center gap-1.5 text-sm font-medium text-gray-900 dark:text-gray-50">{l}{req && <span className="text-red-600 dark:text-red-500"> *</span>}<Info text={help} /></span>{children}</div>;
 const SegTabs = ({ value, onChange, items }: { value: string; onChange: (v: string) => void; items: [string, string][] }) =>
   <Tabs value={value} onValueChange={onChange}><TabsList variant="solid">{items.map(([k, t]) => <TabsTrigger key={k} value={k}>{t}</TabsTrigger>)}</TabsList></Tabs>;
 const Title = ({ t }: { t: string }) => <h2 className="mb-4 font-semibold text-gray-900 dark:text-gray-50">{t}</h2>;

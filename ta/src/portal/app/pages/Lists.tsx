@@ -1,6 +1,7 @@
 // Settings → Reasons and Tags, Catalog → Allergens: lists kept in settings documents ("app", "tags", "allergens"), as in the previous
 // back office (skwyd/pages/Lists.tsx). Rows can be dragged to change their order; a Deleted button at the top shows the deleted ones
 // with Restore. Renaming an allergen renames it on every item and modifier option that has it.
+import { Info } from "../ui/Info";
 import { useState } from "react";
 import { RiAddLine, RiDraggable } from "@remixicon/react";
 import { useAuth } from "@/lib/auth-context";
@@ -22,7 +23,7 @@ function Head({ title, desc, del, n, setDel, err, onNew, label }: { title: strin
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="max-w-2xl"><h2 className="font-semibold text-gray-900 dark:text-gray-50">{title}</h2><p className="mt-1 text-sm text-gray-500">{desc}</p></div>
+        <div className="max-w-2xl"><h2 className="flex items-center gap-1.5 font-semibold text-gray-900 dark:text-gray-50">{title}<Info text={desc} /></h2></div>
         {onNew && <Button onClick={onNew} className="gap-2"><RiAddLine className="-ml-1 size-4 shrink-0" aria-hidden="true" />{label || "Add"}</Button>}
       </div>
       <div className="mt-4"><DelButton on={del} n={n} set={setDel} /></div>
@@ -57,7 +58,7 @@ function ListCard({ title, help, items, empty, onNew, onOpen, onMove, onRestore,
   if (bare) return list;
   return (
     <section className="grid grid-cols-1 gap-x-14 gap-y-4 md:grid-cols-3">
-      <div><h3 className="font-semibold text-gray-900 dark:text-gray-50">{title}</h3>{help && <p className="mt-1 text-sm leading-6 text-gray-500">{help}</p>}
+      <div><h3 className="flex items-center gap-1.5 font-semibold text-gray-900 dark:text-gray-50">{title}<Info text={help} /></h3>
         {onNew && <Button variant="secondary" className="mt-3 gap-1.5" onClick={onNew}><RiAddLine className="-ml-0.5 size-4" aria-hidden="true" />Add</Button>}</div>
       {list}
     </section>);

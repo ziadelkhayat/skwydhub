@@ -2,6 +2,7 @@
 // pickup and delivery orders) in columns: Drafts, Pending, Active, Done, Declined. Live, filtered by store, business date
 // and user, as the old board. New order asks for the customer's phone; an order opens in the call center order screen,
 // on the order screen (CcOrder).
+import { Info } from "../ui/Info";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { RiCustomerService2Line, RiStore2Line, RiTimeLine, RiUser3Line } from "@remixicon/react";
@@ -76,7 +77,7 @@ export default function CallCenter() {
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div><h1 className="text-lg font-semibold text-gray-900 sm:text-xl dark:text-gray-50">Call center</h1><p className="mt-1 text-sm text-gray-500">Today's call center and web orders, live. Open an order to follow it up or change it.</p></div>
+        <div><h1 className="flex items-center gap-1.5 text-lg font-semibold text-gray-900 sm:text-xl dark:text-gray-50">Call center<Info text={"Today's call center and web orders, live. Open an order to follow it up or change it."} /></h1></div>
         <Button className="gap-2" onClick={() => setNewPh("")}><RiCustomerService2Line className="-ml-1 size-4" aria-hidden="true" />New order</Button>
       </div>
       <div className="mt-6 flex flex-wrap items-center gap-2">

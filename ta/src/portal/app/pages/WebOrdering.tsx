@@ -2,6 +2,7 @@
 // address (brands.slug), with Storefront / Appearance / Checkout / Stores tabs and the live preview of the ordering page
 // (order-app.html, which listens for "skwyd-web-cfg" messages). Same settings and checks as the previous back office
 // (skwyd/pages/WebOrdering.tsx); drawn with the Dashboard template's parts.
+import { Info } from "../ui/Info";
 import { useEffect, useRef, useState } from "react";
 import { RiExternalLinkLine, RiFileCopyLine } from "@remixicon/react";
 import { put, useCol, type Row } from "@/lib/db";
@@ -74,7 +75,7 @@ export default function WebOrdering() {
   }, [slug, bid]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!brands || !branches || !sets || !zones) return <p className="text-sm text-gray-500">Loading…</p>;
-  const head = <div><h1 className="text-lg font-semibold text-gray-900 sm:text-xl dark:text-gray-50">Web ordering</h1><p className="mt-1 text-sm text-gray-500">Each brand has its own ordering page, with its own look, checkout and store settings. Its menu is the Web Ordering channel's menu.</p></div>;
+  const head = <div><h1 className="flex items-center gap-1.5 text-lg font-semibold text-gray-900 sm:text-xl dark:text-gray-50">Web ordering<Info text={"Each brand has its own ordering page, with its own look, checkout and store settings. Its menu is the Web Ordering channel's menu."} /></h1></div>;
   if (!bid) return <>{head}<div className="mt-6"><None t="Each brand has its own ordering page. Create a brand under Settings → Brands first." /></div></>;
   if (!c) return null;
   const up = (path: string, v: any) => setC((o: any) => { const n = clone(o), ks = path.split("."); let x = n; ks.slice(0, -1).forEach(k => { x = x[k] ||= {}; }); x[ks[ks.length - 1]] = v; return n; });

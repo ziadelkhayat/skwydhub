@@ -1,6 +1,7 @@
 // Sales channels (Menu → Sales channels): each store's channels (POS, Call Center, Web Ordering for the brand, marketplaces),
 // grouped by brand, as Tremor Dashboard cards and tables; a channel opens its menu. Create, rename or delete a channel in
 // a dialog, saved as the old page did (settings "sales_channels", only the entries changed).
+import { Info } from "../ui/Info";
 import { useBrandStore } from "../ui/BrandStore";
 import { useState } from "react";
 import { useNavigate } from "react-router";
@@ -32,8 +33,7 @@ export default function Channels() {
   const open = (b: string, code: string) => { void nav(`/channels/${b}/${code}`); };
   return (
     <>
-      <h1 className="text-lg font-semibold text-gray-900 sm:text-xl dark:text-gray-50">Sales channels</h1>
-      <p className="mt-1 text-sm text-gray-500">Where each store sells. Open a channel to set its menu: which items show, for which order types, at what price, and what's sold out.</p>
+      <h1 className="flex items-center gap-1.5 text-lg font-semibold text-gray-900 sm:text-xl dark:text-gray-50">Sales channels<Info text={"Where each store sells. Open a channel to set its menu: which items show, for which order types, at what price, and what's sold out."} /></h1>
       <div className="mt-4 flex flex-wrap gap-2">{BS.filter}</div>
       {!groups.length ? <p className="mt-8 text-sm text-gray-500">No active stores.</p> : <div className="mt-8 space-y-10">{groups.map(([brand, bs]) => (
         <section key={brand}>

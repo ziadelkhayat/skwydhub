@@ -1,5 +1,6 @@
 // Inventory reports on the Dashboard frame: Inventory history (every stock movement, rpc skwyd_inv_history) and Purchases received
 // (closed purchasing by item and supplier). Same data, filters and exports as the previous back office (skwyd/pages/InvReports.tsx).
+import { Info } from "../ui/Info";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { RiArrowLeftLine, RiDownload2Line } from "@remixicon/react";
@@ -37,7 +38,7 @@ function Top({ title, desc, onExport, can }: { title: string; desc: string; onEx
     <>
       <Link to="/reports/inventory-reports" className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-900 dark:hover:text-gray-50"><RiArrowLeftLine className="size-4" aria-hidden="true" />Inventory reports</Link>
       <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
-        <div><h1 className="text-lg font-semibold text-gray-900 sm:text-xl dark:text-gray-50">{title}</h1><p className="mt-1 text-sm text-gray-500">{desc}</p></div>
+        <div><h1 className="flex items-center gap-1.5 text-lg font-semibold text-gray-900 sm:text-xl dark:text-gray-50">{title}<Info text={desc} /></h1></div>
         <Button variant="secondary" className="gap-2" disabled={!can} onClick={onExport}><RiDownload2Line className="-ml-1 size-4" aria-hidden="true" />Export</Button>
       </div>
     </>);

@@ -100,7 +100,7 @@ function Modifiers({ p, mods, options, save }: { p: Row; mods: Row[]; options: R
         onAdd={mid => save({ modifiers: [...links, { modifierId: mid, min: 0, max: 1, free: 0 }] })} onRemove={mid => save({ modifiers: links.filter(l => l.modifierId !== mid) })} /></div>
       {!links.length ? <None t="No modifiers on this item." /> : (
         <TableRoot><Table>
-          <TableHead><TableRow><TableHeaderCell>Modifier</TableHeaderCell><TableHeaderCell className="text-right">Minimum</TableHeaderCell><TableHeaderCell className="text-right">Maximum</TableHeaderCell><TableHeaderCell className="text-right">Free</TableHeaderCell><TableHeaderCell className="text-center">Same option more than once</TableHeaderCell><TableHeaderCell /></TableRow></TableHead>
+          <TableHead><TableRow><TableHeaderCell>Modifier</TableHeaderCell><TableHeaderCell className="text-right">Minimum</TableHeaderCell><TableHeaderCell className="text-right">Maximum</TableHeaderCell><TableHeaderCell className="text-right">Free</TableHeaderCell><TableHeaderCell className="text-center">Multiple</TableHeaderCell><TableHeaderCell /></TableRow></TableHead>
           <TableBody>{links.map((l, i) => (
             <TableRow key={l.modifierId}>
               <TableCell><span className="font-medium text-gray-900 dark:text-gray-50">{name(l.modifierId)}</span><span className="ml-2 text-xs text-gray-500">{nOpts(l.modifierId)} options</span></TableCell>

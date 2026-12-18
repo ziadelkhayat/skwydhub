@@ -21,7 +21,7 @@ import { cutFor, iso, money, useBiz } from "../lib";
 const PER = 50;
 const COLS = "id,ref,no,invoice_no,return_no,refund_of,channel,source,type,status,branch_id,brand_id,customer_name,phone,table_no,total,payment,agent,created_at,closed_at";
 const STATUS: [string, string][] = [["all", "All statuses"], ["closed", "Closed"], ["open", "Active"], ["pending", "Pending"], ["draft", "Draft"], ["voids", "Void"], ["returns", "Returned"], ["declined", "Declined"]];
-const TYPES: [string, string][] = [["all", "All types"], ["dinein", "In Store"], ["pickup", "Pickup"], ["delivery", "Delivery"], ["drivethru", "Drive Thru"]];
+const TYPES: [string, string][] = [["all", "All types"], ["dinein", "In Store"], ["pickup", "Pickup"], ["delivery", "Delivery"]];
 const tone = (s: string): BadgeProps["variant"] => s === "closed" ? "success" : ["void", "declined"].includes(s) ? "error" : s === "refund" ? "warning" : ["active", "pending"].includes(s) ? "default" : "neutral";
 const when = (t?: string) => t ? new Date(t).toLocaleString("en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—";
 const clean = (v: string) => v.trim().replace(/[,()*%\\]/g, " ").trim();

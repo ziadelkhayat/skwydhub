@@ -2,6 +2,7 @@
 // portal, the 5-digit POS PIN), their job, their roles and the stores they work in. Saved the way the old Employees page
 // saved it: unique phone, email and PIN (stored only as a hash), then the sign-in is brought up to date (team-account).
 // Roles and stores: only the owner or an admin (the database refuses anyone else). The owner's and admins' own rows are read-only here.
+import { Info } from "../ui/Info";
 import { useState } from "react";
 import { createClient } from "@supabase/supabase-js";
 import { newId, put, softDelete, type Row } from "@/lib/db";
@@ -90,8 +91,8 @@ export function UserDrawer({ row, users, roles, stores, onClose }: { row: Row | 
 
   const field = (id: string, label: string, el: React.ReactNode, help?: string, req?: boolean) => (
     <div className="flex flex-col space-y-2">
-      <Label htmlFor={id} className="font-medium">{label}{req && <span className="text-red-600 dark:text-red-500"> *</span>}</Label>
-      {el}{help && <p className="text-xs text-gray-500">{help}</p>}
+      <span className="flex items-center gap-1.5"><Label htmlFor={id} className="font-medium">{label}{req && <span className="text-red-600 dark:text-red-500"> *</span>}</Label><Info text={help} /></span>
+      {el}
     </div>);
   const gen = () => { const rnd = () => String(Math.floor(10000 + Math.random() * 90000)); let p = rnd(); while (/^(\d)\1+$/.test(p)) p = rnd(); set("pin", p); };
   const liveRoles = roles.filter(r => live(r) || v.roles.includes(r.id)), liveStores = stores.filter(s => live(s) && s.active !== false);

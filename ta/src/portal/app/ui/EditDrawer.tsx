@@ -1,5 +1,6 @@
 // Create or edit a record in the Tremor drawer: one field per line (text, number, select, switch), Save and Cancel
 // at the bottom; it saves through the shared data layer (lib/db put), so lists update by themselves.
+import { Info } from "./Info";
 import { useState } from "react";
 import { RiAddLine, RiCloseLine } from "@remixicon/react";
 import { newId, put, type Row } from "@/lib/db";
@@ -70,7 +71,7 @@ export function EditDrawer({ col, row, fields, title, onClose, extra, defaults, 
             <form id="edit-form" noValidate onSubmit={e => { e.preventDefault(); void save(); }} className="flex flex-col gap-y-5">
               {fields.filter(f => !f.showIf || f.showIf(v)).map(f => (
                 <div key={f.k} className={f.t === "switch" ? "flex items-center justify-between gap-4" : "flex flex-col space-y-2"}>
-                  <Label htmlFor={"f-" + f.k} className="font-medium">{f.l}{f.req && <span className="text-red-600 dark:text-red-500"> *</span>}</Label>
+                  <span className="flex items-center gap-1.5"><Label htmlFor={"f-" + f.k} className="font-medium">{f.l}{f.req && <span className="text-red-600 dark:text-red-500"> *</span>}</Label><Info text={f.help} /></span>
                   {f.t === "switch" ? <Switch id={"f-" + f.k} checked={v[f.k] !== false} onCheckedChange={x => set(f.k, x)} />
                     : f.t === "select" ? (
                       <Select value={v[f.k] ? String(v[f.k]) : "__none"} onValueChange={x => set(f.k, x)}>
@@ -83,7 +84,6 @@ export function EditDrawer({ col, row, fields, title, onClose, extra, defaults, 
                     : f.t === "textarea" ? <Textarea id={"f-" + f.k} rows={3} placeholder={f.ph} value={v[f.k] ?? ""} onChange={e => set(f.k, e.target.value)} />
                     : <Input id={"f-" + f.k} type={f.t === "number" ? "number" : "text"} inputMode={f.t === "number" ? "decimal" : undefined} min={f.t === "number" ? 0 : undefined} step="any"
                         placeholder={f.ph} value={v[f.k] ?? ""} onChange={e => set(f.k, e.target.value)} />}
-                  {f.help && <p className="text-xs text-gray-500 dark:text-gray-500">{f.help}</p>}
                 </div>
               ))}
               {extra}

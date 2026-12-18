@@ -1,5 +1,6 @@
 // Marketplace: the delivery apps and other integrations your stores sell on. Each one is a marketplace sales channel of a store
 // (Sales channels → Add channel → Marketplace), with its own menu; this page lists them in one place.
+import { Info } from "../ui/Info";
 import { Link, useNavigate } from "react-router";
 import { RiArrowRightSLine, RiStore2Line } from "@remixicon/react";
 import { useCol, type Row } from "@/lib/db";
@@ -19,8 +20,7 @@ export default function Marketplace() {
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div><h1 className="text-lg font-semibold text-gray-900 sm:text-xl dark:text-gray-50">Marketplace</h1>
-          <p className="mt-1 text-sm text-gray-500">The delivery apps your stores sell on (Toters, Talabat…). Each is a sales channel of a store, with its own menu and prices.</p></div>
+        <div><h1 className="flex items-center gap-1.5 text-lg font-semibold text-gray-900 sm:text-xl dark:text-gray-50">Marketplace<Info text={"The delivery apps your stores sell on (Toters, Talabat…). Each is a sales channel of a store, with its own menu and prices."} /></h1></div>
         <Button asChild><Link to="/channels">Add a delivery app</Link></Button>
       </div>
       {!list.length ? <Card className="mt-8 flex flex-col items-center gap-2 py-12 text-center"><RiStore2Line className="size-6 text-gray-400" aria-hidden="true" />

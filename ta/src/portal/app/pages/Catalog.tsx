@@ -1,5 +1,6 @@
 // Catalog: Items, Categories and Modifiers under the Tremor Dashboard template's Settings tabs, each a Details table
 // (search, filters, sortable columns) with a drawer to create or edit.
+import { Info } from "../ui/Info";
 import { useBrandStore } from "../ui/BrandStore";
 import { Thumb } from "../ui/Photo";
 import { useState } from "react";
@@ -45,7 +46,7 @@ const fixedPrice = (d: Record<string, any>) => d.pricingMethod !== "open" && d.p
 export function Head({ title, desc, onNew, label, extra, view }: { title: string; desc: string; onNew?: () => void; label?: string; extra?: React.ReactNode; view?: React.ReactNode }) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div><h2 className="font-semibold text-gray-900 dark:text-gray-50">{title}</h2><p className="mt-1 text-sm leading-6 text-gray-500">{desc}</p></div>
+      <div><h2 className="flex items-center gap-1.5 font-semibold text-gray-900 dark:text-gray-50">{title}<Info text={desc} /></h2></div>
       <div className="flex flex-wrap gap-2">{extra}{onNew && <Button onClick={onNew} className="gap-2"><RiAddLine className="-ml-1 size-4 shrink-0" aria-hidden="true" />{label || "Add"}</Button>}</div>
       {view && <div className="w-full">{view}</div>}
     </div>
@@ -98,8 +99,7 @@ export function Combos() {
   const rows = items ? items.filter(live).filter(p => !!p.combo && BS.ok({ brandId: (cats || []).find((c: Row) => c.id === p.categoryId)?.brandId })) : null;
   const columns: ColumnDef<Row, any>[] = [
     { id: "name", accessorFn: r => `${r.name || ""} ${r.nameAr || ""} ${r.sku || ""}`, header: sortHead("Name"), cell: ({ row }) => nameImg(row.original), meta: meta("Name"), enableHiding: false },
-    { id: "choices", accessorFn: r => (r.combo?.groups || []).map((g: any) => g.name || "Group").join(", "), header: sortHead("Choices"),
-      cell: ({ getValue }) => getValue() ? <span className="block max-w-md truncate">{getValue()}</span> : <span className="text-amber-600 dark:text-amber-500">No choices yet</span>, meta: meta("Choices") },
+    { id: "category", accessorFn: r => String(cats.find(c => c.id === r.categoryId)?.name || "—"), header: sortHead("Category"), filterFn: "arrIncludesSome", meta: meta("Category") },
     { id: "price", accessorFn: r => +r.price || 0, header: sortHead("Price"), cell: ({ getValue }) => <span className="tabular-nums">{money(getValue())}</span>, meta: meta("Price", "text-right") },
     { id: "sku", accessorFn: r => r.sku || "", header: sortHead("SKU"), meta: meta("SKU") },
   ];

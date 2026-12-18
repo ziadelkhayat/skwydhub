@@ -1,5 +1,6 @@
 // Account (My profile, Business details, daily summary email, password) and Subscription (the Skwyd Hub plan, modules, plan lines
 // and invoices): same fields, rules and data as the previous back office (skwyd/pages/Account.tsx), on the Dashboard frame.
+import { Info } from "../ui/Info";
 import { useEffect, useState } from "react";
 import { RiLockLine } from "@remixicon/react";
 import { useAuth } from "@/lib/auth-context";
@@ -26,7 +27,7 @@ import { None } from "../ui/Sections";
 import { Toasts } from "../ui/Toasts";
 
 const F = ({ l, req, help, children }: { l: string; req?: boolean; help?: string; children: React.ReactNode }) =>
-  <div className="space-y-2"><span className="block text-sm font-medium text-gray-900 dark:text-gray-50">{l}{req && <span className="text-red-600 dark:text-red-500"> *</span>}</span>{children}{help && <p className="text-xs text-gray-500">{help}</p>}</div>;
+  <div className="space-y-2"><span className="flex items-center gap-1.5 text-sm font-medium text-gray-900 dark:text-gray-50">{l}{req && <span className="text-red-600 dark:text-red-500"> *</span>}<Info text={help} /></span>{children}</div>;
 const Sel = ({ label, value, onChange, opts, disabled }: { label: string; value: string; onChange: (v: string) => void; opts: [string, string][]; disabled?: boolean }) =>
   <Select value={value} onValueChange={onChange} disabled={disabled}><SelectTrigger aria-label={label}><SelectValue placeholder="Choose…" /></SelectTrigger>
     <SelectContent>{opts.map(([k, t]) => <SelectItem key={k} value={k}>{t}</SelectItem>)}</SelectContent></Select>;

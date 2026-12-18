@@ -3,7 +3,9 @@
 // ingredient unit; cost = qty ÷ factor × the inventory item's cost).
 import { PickMany } from "./PickMany";
 import { useContext } from "react";
-import { FlatCtx } from "./record-lib";
+import { FlatCtx, InfoSlot } from "./record-lib";
+import { createPortal } from "react-dom";
+import { Info } from "./Info";
 import { RiDeleteBinLine } from "@remixicon/react";
 import type { Row } from "@/lib/db";
 import { Button } from "@/portal/dashboard/src/components/Button";
@@ -15,17 +17,17 @@ import { byName, live } from "../catalog-lib";
 
 /** a titled block, as the template's settings sections */
 export function Block({ title, desc, act, children }: { title: string; desc: string; act?: React.ReactNode; children: React.ReactNode }) {
-  const tab = useContext(FlatCtx);
+  const tab = useContext(FlatCtx), slot = useContext(InfoSlot);
   // inside a record page's tab: one column, the title only when it isn't the tab's own name
   if (tab != null) return (
     <section>
-      {(!tab || !title.toLowerCase().startsWith(tab.toLowerCase())) && <h2 className="font-semibold text-gray-900 dark:text-gray-50">{title}</h2>}
-      <p className="mt-1 mb-4 max-w-2xl text-sm leading-6 text-gray-500">{desc}</p>
+      {(!tab || !title.toLowerCase().startsWith(tab.toLowerCase())) ? <h2 className="mb-4 flex items-center gap-1.5 font-semibold text-gray-900 dark:text-gray-50">{title}<Info text={desc} /></h2>
+        : slot ? createPortal(<Info text={desc} />, slot) : null}
       {act && <div className="mb-4 flex flex-wrap items-center gap-2">{act}</div>}{children}
     </section>);
   return (
     <section className="grid grid-cols-1 gap-x-14 gap-y-6 md:grid-cols-3">
-      <div><h2 className="font-semibold text-gray-900 dark:text-gray-50">{title}</h2><p className="mt-1 text-sm leading-6 text-gray-500">{desc}</p></div>
+      <div><h2 className="flex items-center gap-1.5 font-semibold text-gray-900 dark:text-gray-50">{title}<Info text={desc} /></h2></div>
       <div className="md:col-span-2">{act && <div className="mb-4 flex flex-wrap items-center gap-2">{act}</div>}{children}</div>
     </section>
   );

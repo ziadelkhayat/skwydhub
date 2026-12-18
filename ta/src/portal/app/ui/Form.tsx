@@ -1,5 +1,6 @@
 // Form pieces shared by the portal's dialogs: a labelled row, a date field (the template's date picker, yyyy-mm-dd
 // values), a row of checkboxes and a searchable checkbox list.
+import { Info } from "./Info";
 import { useState } from "react";
 import { Checkbox } from "@/portal/dashboard/src/components/Checkbox";
 import { DatePicker } from "@/portal/dashboard/src/components/DatePicker";
@@ -12,8 +13,8 @@ import { dateOf, isoOf } from "../marketing-lib";
 export function Fld({ id, l, req, help, full, children }: { id?: string; l: string; req?: boolean; help?: string; full?: boolean; children: React.ReactNode }) {
   return (
     <div className={cx("flex flex-col space-y-2", full && "sm:col-span-2")}>
-      <Label htmlFor={id} className="font-medium">{l}{req && <span className="text-red-600 dark:text-red-500"> *</span>}</Label>
-      {children}{help && <p className="text-xs text-gray-500">{help}</p>}
+      <span className="flex items-center gap-1.5"><Label htmlFor={id} className="font-medium">{l}{req && <span className="text-red-600 dark:text-red-500"> *</span>}</Label><Info text={help} /></span>
+      {children}
     </div>
   );
 }
