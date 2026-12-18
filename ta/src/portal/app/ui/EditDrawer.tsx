@@ -74,9 +74,9 @@ export function EditDrawer({ col, row, fields, title, onClose, extra, defaults, 
                   <span className="flex items-center gap-1.5"><Label htmlFor={"f-" + f.k} className="font-medium">{f.l}{f.req && <span className="text-red-600 dark:text-red-500"> *</span>}</Label><Info text={f.help} /></span>
                   {f.t === "switch" ? <Switch id={"f-" + f.k} checked={v[f.k] !== false} onCheckedChange={x => set(f.k, x)} />
                     : f.t === "select" ? (
-                      <Select value={v[f.k] ? String(v[f.k]) : "__none"} onValueChange={x => set(f.k, x)}>
-                        <SelectTrigger id={"f-" + f.k}><SelectValue /></SelectTrigger>
-                        <SelectContent><SelectItem value="__none">None</SelectItem>{(f.opts || []).map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent>
+                      <Select value={v[f.k] ? String(v[f.k]) : f.req ? "" : "__none"} onValueChange={x => set(f.k, x)}>
+                        <SelectTrigger id={"f-" + f.k}><SelectValue placeholder="Choose…" /></SelectTrigger>
+                        <SelectContent>{!f.req && <SelectItem value="__none">None</SelectItem>}{(f.opts || []).map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent>
                       </Select>)
                     : f.t === "multi" ? <CheckList opts={f.opts || []} value={v[f.k] || []} onChange={x => set(f.k, x)} />
                     : f.t === "list" ? <ListInput value={v[f.k] || []} onChange={x => set(f.k, x)} ph={f.ph} label={f.l} />

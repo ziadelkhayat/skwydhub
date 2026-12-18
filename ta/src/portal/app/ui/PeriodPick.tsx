@@ -1,29 +1,29 @@
-// PeriodPick: one business day, week (Monday to Sunday) or month, with ← → arrows and a calendar that highlights the whole period.
-// Tapping any day picks its day, week or month at once.
+// PeriodPick: one business day (from a calendar), week (Monday to Sunday) or month (from a list), picked at once.
 import { useState } from "react";
 import { periodLabel, periodOf, shift, type Unit } from "./period-lib";
-import { RiArrowLeftSLine, RiArrowRightSLine, RiCalendar2Line } from "@remixicon/react";
+import { RiCalendar2Line } from "@remixicon/react";
 import { Button } from "@/portal/dashboard/src/components/Button";
 import { Calendar } from "@/portal/dashboard/src/components/Calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/portal/dashboard/src/components/Popover";
 
 export function PeriodPick({ unit, value, onChange, max, label }: { unit: Unit; value: Date; onChange: (d: Date) => void; max: Date; label?: string }) {
   const [open, setOpen] = useState(false), [month, setMonth] = useState<Date>(value);
-  const [a, b] = periodOf(unit, value), atEnd = periodOf(unit, max)[0] <= a;
+  const [a] = periodOf(unit, value);
+  // weeks and months are picked from a list (newest first); days from a calendar
+  const list = unit === "day" ? [] : Array.from({ length: unit === "week" ? 52 : 24 }, (_, i) => shift(unit, periodOf(unit, max)[0], -i));
   return (
-    <div className="flex items-center gap-1">
-      <Button variant="secondary" aria-label={`${label || ""} previous ${unit}`.trim()} className="p-2" onClick={() => onChange(shift(unit, value, -1))}><RiArrowLeftSLine className="size-4" aria-hidden="true" /></Button>
-      <Popover open={open} onOpenChange={o => { setOpen(o); if (o) setMonth(a); }}>
-        <PopoverTrigger asChild>
-          <Button variant="secondary" className="min-w-0 flex-1 justify-start gap-2 font-normal sm:w-60 sm:flex-none" aria-label={label}>
-            <RiCalendar2Line className="size-4 shrink-0 text-gray-400" aria-hidden="true" /><span className="truncate">{periodLabel(unit, value)}</span>
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent align="start" className="p-0">
-          <Calendar mode="range" selected={{ from: a, to: b }} month={month} onMonthChange={setMonth} weekStartsOn={1} disabled={{ after: max }}
-            onSelect={(_r: unknown, day: Date) => { if (!day) return; onChange(day); setOpen(false); }} />
-        </PopoverContent>
-      </Popover>
-      <Button variant="secondary" aria-label={`${label || ""} next ${unit}`.trim()} className="p-2" disabled={atEnd} onClick={() => onChange(shift(unit, value, 1))}><RiArrowRightSLine className="size-4" aria-hidden="true" /></Button>
-    </div>);
+    <Popover open={open} onOpenChange={o => { setOpen(o); if (o) setMonth(a); }}>
+      <PopoverTrigger asChild>
+        <Button variant="secondary" className="w-full justify-start gap-2 font-normal sm:w-60" aria-label={label}>
+          <RiCalendar2Line className="size-4 shrink-0 text-gray-400" aria-hidden="true" /><span className="truncate">{periodLabel(unit, value)}</span>
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="p-0">
+        {unit === "day" ? <Calendar mode="single" selected={a} month={month} onMonthChange={setMonth} weekStartsOn={1} disabled={{ after: max }}
+            onSelect={(d?: Date) => { if (!d) return; onChange(d); setOpen(false); }} />
+          : <ul className="max-h-80 w-64 overflow-y-auto p-1" role="listbox" aria-label={label}>{list.map(d => { const on = periodOf(unit, d)[0].getTime() === a.getTime(); return (
+            <li key={d.getTime()} role="option" aria-selected={on}><button type="button" onClick={() => { onChange(d); setOpen(false); }}
+              className={"w-full rounded px-3 py-2 text-left text-sm " + (on ? "bg-blue-50 font-medium text-blue-700 dark:bg-blue-500/10 dark:text-blue-400" : "text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-900")}>{periodLabel(unit, d)}</button></li>); })}</ul>}
+      </PopoverContent>
+    </Popover>);
 }

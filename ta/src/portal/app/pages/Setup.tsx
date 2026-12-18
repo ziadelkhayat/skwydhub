@@ -87,7 +87,7 @@ export function Charges() {
   return (
     <>
       <Head title="Charges" desc="Fees added to orders, like service or delivery charges. A delivery zone's fee comes from its delivery charge." onNew={del2.on ? undefined : () => setEdit("new")} label="Add charge" view={del2.button(((charges ? charges.filter(c => c.deleted) : null) || []).length)} />
-      <ListTable toolbar={BS.filter} columns={del2.cols(columns)} data={del2.on ? (charges ? charges.filter(c => c.deleted) : null) : rows} search="name" searchPlaceholder="Search charges..." exportName="Charges" empty={del2.empty("No charges yet.")} onRowClick={del2.on ? del2.open : setEdit} />
+      <ListTable bs={BS} columns={del2.cols(columns)} data={del2.on ? (charges ? charges.filter(c => c.deleted) : null) : rows} search="name" searchPlaceholder="Search charges..." exportName="Charges" empty={del2.empty("No charges yet.")} onRowClick={del2.on ? del2.open : setEdit} />
       <EditDrawer col="charges" row={edit} title="Charge" idPrefix="chg" fields={fields} onClose={() => setEdit(null)}
         defaults={{ values: { type: "fixed", orderTypes: ["delivery"], brandIds: brands.filter(live).map(b => b.id), branchIds: stores.filter(b => live(b) && b.active !== false).map(b => b.id), active: true } }}
         check={(d, id) => {

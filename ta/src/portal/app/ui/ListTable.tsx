@@ -8,14 +8,18 @@ import { useDebouncedCallback } from "use-debounce";
 import { Button } from "@/portal/dashboard/src/components/Button";
 import { Searchbar } from "@/portal/dashboard/src/components/Searchbar";
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from "@/portal/dashboard/src/components/Table";
-import { DataTableFilter } from "@/portal/dashboard/src/components/ui/data-table/DataTableFilter";
 import { DataTablePagination } from "@/portal/dashboard/src/components/ui/data-table/DataTablePagination";
 import { ViewOptions } from "@/portal/dashboard/src/components/ui/data-table/DataTableViewOptions";
 import { cx } from "@/portal/dashboard/src/lib/utils";
+import { FilterPanel } from "./FilterPanel";
+import { matches, type PanelField, type PanelValues } from "./filter-lib";
+import type { useBrandStore } from "./BrandStore";
 
 export type ListFilter = { column: string; title: string; type: "select" | "checkbox"; options: { label: string; value: string }[] };
 
-export function ListTable<T>({ columns, data, search, searchPlaceholder = "Search...", filters = [], onRowClick, empty = "No results.", exportName, pageSize = 20, subRows, initialFilters, toolbar }: {
+const NO_FILTERS: ListFilter[] = [];
+
+export function ListTable<T>({ columns, data, search, searchPlaceholder = "Search...", filters = NO_FILTERS, onRowClick, empty = "No results.", exportName, pageSize = 20, subRows, initialFilters, toolbar, panel, bs }: {
   columns: ColumnDef<T, any>[]; data: T[] | null; search?: string; searchPlaceholder?: string; filters?: ListFilter[];
   onRowClick?: (row: T) => void; empty?: string; exportName?: string; pageSize?: number;
   /** rows shown under a row when it is opened (an item's variants); search also finds them */
@@ -24,14 +28,25 @@ export function ListTable<T>({ columns, data, search, searchPlaceholder = "Searc
   initialFilters?: { id: string; value: unknown }[];
   /** more filters shown before the others (brand and store) */
   toolbar?: React.ReactNode;
+  /** the Filter button's side panel: these fields, plus Brand and Store when bs is given (the page filters its rows by bs.ok) */
+  panel?: PanelField<T>[];
+  bs?: ReturnType<typeof useBrandStore>;
 }) {
+  const colsRef = React.useRef(columns);
+  React.useEffect(() => { colsRef.current = columns; });
+  const [pv, setPv] = React.useState<PanelValues>(() => Object.fromEntries((initialFilters || []).map(f => ["col:" + f.id, f.value as string[]])));
+  // the old column filters become choice fields in the filter panel (matched on the column's own value)
+  const fields = React.useMemo<PanelField<T>[]>(() => [
+    ...filters.map(f => ({ id: "col:" + f.column, label: f.title, type: "choice" as const, options: f.options.map(o => [o.value, o.label] as [string, string]),
+      get: (r: T) => { const col = colsRef.current.find(c => (c as any).id === f.column) as any; return col?.accessorFn ? col.accessorFn(r, 0) : (r as any)[f.column]; } })),
+    ...(panel || [])], [JSON.stringify(filters), panel]); // eslint-disable-line react-hooks/exhaustive-deps
   // TanStack keeps each row's cell values until the data array changes; columns that read other data (a role's users,
   // a modifier's items) change with the columns, so a new copy of the rows is made whenever either changes
   // eslint-disable-next-line react-hooks/exhaustive-deps -- columns is a real dependency: it invalidates the cached cell values
-  const rows = React.useMemo(() => [...(data || [])], [data, columns]);
+  const rows = React.useMemo(() => (data || []).filter(r => !fields.length || matches(r, fields, pv)), [data, columns, pv, fields]);
   // oxlint-disable-next-line react/incompatible-library -- TanStack Table: React Compiler leaves this component alone, as intended
   const table = useReactTable({
-    data: rows, columns, initialState: { pagination: { pageIndex: 0, pageSize }, columnFilters: initialFilters || [] },
+    data: rows, columns, initialState: { pagination: { pageIndex: 0, pageSize } },
     getFilteredRowModel: getFilteredRowModel(), getPaginationRowModel: getPaginationRowModel(), getCoreRowModel: getCoreRowModel(), getSortedRowModel: getSortedRowModel(),
     ...(subRows ? { getSubRows: (r: T) => subRows(r), getExpandedRowModel: getExpandedRowModel(), filterFromLeafRows: true, paginateExpandedRows: false } : {}),
   });
@@ -52,7 +67,7 @@ export function ListTable<T>({ columns, data, search, searchPlaceholder = "Searc
       <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-x-6">
         <div className="flex w-full flex-col gap-2 sm:w-fit sm:flex-row sm:items-center">
           {toolbar}
-          {filters.map(f => table.getColumn(f.column)?.getIsVisible() && <DataTableFilter key={f.column} column={table.getColumn(f.column)} title={f.title} options={f.options} type={f.type} />)}
+          {(fields.length > 0 || bs) && <FilterPanel fields={fields} values={pv} onApply={setPv} bs={bs} />}
           {search && <Searchbar type="search" placeholder={searchPlaceholder} value={term} onChange={e => { setTerm(e.target.value); setSearch(e.target.value); }} className="w-full sm:max-w-[250px] sm:[&>input]:h-[30px]" />}
           {isFiltered && <Button variant="ghost" onClick={() => { table.resetColumnFilters(); setTerm(""); }} className="border border-gray-200 px-2 font-semibold text-blue-600 sm:border-none sm:py-1 dark:border-gray-800 dark:text-blue-500">Clear filters</Button>}
         </div>

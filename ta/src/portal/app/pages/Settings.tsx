@@ -95,7 +95,7 @@ export function Stores() {
   return (
     <>
       <Head title="Stores" desc="Your stores. New stores are added with a new subscription seat." />
-      <ListTable toolbar={BS.filter} columns={columns} data={rows} search="name" searchPlaceholder="Search stores..." exportName="Stores" onRowClick={setEdit} empty="No stores yet." />
+      <ListTable bs={BS} columns={columns} data={rows} search="name" searchPlaceholder="Search stores..." exportName="Stores" onRowClick={setEdit} empty="No stores yet." />
       <EditDrawer col="branches" row={edit} fields={fields} title="Store" onClose={() => setEdit(null)} />
     </>
   );
@@ -121,7 +121,7 @@ export function Users() {
   return (
     <>
       <Head title="Users" desc="The people who sign in to the portal and the POS, with their roles and stores." onNew={del1.on ? undefined : () => setEdit("new")} label="Add user" view={del1.button(((users ? users.filter(u => u.deleted && !isAdminRow(u)) : null) || []).length)} />
-      <ListTable toolbar={BS.filter} columns={del1.cols(columns)} data={del1.on ? (users ? users.filter(u => u.deleted && !isAdminRow(u)) : null) : rows} search="name" searchPlaceholder="Search users..." exportName="Users" empty={del1.empty("No users yet.")} onRowClick={del1.on ? del1.open : setEdit}
+      <ListTable bs={BS} columns={del1.cols(columns)} data={del1.on ? (users ? users.filter(u => u.deleted && !isAdminRow(u)) : null) : rows} search="name" searchPlaceholder="Search users..." exportName="Users" empty={del1.empty("No users yet.")} onRowClick={del1.on ? del1.open : setEdit}
         filters={[{ column: "role", title: "Roles", type: "checkbox", options: [...new Set((rows || []).map(roleName))].sort().map(n => ({ label: n, value: n })) }]} />
       <UserDrawer row={edit} users={users || []} roles={roles} stores={stores} onClose={() => setEdit(null)} />
     </>

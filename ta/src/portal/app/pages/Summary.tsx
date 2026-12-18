@@ -35,7 +35,7 @@ export default function Summary() {
   const cut = cutFor(stores, co, ids);
   const today = bizToday(cut, tz);
   const [unit, setUnit] = useState<Unit>("day"), [day, setDay] = useState<Date>(() => today);
-  const [compare, setCompare] = useState(true), [cday, setCday] = useState<Date | null>(null);   // null: the period before
+  const [compare, setCompare] = useState(false), [cday, setCday] = useState<Date | null>(null);   // null: the period before
   const shown = METRICS.map(m => m.title);
   const [a, b] = periodOf(unit, day), cAt = cday || shift(unit, day, -1), [ca, cb] = periodOf(unit, cAt);
   const from = iso(a), to = iso(b);
@@ -66,7 +66,7 @@ export default function Summary() {
             <Tabs value={unit} onValueChange={v => { setUnit(v as Unit); setCday(null); }}>
               <TabsList variant="solid">{([["day", "Day"], ["week", "Week"], ["month", "Month"]] as [Unit, string][]).map(([k, l]) => <TabsTrigger key={k} value={k}>{l}</TabsTrigger>)}</TabsList>
             </Tabs>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+            <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center sm:gap-4">
               <PeriodPick unit={unit} value={day} max={today} label={unit === "day" ? "Business day" : unit === "week" ? "Week" : "Month"} onChange={d => { setDay(d); setCday(null); }} />
               <label className="flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-300"><Switch checked={compare} onCheckedChange={setCompare} />Compare</label>
               {compare && <PeriodPick unit={unit} value={cAt} max={today} label="Compare with" onChange={setCday} />}

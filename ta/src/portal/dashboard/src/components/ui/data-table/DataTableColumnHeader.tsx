@@ -22,15 +22,12 @@ export function DataTableColumnHeader<TData, TValue>({
   return (
     <div
       onClick={column.getToggleSortingHandler()}
-      className={cx(
-        column.columnDef.enableSorting === true
-          ? "-mx-2 inline-flex cursor-pointer select-none items-center gap-2 rounded-md px-2 py-1 hover:bg-gray-50 dark:hover:bg-gray-900"
-          : "",
-      )}
+      // portal: title and sort arrows always on one line (right-aligned columns keep them together on the right)
+      className="-mx-2 inline-flex cursor-pointer select-none items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-1 hover:bg-gray-50 dark:hover:bg-gray-900"
     >
       <span>{title}</span>
       {column.getCanSort() ? (
-        <div className="-space-y-2">
+        <div className="flex shrink-0 flex-col -space-y-2">
           <RiArrowUpSLine
             className={cx(
               "size-3.5 text-gray-900 dark:text-gray-50",

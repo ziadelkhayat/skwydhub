@@ -42,5 +42,8 @@ export function useBrandStore() {
         <SelectTrigger className="w-full py-1.5 sm:w-44" aria-label="Store"><SelectValue /></SelectTrigger>
         <SelectContent><SelectItem value="all">All stores</SelectItem>{shown.map(b => <SelectItem key={b.id} value={b.id}>{String(b.name)}</SelectItem>)}</SelectContent></Select>}
     </>);
-  return { brand, store, ok, filter, storeIds: store ? [store] : brand ? inBrand : null as string[] | null };
+  const brandOpts = brands.map(b => [String(b.id), String(b.name)] as [string, string]), storeOpts = (bd: string) => stores.filter(b => !bd || b.brandId === bd).sort((a, b) => String(a.name).localeCompare(String(b.name))).map(b => [String(b.id), String(b.name)] as [string, string]);
+  /** sets both at once (the filter panel's Apply) */
+  const setBoth = (bd: string, st: string) => setSp(p => { const n = new URLSearchParams(p); if (bd) n.set("brand", bd); else n.delete("brand"); if (st) n.set("store", st); else n.delete("store"); return n; }, { replace: true });
+  return { brand, store, ok, filter, storeIds: store ? [store] : brand ? inBrand : null as string[] | null, brandOpts, storeOpts, setBoth, many: { brands: brands.length > 1, stores: stores.length > 1 } };
 }

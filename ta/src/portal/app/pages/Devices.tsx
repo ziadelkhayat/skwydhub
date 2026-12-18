@@ -51,7 +51,7 @@ export function Devices() {
   return (
     <>
       <Head title="Devices" desc="Tablets and screens in your stores. Each one is connected with its activation code." onNew={del1.on ? undefined : () => setAdd(true)} label="Add device" view={del1.button(((devices ? devices.filter(d => d.deleted) : null) || []).length)} />
-      <ListTable toolbar={BS.filter} columns={del1.cols(columns)} data={del1.on ? (devices ? devices.filter(d => d.deleted) : null) : rows} search="name" searchPlaceholder="Search devices..." exportName="Devices" empty={del1.empty("No devices yet.")} onRowClick={del1.on ? del1.open : d => { void nav("/settings/devices/" + d.id); }}
+      <ListTable bs={BS} columns={del1.cols(columns)} data={del1.on ? (devices ? devices.filter(d => d.deleted) : null) : rows} search="name" searchPlaceholder="Search devices..." exportName="Devices" empty={del1.empty("No devices yet.")} onRowClick={del1.on ? del1.open : d => { void nav("/settings/devices/" + d.id); }}
         filters={[{ column: "type", title: "Type", type: "checkbox", options: DEV_TYPES.map(([, l]) => ({ label: l, value: l })) },
           { column: "store", title: "Store", type: "checkbox", options: stores.filter(live).map(b => ({ label: String(b.name), value: String(b.name) })) },
           { column: "used", title: "Status", type: "checkbox", options: ["In use", "Not activated"].map(x => ({ label: x, value: x })) }]} />

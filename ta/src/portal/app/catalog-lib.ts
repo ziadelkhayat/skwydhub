@@ -13,8 +13,8 @@ const tgOpts = (groups: Row[]) => groups.filter(live).map(g => [g.id, String(g.n
 export const itemFields = (cats: Row[], groups: Row[]): Field[] => [
   { k: "imageUrl", l: "Image", t: "image" }, { k: "name", l: "Name", req: true }, { k: "nameAr", l: "Name localized" },
   { k: "categoryId", l: "Category", t: "select", req: true, opts: catOpts(cats) },
-  { k: "pricingMethod", l: "Pricing", t: "select", req: true, opts: [["fixed", "Fixed price"], ["open", "Open price (the cashier enters it)"]] },
-  { k: "price", l: "Price", t: "number", ph: "0.00" },
+  { k: "pricingMethod", l: "Pricing", t: "select", req: true, opts: [["fixed", "Fixed"], ["open", "Open"]], help: "Open: the cashier enters the price when selling." },
+  { k: "price", l: "Price", t: "number", ph: "0.00", showIf: v => v.pricingMethod !== "open" },
   { k: "taxGroup", l: "Tax group", t: "select", opts: tgOpts(groups) },
   { k: "costingMethod", l: "Costing", t: "select", req: true, opts: [["ingredients", "From ingredients"], ["fixed", "Fixed cost"]] },
   { k: "cost", l: "Fixed cost", t: "number", ph: "0.00", showIf: v => v.costingMethod === "fixed" },
