@@ -78,13 +78,13 @@ export default function Currency() {
       {err && <p role="alert" className="mb-6 rounded-md bg-red-50 px-4 py-3 text-sm text-red-800 dark:bg-red-500/10 dark:text-red-400">{err}</p>}
       <div className="space-y-6">
         <Card>
-          <div className="mb-5 flex items-center justify-between gap-4"><h3 className="text-lg font-semibold text-gray-900 dark:text-gray-50">Main Currency</h3>
+          <div className="mb-5 flex items-center justify-between gap-4"><h3 className="text-lg font-semibold text-gray-900 dark:text-gray-50">Main currency</h3>
             {admin && <Button type="button" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button>}</div>
           <div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-3">
-            <F l="Main Currency" req help={locked ? "Set when the business was created. It can't be changed." : undefined}>
+            <F l="Currency" req help={locked ? "Set when the business was created. It can't be changed." : undefined}>
               <Sel label="Main currency" disabled={!admin || locked} value={d.currency} onChange={v => setD((o: any) => ({ ...o, currency: v, currencySymbol: "", currency2: o.currency2 === v ? "" : o.currency2 }))} opts={CURRENCIES} /></F>
-            <F l="Main Currency Symbol" req><Sel label="Main currency symbol" disabled={!admin} value={d.currencySymbol} onChange={v => set("currencySymbol", v)} opts={syms(d.currency, d.currencySymbol).map(s => [s, s])} /></F>
-            <F l="Main Currency Decimals" req><Sel label="Main currency decimals" disabled={!admin} value={String(d.priceDecimals)} onChange={v => set("priceDecimals", +v)} opts={[["0", "0"], ["1", "1"], ["2", "2"]]} /></F>
+            <F l="Symbol" req><Sel label="Main currency symbol" disabled={!admin} value={d.currencySymbol} onChange={v => set("currencySymbol", v)} opts={syms(d.currency, d.currencySymbol).map(s => [s, s])} /></F>
+            <F l="Decimals" req><Sel label="Main currency decimals" disabled={!admin} value={String(d.priceDecimals)} onChange={v => set("priceDecimals", +v)} opts={[["0", "0"], ["1", "1"], ["2", "2"]]} /></F>
           </div>
           <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">Menu prices, totals and reports are in the main currency.</p>
           <div className="mt-6 grid grid-cols-1 items-start gap-4 xl:grid-cols-2"><QuickTender code={d.currency} list={qt[1]} set={l => setQt(q => ({ ...q, 1: l }))} admin={admin} />
@@ -115,12 +115,12 @@ function QuickTender({ code, list, set, admin }: { code: string; list: string[];
   return (
     <Card className="rounded-md p-4 shadow-none dark:border-gray-800">
       <div className="mb-3 flex items-center gap-2"><Badge variant="neutral">{code}</Badge>
-        <b className="text-sm font-medium text-gray-900 dark:text-gray-50">Quick Tender · {curName(code)}</b><span className="ms-auto text-xs text-gray-500 dark:text-gray-400">{list.length} amount{list.length === 1 ? "" : "s"}</span></div>
+        <b className="text-sm font-medium text-gray-900 dark:text-gray-50">Quick tender · {curName(code)}</b><span className="ms-auto text-xs text-gray-500 dark:text-gray-400">{list.length} amount{list.length === 1 ? "" : "s"}</span></div>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{list.map((v, i) => (
         <div key={i} className="flex items-center gap-1"><span className="w-4 text-xs text-gray-500 dark:text-gray-400">{i + 1}</span>
           <Input inputMode="decimal" disabled={!admin} aria-label={"Amount " + (i + 1)} value={v} onChange={e => set(list.map((x, j) => j === i ? e.target.value : x))} className="flex-1" />
           {admin && <Button variant="ghost" type="button" aria-label="Remove amount" onClick={() => set(list.filter((_, j) => j !== i))} className="aspect-square p-1 text-gray-500 dark:text-gray-400 hover:text-red-600">×</Button>}</div>))}</div>
-      {admin && <Button type="button" variant="secondary" className="gap-1.5 px-2.5 py-1.5 mt-3" disabled={list.length >= 6} onClick={() => set([...list, ""])}><RiAddLine className="size-4" />Add Amount</Button>}
+      {admin && <Button type="button" variant="secondary" className="gap-1.5 px-2.5 py-1.5 mt-3" disabled={list.length >= 6} onClick={() => set([...list, ""])}><RiAddLine className="size-4" />Add amount</Button>}
     </Card>);
 }
 
@@ -146,8 +146,8 @@ function Rounding({ k, code, dec, saved, admin }: { k: number; code: string; dec
           <Label className="ms-2 flex items-center gap-2">Round up<Switch disabled={!admin} checked={!!r.up} onCheckedChange={v => setL(l.map((x, j) => j === i ? { ...x, up: !!v } : x))} /></Label>
           {admin && <Button variant="ghost" type="button" aria-label="Delete" onClick={() => setL(l.filter((_, j) => j !== i))} className="aspect-square p-1 ms-auto text-gray-500 dark:text-gray-400 hover:text-red-600"><RiDeleteBinLine className="size-4.5" /></Button>}</div>))}</div>
       {err && <p className="mt-2 text-sm text-red-600 dark:text-red-500">{err}</p>}
-      {admin && <div className="mt-3 flex flex-wrap gap-2"><Button type="button" variant="secondary" onClick={() => { const last = l[l.length - 1]; setL([...l, { from: last ? Math.min(9, +last.to + 1) : 0, to: 9, up: !!last }]); }} className="gap-1.5 px-2.5 py-1.5"><RiAddLine className="size-4" />Add Rule</Button>
-        {l.length > 0 && <Button type="button" variant="ghost" onClick={() => setL([])} className="gap-1.5 px-2.5 py-1.5">Clear All</Button>}<Button type="button" className="gap-1.5 px-2.5 py-1.5 ms-auto" onClick={save}>Save Rules</Button></div>}
+      {admin && <div className="mt-3 flex flex-wrap gap-2"><Button type="button" variant="secondary" onClick={() => { const last = l[l.length - 1]; setL([...l, { from: last ? Math.min(9, +last.to + 1) : 0, to: 9, up: !!last }]); }} className="gap-1.5 px-2.5 py-1.5"><RiAddLine className="size-4" />Add rule</Button>
+        {l.length > 0 && <Button type="button" variant="ghost" onClick={() => setL([])} className="gap-1.5 px-2.5 py-1.5">Clear all</Button>}<Button type="button" className="gap-1.5 px-2.5 py-1.5 ms-auto" onClick={save}>Save rules</Button></div>}
       <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">The deciding digit is the last digit of the amount at this currency's {dec} decimal place{dec === 1 ? "" : "s"}. Round down sets it to 0; round up sets it to 0 and adds one to the digit before it. For example {ex}: the deciding digit is 7.</p>
     </Card>);
 }

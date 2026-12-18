@@ -1,5 +1,6 @@
 // Inventory reports on the Dashboard frame: Inventory history (every stock movement, rpc skwyd_inv_history) and Purchases received
 // (closed purchasing by item and supplier). Same data, filters and exports as the previous back office (skwyd/pages/InvReports.tsx).
+import { xl } from "../ui/io-lib";
 import { Info } from "../ui/Info";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
@@ -7,7 +8,7 @@ import { RiArrowLeftLine, RiDownload2Line } from "@remixicon/react";
 import type { Row } from "@/lib/db";
 import { coSet, money } from "@/lib/util";
 import { addDay, bizDateOf, dayStart, tzOf } from "@/skwyd/ui/date-lib";
-import { addDays, csv, dmy, hm, today } from "@/skwyd/pages/em";
+import { addDays, dmy, hm, today } from "@/skwyd/pages/em";
 import { moveType, rpcAll } from "@/skwyd/pages/inv-lib";
 import { Button } from "@/portal/dashboard/src/components/Button";
 import { Card } from "@/portal/dashboard/src/components/Card";
@@ -71,7 +72,7 @@ export function InvHistory() {
   if (!s) return <p className="text-sm text-gray-500">Loading…</p>;
   const { name, has } = locsOf(s, brand), itemOf = (id: string) => s.inv_items.find(i => i.id === id), dtz = (t?: string) => t ? dmy(bizDateOf(t, tz)) + " " + hm(t, tz) : "—", qq = q.trim().toLowerCase();
   const list = (rows || []).filter(r => (!type || moveType(r) === type) && has(r.branch_id) && (!qq || (String(itemOf(r.item_id)?.name || "") + " " + (r.batch || "") + " " + (r.note || "")).toLowerCase().includes(qq)));
-  const exp = () => csv("inventory-history.csv", [["Date", "Location", "Item", "Type", "Change", "Quantity after", "Unit", "Reference", "Note", "By"], ...list.map(r => { const it: any = itemOf(r.item_id) || {}; return [dtz(r.counted_at), name(r.branch_id), it.name, moveType(r), r.delta, r.qty, it.storageUnit, r.batch, r.note, r.counted_by]; })]);
+  const exp = () => xl("inventory-history.csv", [["Date", "Location", "Item", "Type", "Change", "Quantity after", "Unit", "Reference", "Note", "By"], ...list.map(r => { const it: any = itemOf(r.item_id) || {}; return [dtz(r.counted_at), name(r.branch_id), it.name, moveType(r), r.delta, r.qty, it.storageUnit, r.batch, r.note, r.counted_by]; })]);
   return (
     <>
       <Top title="Inventory history" desc="Every stock movement: sales, returns, purchases, transfers, production, adjustments and counts." onExport={exp} can={list.length > 0} />
@@ -106,7 +107,7 @@ export function Purchases() {
     .filter(d => { const t = d.receivedAt || d.submittedAt || d.createdAt, day = t ? bizDateOf(t, tz) : ""; return day >= from && day <= to; });
   const m: Record<string, any> = {}; docs.forEach(d => (d.items || []).forEach((l: any) => { const k = l.itemId + "|" + (d.supplierId || ""); const r = m[k] ||= { itemId: l.itemId, sup: d.supplierId, qty: 0, total: 0 }; r.qty += +l.qty || 0; r.total += (+l.qty || 0) * (+l.cost || +(itemOf(l.itemId)?.cost) || 0); }));
   const rows = (Object.values(m) as any[]).sort((a, b) => b.total - a.total), total = rows.reduce((a, r) => a + r.total, 0), sup = (id: string) => String(s.suppliers.find(x => x.id === id)?.name || "—");
-  const exp = () => csv("purchases-received.csv", [["Item", "Supplier", "Quantity", "Unit", "Average cost", "Total cost"], ...rows.map(r => { const it: any = itemOf(r.itemId) || {}; return [it.name, sup(r.sup), r.qty, it.storageUnit, r.qty ? +(r.total / r.qty).toFixed(5) : 0, +r.total.toFixed(5)]; })]);
+  const exp = () => xl("purchases-received.csv", [["Item", "Supplier", "Quantity", "Unit", "Average cost", "Total cost"], ...rows.map(r => { const it: any = itemOf(r.itemId) || {}; return [it.name, sup(r.sup), r.qty, it.storageUnit, r.qty ? +(r.total / r.qty).toFixed(5) : 0, +r.total.toFixed(5)]; })]);
   return (
     <>
       <Top title="Purchases received" desc="What was received from suppliers (closed purchasing), by item and supplier, with quantities and cost." onExport={exp} can={rows.length > 0} />

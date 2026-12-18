@@ -1,5 +1,7 @@
 // Orders: the Tremor Insights template's Transactions page (table, filters on top, a drawer with the details),
 // on the business's orders — newest first, 50 a page, the same queries as before, updated live.
+import { FilterPanel } from "../ui/FilterPanel";
+import type { PanelValues } from "../ui/filter-lib";
 import { useBrandStore } from "../ui/BrandStore";
 import { useEffect, useState } from "react";
 import { RiArrowLeftSLine, RiArrowRightSLine } from "@remixicon/react";
@@ -10,7 +12,6 @@ import { Button } from "@/portal/insights/src/components/Button";
 import { DateRangePicker } from "@/portal/insights/src/components/DatePicker";
 import { Drawer, DrawerBody, DrawerContent, DrawerHeader, DrawerTitle } from "@/portal/insights/src/components/Drawer";
 import { Input } from "@/portal/insights/src/components/Input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/portal/insights/src/components/Select";
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from "@/portal/insights/src/components/Table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/portal/insights/src/components/Tabs";
 import { cx } from "@/portal/insights/src/lib/utils";
@@ -28,14 +29,15 @@ const clean = (v: string) => v.trim().replace(/[,()*%\\]/g, " ").trim();
 
 export default function Orders() {
   const { ready, co, tz, stores } = useBiz(), cut = cutFor(stores, co);
-  const [q, setQ] = useState(""), [status, setStatus] = useState("all"), [type, setType] = useState("all"), BS = useBrandStore(), store = BS.store || "all";
+  const [q, setQ] = useState(""), [pv, setPv] = useState<PanelValues>({}), BS = useBrandStore(), store = BS.store || "all";
   const [dates, setDates] = useState<DateRange | undefined>(), [page, setPage] = useState(1), [tick, setTick] = useState(0);
   const [rows, setRows] = useState<any[] | null>(null), [total, setTotal] = useState(0), [err, setErr] = useState("");
   const [open, setOpen] = useState<any>(null);
   const storeName = (id: string) => String(stores.find(s => String(s.id) === String(id))?.name || "—");
 
   // a new search, filter, page or live change loads again
-  const key = JSON.stringify([q, status, type, store, BS.brand, dates?.from && iso(dates.from), dates?.to && iso(dates.to), page, tick, ready, cut, tz]);
+  const st: string[] = (pv.status as string[]) || [], ty: string[] = (pv.type as string[]) || [];
+  const key = JSON.stringify([q, st, ty, store, BS.brand, dates?.from && iso(dates.from), dates?.to && iso(dates.to), page, tick, ready, cut, tz]);
   const [seen, setSeen] = useState("");
   if (key !== seen) { setSeen(key); setRows(null); setErr(""); }
   useEffect(() => {
@@ -45,8 +47,8 @@ export default function Orders() {
       let qq: any = sb.from("orders").select(COLS, { count: "exact" });
       const s = clean(q);
       if (s) qq = /^\d+$/.test(s) ? qq.or(`no.eq.${s},invoice_no.eq.${s},phone.ilike.*${s}*,ref.ilike.*${s}`) : qq.or(`ref.ilike.*${s}*,customer_name.ilike.*${s}*,phone.ilike.*${s}*`);
-      if (status !== "all") qq = qq.in("status", SGRP[status] || [status]);
-      if (type !== "all") qq = qq.in("type", type === "pickup" ? ["pickup", "takeaway"] : [type]);
+      if (st.length) qq = qq.in("status", st.flatMap(x => SGRP[x] || [x]));
+      if (ty.length) qq = qq.in("type", ty.flatMap(x => x === "pickup" ? ["pickup", "takeaway"] : [x]));
       if (store !== "all") qq = qq.eq("branch_id", store); else if (BS.storeIds) qq = qq.in("branch_id", BS.storeIds.length ? BS.storeIds : ["-"]);
       if (dates?.from) {   // business days: a closed order by when it closed, any other by when it opened
         const A = dayStart(iso(dates.from), tz, cut).toISOString(), B = dayStart(addDay(iso(dates.to || dates.from), 1), tz, cut).toISOString();
@@ -71,13 +73,11 @@ export default function Orders() {
       <div className="mt-4 sm:mt-6 lg:mt-10">
         <div className="flex flex-wrap items-center gap-2">
           <Input type="search" placeholder="Search reference, number, customer…" className="w-full sm:max-w-[250px] [&>input]:py-1.5" value={q} onChange={e => reset(() => setQ(e.target.value))} />
-          <Select value={status} onValueChange={v => reset(() => setStatus(v))}><SelectTrigger className="w-full py-1.5 sm:w-40"><SelectValue /></SelectTrigger>
-            <SelectContent>{STATUS.map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent></Select>
-          <Select value={type} onValueChange={v => reset(() => setType(v))}><SelectTrigger className="w-full py-1.5 sm:w-40"><SelectValue /></SelectTrigger>
-            <SelectContent>{TYPES.map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent></Select>
-          {BS.filter}
+          <FilterPanel bs={BS} values={pv} onApply={v => reset(() => setPv(v))} fields={[
+            { id: "status", label: "Status", type: "choice", options: STATUS.filter(([k]) => k !== "all") as [string, string][], get: () => "" },
+            { id: "type", label: "Order type", type: "choice", options: TYPES.filter(([k]) => k !== "all") as [string, string][], get: () => "" }]} />
           <DateRangePicker className="w-full sm:w-fit" placeholder="Business dates" value={dates} onChange={v => reset(() => setDates(v))} enableYearNavigation align="end" />
-          {(q || status !== "all" || type !== "all" || store !== "all" || BS.brand || dates) && <Button variant="ghost" className="py-1.5" onClick={() => reset(() => { setQ(""); setStatus("all"); setType("all"); setDates(undefined); })}>Clear filters</Button>}
+          {(q || st.length > 0 || ty.length > 0 || store !== "all" || BS.brand || dates) && <Button variant="ghost" className="py-1.5" onClick={() => reset(() => { setQ(""); setPv({}); BS.setBoth("", ""); setDates(undefined); })}>Clear filters</Button>}
         </div>
         {err && <p className="mt-4 text-sm text-red-600 dark:text-red-500">{err}</p>}
         <div className="relative mt-4 overflow-hidden overflow-x-auto">

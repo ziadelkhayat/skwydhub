@@ -1,6 +1,7 @@
 // Team (Tremor Dashboard frame): the tabs, the store filter they share, Time clock and Requests. Same data and rules as the previous
 // back office (skwyd/pages/Team.tsx): settings "timeclock" (open punches and the log, changed through rpc skwyd_tc_edit, which the
 // cashier and team apps use too) and table work_requests (time off and shift swaps).
+import { xl } from "../ui/io-lib";
 import { Info } from "../ui/Info";
 import { useState } from "react";
 import { RiDownload2Line } from "@remixicon/react";
@@ -9,7 +10,7 @@ import { put, refresh, type Row } from "@/lib/db";
 import { sb } from "@/lib/supabase";
 import { coSet, money, isoNow } from "@/lib/util";
 import { live, useS } from "@/skwyd/crud/crud-lib";
-import { addDays, brkHrs, csv, d10s, dayOf, dmy, empStores, hm, inBrand, inStore, LEAVE_T, monOf, offOf, overlaps, rqDays, rqUsed, t12, tcHrs, today, who } from "@/skwyd/pages/em";
+import { addDays, brkHrs, d10s, dayOf, dmy, empStores, hm, inBrand, inStore, LEAVE_T, monOf, offOf, overlaps, rqDays, rqUsed, t12, tcHrs, today, who } from "@/skwyd/pages/em";
 import { dayStart, tzOf } from "@/skwyd/ui/date-lib";
 import { Badge } from "@/portal/dashboard/src/components/Badge";
 import { Button } from "@/portal/dashboard/src/components/Button";
@@ -76,7 +77,7 @@ export function TimeClock() {
     && empStores(byId[r.employeeId], s.branches).some((b: string) => inStore(branch, b) && inBrand(s.branches, b, brand))).forEach(r => {
     for (let d = d10s(r.fromDay); d <= d10s(r.toDay || r.fromDay); d = addDays(d, 1)) if (d >= from && d <= to) leave.push({ at: d + "T00:00:00", r, day: d }); });
   const items = [...rows.map(x => ({ at: x.in, x })), ...leave].sort((a: any, b: any) => String(b.at).localeCompare(String(a.at)));
-  const exportCsv = () => csv(`timesheet-${from}-${to}.csv`, [["Employee", "Employee number", "Store", "Date", "Clock in", "Clock out", "Hours"],
+  const exportCsv = () => xl(`timesheet-${from}-${to}.csv`, [["Employee", "Employee number", "Store", "Date", "Clock in", "Clock out", "Hours"],
     ...rows.map(x => [byId[x.userId]?.name || x.name, byId[x.userId]?.employeeNo || "", bName(x.branchId), dmy(dayOf(x.in, tz)), hm(x.in, tz), hm(x.out, tz), tcHrs(x).toFixed(2)])]);
   const emps = s.users.filter(live).sort((a, b) => String(a.name).localeCompare(String(b.name)));
   return (

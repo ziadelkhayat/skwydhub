@@ -48,10 +48,10 @@ const save = (name: string, data: BlobPart, type: string) => {
 const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
 /** an Excel file: one sheet with bold column names (the Excel library loads only when it's needed) */
-async function saveXlsx(name: string, sheet: string, rows: string[][], numCols: Set<number>) {
+async function saveXlsx(name: string, sheet: string, rows: (string | number)[][], numCols: Set<number>) {
   const { default: ExcelJS } = await import("exceljs");
   const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet(sheet.slice(0, 31) || "Sheet1");
-  rows.forEach((r, i) => ws.addRow(i === 0 ? r : r.map((v, c) => numCols.has(c) && v !== "" && isFinite(+v) ? +v : v)));
+  rows.forEach((r, i) => ws.addRow(i === 0 ? r : r.map((v, c) => typeof v === "string" && numCols.has(c) && v !== "" && isFinite(+v) ? +v : v)));
   ws.getRow(1).font = { bold: true }; ws.views = [{ state: "frozen", ySplit: 1 }];
   ws.columns.forEach((c, i) => { c.width = Math.min(40, Math.max(10, ...rows.map(r => String(r[i] ?? "").length + 2))); });
   save(name + ".xlsx", await wb.xlsx.writeBuffer(), XLSX);
@@ -59,7 +59,10 @@ async function saveXlsx(name: string, sheet: string, rows: string[][], numCols: 
 const nums = (io: IO) => new Set(cols(io).map((f, i) => f.t === "number" ? i : -1).filter(i => i >= 0));
 
 /** any table as an Excel file (lists without an import template) */
-export const exportTable = (name: string, rows: string[][]) => saveXlsx(name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + stamp(), name, rows, new Set());
+export const exportTable = (name: string, rows: (string | number)[][]) => saveXlsx(name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + stamp(), name, rows, new Set());
+
+/** a report or document list as an Excel file: numbers stay numbers, anything else becomes text */
+export const xl = (name: string, rows: unknown[][]) => { void exportTable(name.replace(/\.csv$/i, ""), rows.map(r => r.map(v => typeof v === "number" ? v : v == null ? "" : typeof v === "object" ? JSON.stringify(v) : String(v as string | boolean)))); };
 
 export async function exportRows(io: IO, rows: Row[]) {
   const fs = cols(io);

@@ -1,5 +1,6 @@
 // Team → Team chat: groups, channels and private chats with employees, answered in the team app; and Applications (every app with
 // its download link). Same data and rules as the previous back office (skwyd/pages/TeamChat.tsx): chat_groups, chat_messages.
+import { Info } from "../ui/Info";
 import { useEffect, useRef, useState } from "react";
 import { RiAddLine, RiArrowLeftSLine, RiDownload2Line } from "@remixicon/react";
 import { useAuth } from "@/lib/auth-context";
@@ -147,7 +148,7 @@ export function Applications() {
   const copy = async (u: string) => { try { await navigator.clipboard.writeText(u); setMsg("Link copied."); } catch { setMsg("Couldn't copy the link."); } };
   return (
     <>
-      <p className="text-sm text-gray-500">Install an app over the old one after an update: the sign-in and data stay.</p>
+      <h2 className="mb-6 flex items-center gap-1.5 font-semibold text-gray-900 dark:text-gray-50">Applications<Info text="Install an app over the old one after an update: the sign-in and data stay." /></h2>
       {msg && <p role="status" className="mt-2 text-sm text-gray-600 dark:text-gray-400">{msg}</p>}
       <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">{APPS.map(([k, n, d, on, path]) => { const url = path ? location.origin + path : "";
         return <Card key={k} className="flex flex-col"><b className="font-semibold text-gray-900 dark:text-gray-50">{n}</b><span className="text-xs text-gray-500">{on}</span><p className="mt-3 flex-1 text-sm text-gray-600 dark:text-gray-400">{d}</p>

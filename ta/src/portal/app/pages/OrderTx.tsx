@@ -1,6 +1,7 @@
 // Order transactions (Inventory → Order transactions): what each completed sale took out of stock (Consumption from order) and
 // what voided sales put back (Return from order), from order_transactions, 50 per page, newest first; one opens with its items.
 // Same data and export as the previous back office (skwyd/pages/OrderTx.tsx).
+import { xl } from "../ui/io-lib";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { RiArrowLeftLine, RiArrowLeftSLine, RiArrowRightSLine, RiDownload2Line, RiPrinterLine } from "@remixicon/react";
@@ -9,7 +10,6 @@ import { sb } from "@/lib/supabase";
 import { fmtDateTime, money } from "@/lib/util";
 import { cutOf, tzOf } from "@/skwyd/ui/date-lib";
 import { bizDayAt } from "@/skwyd/pages/orders-lib";
-import { csv } from "@/skwyd/pages/em";
 import { Badge } from "@/portal/dashboard/src/components/Badge";
 import { Button } from "@/portal/dashboard/src/components/Button";
 import { Card } from "@/portal/dashboard/src/components/Card";
@@ -48,7 +48,7 @@ export function OrderTxList() {
     setBusy(true); setErr("");
     try { const all: any[] = [];
       for (let from = 0; from < EXPORT_MAX; from += 1000) { const r = await q().range(from, from + 999); if (r.error) throw r.error; all.push(...r.data); if (r.data.length < 1000) break; }
-      csv("order-transactions.csv", [["Reference", "Store", "Order reference", "Type", "Business date", "Created"], ...all.slice(0, EXPORT_MAX).map(r => [r.ref, sName(r.branch_id), r.order_no || "", kindName(r.kind), bd(r), fmtDateTime(r.created_at)])]);
+      xl("order-transactions.csv", [["Reference", "Store", "Order reference", "Type", "Business date", "Created"], ...all.slice(0, EXPORT_MAX).map(r => [r.ref, sName(r.branch_id), r.order_no || "", kindName(r.kind), bd(r), fmtDateTime(r.created_at)])]);
       if (all.length >= EXPORT_MAX) setErr(`Export stops at ${EXPORT_MAX.toLocaleString("en-US")} transactions. Pick one store to get the rest.`); }
     catch (e: any) { setErr("Couldn't export: " + (e?.message || e)); }
     setBusy(false);

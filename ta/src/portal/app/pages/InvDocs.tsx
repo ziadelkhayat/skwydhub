@@ -3,11 +3,14 @@
 // (/inventory/<kind>) and one document page (/inventory/<kind>/<id>, "new" for a new draft). The steps, checks and database
 // calls are the old page's (skwyd_close_inv_doc closes a count, adjustment or production; skwyd_doc_action submits,
 // sends, receives, approves, declines, cancels and fulfils), with the rules in invdocs-lib.
+import { FilterPanel } from "../ui/FilterPanel";
+import type { PanelValues } from "../ui/filter-lib";
+import { xl } from "../ui/io-lib";
 import { useBrandStore } from "../ui/BrandStore";
 import { useDeleted } from "../ui/deleted-lib";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
-import { RiAddLine, RiArrowLeftLine, RiCloseLine, RiUpload2Line } from "@remixicon/react";
+import { RiAddLine, RiArrowLeftLine, RiCloseLine, RiDownloadLine, RiUpload2Line } from "@remixicon/react";
 import { useAuth } from "@/lib/auth-context";
 import { newId, put, refresh, type Row } from "@/lib/db";
 import { sb } from "@/lib/supabase";
@@ -35,10 +38,6 @@ const day = (s?: string) => s ? new Date(s.length === 10 ? s + "T00:00:00" : s).
 const when = (s?: string) => s ? new Date(s).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true }) : "—";
 const stVariant = (d: Row) => (d.status === "closed" ? "success" : d.status === "pending" ? "warning" : d.status === "rejected" ? "error" : "neutral") as "success" | "warning" | "error" | "neutral";
 const St = ({ d }: { d: Row }) => <Badge variant={stVariant(d)}>{stTxt(d)}</Badge>;
-const csv = (name: string, rows: any[][]) => {
-  const e = (x: any) => { const t = String(x ?? ""); return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
-  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + rows.map(r => r.map(e).join(",")).join("\n")], { type: "text/csv" })); a.download = name; a.click();
-};
 // each group shows its kinds side by side
 const SUB: Record<string, [string, string][]> = {
   po: [["purchase-orders", "Purchasing"], ["po", "Purchase orders"]], "purchase-orders": [["purchase-orders", "Purchasing"], ["po", "Purchase orders"]],
@@ -67,20 +66,21 @@ export function DocList() {
 function List({ route, K, s }: { route: string; K: K; s: S }) {
   const BS = useBrandStore();
   const del = useDeleted({ col: "inv_docs", what: K.kind === "sheet" ? "count sheets" : K.po ? "purchase orders" : K.plural.toLowerCase() });
-  const nav = useNavigate(), { locName } = locOf(s), [tab, setTab] = useState("all"), [q, setQ] = useState(""), [loc, setLoc] = useState("all"), [nw, setNw] = useState(false);
+  const nav = useNavigate(), { locName } = locOf(s), [pv, setPv] = useState<PanelValues>({}), [q, setQ] = useState(""), [nw, setNw] = useState(false);
   const all0 = s.inv_docs.filter(d => docOf(K)(d) && (del.on ? !!d.deleted : live(d)) && (BS.ok(d) || (!!d.destId && BS.ok({ branchId: d.destId })))), qq = q.trim().toLowerCase();
   const supName = (id: string) => String(s.suppliers.find(x => x.id === id)?.name || "—");
+  const sel = (pv.show as string[]) || [], locs = (pv.loc as string[]) || [], on = (k: string) => !sel.length || sel.includes(k);
   const match = (d: Row) => (!qq || `${refOf(d)} ${d.name || ""} ${locName(d.locationId)} ${locName(d.destId)} ${s.suppliers.find(x => x.id === d.supplierId)?.name || ""}`.toLowerCase().includes(qq))
-    && (loc === "all" || d.locationId === loc || d.destId === loc);
+    && (!locs.length || locs.includes(d.locationId) || locs.includes(d.destId));
   type R = { d: Row; v?: string; cells: React.ReactNode[] };
   let tabs: [string, string][], head: string[] = [], rows: R[];
   if (K.kind === "production") {
     tabs = [["all", "All"], ["production", "Production"], ["consumption", "Consumption"], ["waste", "Waste"]]; head = ["Reference", "Destination", "Type", "Status", "Business date", "Created"];
     const rf = (d: Row, p: string) => d.status === "draft" || !d.ref ? "—" : String(d.ref).replace(/^[A-Z]+-/, p + "-"), out: (R & { at: string; o: number })[] = [];
     all0.filter(match).forEach(d => { const c = d.status === "closed", bd = c ? day(d.businessDate) : "—";
-      if (tab === "all" || tab === "production") out.push({ d, at: d.createdAt, o: 1, cells: [rf(d, "PRD"), locName(d.locationId), "Production", <St key="s" d={d} />, bd, when(d.createdAt)] });
-      if (c && (tab === "all" || tab === "consumption")) out.push({ d, v: "pc", at: d.submittedAt || d.createdAt, o: 0, cells: [rf(d, "PC"), locName(d.locationId), "Consumption from production", <St key="s" d={d} />, bd, when(d.submittedAt || d.createdAt)] });
-      if (c && (+d.waste > 0 || (d.items || []).some((l: any) => +l.waste > 0)) && (tab === "all" || tab === "waste")) out.push({ d, v: "pw", at: d.submittedAt || d.createdAt, o: -1, cells: [rf(d, "PW"), locName(d.locationId), "Waste from production", <St key="s" d={d} />, bd, when(d.submittedAt || d.createdAt)] }); });
+      if (on("production")) out.push({ d, at: d.createdAt, o: 1, cells: [rf(d, "PRD"), locName(d.locationId), "Production", <St key="s" d={d} />, bd, when(d.createdAt)] });
+      if (c && (on("consumption"))) out.push({ d, v: "pc", at: d.submittedAt || d.createdAt, o: 0, cells: [rf(d, "PC"), locName(d.locationId), "Consumption from production", <St key="s" d={d} />, bd, when(d.submittedAt || d.createdAt)] });
+      if (c && (+d.waste > 0 || (d.items || []).some((l: any) => +l.waste > 0)) && (on("waste"))) out.push({ d, v: "pw", at: d.submittedAt || d.createdAt, o: -1, cells: [rf(d, "PW"), locName(d.locationId), "Waste from production", <St key="s" d={d} />, bd, when(d.submittedAt || d.createdAt)] }); });
     rows = out.sort((a, b) => String(b.at).localeCompare(String(a.at)) || a.o - b.o);
   } else if (K.kind === "transfer") {
     tabs = [["all", "All"], ["sending", "Sending"], ["receiving", "Receiving"], ["return", "Transfer returns"]]; head = ["Reference", "Source", "Destination", "Order", "Type", "Status", "Business date", "Due", "Created"];
@@ -88,9 +88,9 @@ function List({ route, K, s }: { route: string; K: K; s: S }) {
     const toRef = (d: Row) => { const t = d.linkedId && s.inv_docs.find(x => x.id === d.linkedId && x.kind === "torder"); return t ? t.ref || "—" : "—"; };
     const stB = (t: string) => <Badge key="s" variant={t === "Closed" ? "success" : t === "Pending" ? "warning" : t === "Declined" ? "error" : "neutral"}>{t}</Badge>;
     all0.filter(match).forEach(d => { const ret = d.reason === "return", due = d.deliveryAt ? day(String(d.deliveryAt).slice(0, 10)) : "—";
-      if (tab === "all" || (tab === "sending" && !ret) || (tab === "return" && ret)) out.push({ d, at: d.submittedAt || d.createdAt, r: 1, cells: [rf(d, ret ? "TRT" : "TRS"), locName(d.locationId), locName(d.destId), toRef(d), ret ? "Transfer return" : "Sending",
+      if ((on("sending") && !ret) || (on("return") && ret)) out.push({ d, at: d.submittedAt || d.createdAt, r: 1, cells: [rf(d, ret ? "TRT" : "TRS"), locName(d.locationId), locName(d.destId), toRef(d), ret ? "Transfer return" : "Sending",
         stB(d.status === "draft" ? "Draft" : !ret || d.status === "closed" ? "Closed" : d.status === "rejected" ? "Declined" : "Pending"), d.status === "draft" ? "—" : day(d.submittedAt || d.businessDate), due, when(d.createdAt)] });
-      if (d.status !== "draft" && !ret && (tab === "all" || tab === "receiving")) out.push({ d, at: d.submittedAt || d.createdAt, r: 0, cells: [rf(d, "TRR"), locName(d.locationId), locName(d.destId), toRef(d), "Receiving",
+      if (d.status !== "draft" && !ret && (on("receiving"))) out.push({ d, at: d.submittedAt || d.createdAt, r: 0, cells: [rf(d, "TRR"), locName(d.locationId), locName(d.destId), toRef(d), "Receiving",
         stB(d.status === "closed" ? "Closed" : d.status === "rejected" ? "Declined" : "Pending"), d.status === "closed" ? day(d.receivedAt || d.businessDate) : "—", due, when(d.createdAt)] }); });
     rows = out.sort((a, b) => String(b.at).localeCompare(String(a.at)) || a.r - b.r);
   } else {
@@ -107,10 +107,10 @@ function List({ route, K, s }: { route: string; K: K; s: S }) {
         ...(K.kind === "cost" ? [["Items", (d: Row) => { const n = (d.items || []).map((l: any) => s.inv_items.find(i => i.id === l.itemId)?.name).filter(Boolean); return n.length ? n.slice(0, 2).join(", ") + (n.length > 2 ? ` +${n.length - 2} more` : "") : "—"; }]] as any : []),
         ["Status", d => <St d={d} />], ["Business date", d => d.status === "draft" ? "—" : day(d.businessDate)], ["Created", d => when(d.createdAt)]];
     head = cols.map(c => c[0]);
-    rows = all0.filter(d => (tab === "all" || d.status === tab) && match(d)).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))).map(d => ({ d, cells: cols.map(c => c[1](d)) }));
+    rows = all0.filter(d => on(d.status) && match(d)).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))).map(d => ({ d, cells: cols.map(c => c[1](d)) }));
   }
   const open = (r: R) => { void nav(`/inventory/${route}/${r.d.id}${r.v ? "?view=" + r.v : ""}`); };
-  const exportDocs = () => csv(route + ".csv", [["Reference", "Name", "Location", "Destination", "Supplier", "Reason", "Status", "Business date", "Items", "Creator", "Submitter", "Created"],
+  const exportDocs = () => xl(route + ".csv", [["Reference", "Name", "Location", "Destination", "Supplier", "Reason", "Status", "Business date", "Items", "Creator", "Submitter", "Created"],
     ...all0.filter(match).map(d => [d.status === "draft" ? "" : refOf(d), d.name, locName(d.locationId), d.destId ? locName(d.destId) : "", d.supplierId ? supName(d.supplierId) : "", d.reason, stTxt(d), d.status === "draft" ? "" : d.businessDate, (d.items || []).length, d.createdBy, d.submittedBy, d.createdAt])]);
   const sub = SUB[route];
   return (
@@ -119,16 +119,15 @@ function List({ route, K, s }: { route: string; K: K; s: S }) {
         <Link key={r} to={"/inventory/" + r} role="tab" aria-selected={r === route} className={cx("rounded px-3 py-1.5 text-sm font-medium", r === route ? "bg-gray-100 text-gray-900 dark:bg-gray-800 dark:text-gray-50" : "text-gray-500 hover:text-gray-900 dark:hover:text-gray-50")}>{l}</Link>))}</div>}
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div className="max-w-2xl"><h2 className="font-semibold text-gray-900 dark:text-gray-50">{K.kind === "production" || K.kind === "purchase" && !K.po ? K.plural : K.plural === K.title ? K.title + "s" : K.plural}</h2><p className="mt-1 text-sm leading-6 text-gray-500">{K.intro}</p></div>
-        <div className="flex gap-2"><Button variant="secondary" onClick={exportDocs} disabled={!all0.length}>Export</Button>
+        <div className="flex gap-2"><Button variant="secondary" className="gap-2" onClick={exportDocs} disabled={!all0.length}><RiDownloadLine className="-ml-1 size-4" aria-hidden="true" />Export</Button>
           <Button className="gap-2" onClick={() => { if (K.kind === "cost") void nav(`/inventory/${route}/new`); else setNw(true); }}><RiAddLine className="-ml-1 size-4" aria-hidden="true" />New {K.kind === "purchase" && !K.po ? "purchase" : K.title.toLowerCase()}</Button></div>
         <div className="w-full">{del.button(s.inv_docs.filter(d => docOf(K)(d) && !!d.deleted).length)}</div>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <Searchbar type="search" placeholder="Search reference, place, supplier..." className="w-full sm:w-72" value={q} onChange={e => setQ(e.target.value)} />
-        {BS.filter}
-        {tabs.length > 0 && <Select value={tab} onValueChange={setTab}><SelectTrigger className="w-full sm:w-44" aria-label="Show"><SelectValue /></SelectTrigger><SelectContent>{tabs.map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent></Select>}
-        {K.loc && <Select value={loc} onValueChange={setLoc}><SelectTrigger className="w-full sm:w-52" aria-label="Location"><SelectValue /></SelectTrigger>
-          <SelectContent><SelectItem value="all">All locations</SelectItem>{locOf(s).locs.map(([id, n]) => <SelectItem key={id} value={id}>{n}</SelectItem>)}</SelectContent></Select>}
+        <FilterPanel bs={BS} values={pv} onApply={setPv} fields={[
+          ...(tabs.length ? [{ id: "show", label: K.flow || K.kind === "production" || K.kind === "transfer" ? "Show" : "Status", type: "choice" as const, options: tabs.filter(t => t[0] !== "all"), get: () => "" }] : []),
+          ...(K.loc ? [{ id: "loc", label: "Location", type: "choice" as const, options: locOf(s).locs as [string, string][], get: () => "" }] : [])]} />
       </div>
       <TableRoot className="mt-4"><Table>
         <TableHead><TableRow>{head.map(h => <TableHeaderCell key={h} className={h === "Total" || h === "Items" ? "text-right" : ""}>{h}</TableHeaderCell>)}</TableRow></TableHead>

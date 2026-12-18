@@ -6,6 +6,7 @@ import { Thumb } from "../ui/Photo";
 import { useState } from "react";
 import { Link, Outlet, useLocation, useNavigate, useSearchParams } from "react-router";
 import { RiAlertLine, RiApps2Line, RiArchive2Line, RiArchiveLine, RiArrowLeftRightLine, RiBankCardLine, RiBookOpenLine, RiBriefcaseLine, RiBuilding2Line, RiCalendarLine, RiChat3Line, RiCheckboxBlankCircleLine, RiCoupon3Line, RiDashboardLine, RiDeviceLine, RiDiscountPercentLine, RiEqualizerLine, RiExchangeDollarLine, RiFileList3Line, RiFileTextLine, RiFolderLine, RiGift2Line, RiGlobalLine, RiGroupLine, RiHammerLine, RiHeart3Line, RiInboxLine, RiLineChartLine, RiListCheck2, RiMapPinLine, RiMegaphoneLine, RiMoneyDollarCircleLine, RiPercentLine, RiPriceTag3Line, RiPriceTagLine, RiQuestionAnswerLine, RiReceiptLine, RiRestaurantLine, RiScales3Line, RiSettings3Line, RiShieldUserLine, RiShoppingBag3Line, RiShoppingCartLine, RiStackLine, RiStore2Line, RiTaskLine, RiTimeLine, RiTruckLine, RiUserLine, RiWallet3Line } from "@remixicon/react";
+import { RiTeamLine, RiPieChart2Line } from "@remixicon/react";
 import { RiAddLine, RiArrowRightSLine } from "@remixicon/react";
 import { cx } from "@/portal/dashboard/src/lib/utils";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -37,7 +38,7 @@ const TAB_ICON: Record<string, React.ComponentType<{ className?: string }>> = { 
   "Delivery zones": RiMapPinLine, "Ordering page": RiGlobalLine, Overview: RiDashboardLine, Promotions: RiMegaphoneLine, Discounts: RiDiscountPercentLine,
   Coupons: RiCoupon3Line, "Gift cards": RiGift2Line, Loyalty: RiHeart3Line, "Time clock": RiTimeLine, Schedule: RiCalendarLine, Payroll: RiWallet3Line,
   Tasks: RiTaskLine, Requests: RiInboxLine, Documents: RiFileTextLine, "Knowledge base": RiBookOpenLine, "Team chat": RiChat3Line,
-  Sales: RiLineChartLine, Inventory: RiArchive2Line, Business: RiBriefcaseLine, Orders: RiFileList3Line, Payments: RiBankCardLine, Customers: RiGroupLine };
+  Sales: RiLineChartLine, Inventory: RiArchive2Line, Business: RiBriefcaseLine, Employees: RiTeamLine, Analysis: RiPieChart2Line, Orders: RiFileList3Line, Payments: RiBankCardLine, Customers: RiGroupLine };
 const tabIcon = (l: string) => { const I = TAB_ICON[l] || RiCheckboxBlankCircleLine; return <I className="size-4 shrink-0" aria-hidden="true" />; };
 export function Section({ title, tabs }: { title: string; tabs: ([string, string] | [string, string, string[]])[] }) {
   const { pathname } = useLocation();

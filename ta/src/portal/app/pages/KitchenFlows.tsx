@@ -1,6 +1,7 @@
 // Settings → Kitchen flows: the kitchen display's stations (settings "kitchen_flows"). A station takes the items of some categories
 // (none = every item) in some stores (none = every store); each KDS device picks its station on its own screen. A ticket's clock
 // turns amber, then red, after the minutes set here. Same as the previous back office (skwyd/pages/KitchenFlows.tsx).
+import { Info } from "../ui/Info";
 import { PickMany } from "../ui/PickMany";
 import { useState } from "react";
 import { RiCloseLine, RiDeleteBinLine } from "@remixicon/react";
@@ -43,9 +44,8 @@ export default function KitchenFlows() {
   }
   return (
     <>
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="max-w-2xl"><h2 className="font-semibold text-gray-900 dark:text-gray-50">Kitchen flows</h2>
-          <p className="mt-1 text-sm text-gray-500">Add a device of type KDS under Devices and open the POS web app on the kitchen screen with its code. It shows the orders sent to the kitchen; cooks tap each item when it's made and bump the ticket when it's done. Each screen picks its station at the top.</p></div>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="max-w-2xl"><h2 className="flex items-center gap-1.5 font-semibold text-gray-900 dark:text-gray-50">Kitchen flows<Info text="Add a device of type KDS under Devices and open the POS web app on the kitchen screen with its code. It shows the orders sent to the kitchen; cooks tap each item when it's made and bump the ticket when it's done. Each screen picks its station at the top." /></h2></div>
         {admin && <div className="flex gap-2">{v && <Button variant="secondary" onClick={() => { setV(null); setErr(""); }}>Cancel</Button>}<Button disabled={!v} isLoading={busy} onClick={() => { void save(); }}>Save</Button></div>}
       </div>
       <Err t={err} />{ok && <p role="status" className="mt-3 text-sm text-emerald-600 dark:text-emerald-500">Kitchen flows saved.</p>}

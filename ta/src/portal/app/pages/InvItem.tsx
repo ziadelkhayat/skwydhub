@@ -128,7 +128,7 @@ export function InvItem() {
       <RecordHead back="/inventory/items" backLabel="Inventory items" noImage title={it.name} deleted={it.deleted} sub={[it.sku, it.category, it.barcode].filter(Boolean).join(" · ") || "Inventory item"}
         actions={it.deleted ? <Button variant="secondary" onClick={() => { void softDelete("inv_items", it.id, false); }}>Restore</Button> : undefined}
         onEdit={it.deleted ? undefined : () => setEdit(true)}
-        stats={[[(it.ingredients || []).length ? "Production cost" : it.costingMethod === "fixed" ? "Cost (fixed)" : "Cost (from transactions)", `${money((it.ingredients || []).length ? ingCost : +it.cost || 0)}/${unit}`], ["Stock", total == null ? "…" : `${n2(total)} ${unit}`],
+        stats={[[(it.ingredients || []).length ? "Production cost" : it.costingMethod === "fixed" ? "Fixed cost" : "Average cost", `${money((it.ingredients || []).length ? ingCost : +it.cost || 0)}/${unit}`], ["Stock", total == null ? "…" : `${n2(total)} ${unit}`],
           ["Used in", `${usedIn.length + optsIn.length} item${usedIn.length + optsIn.length === 1 ? "" : "s"}`]]} />
       <Err t={err} />
       <RecordTabs tabs={[

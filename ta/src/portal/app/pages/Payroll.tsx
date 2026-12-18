@@ -1,13 +1,14 @@
 // Team → Payroll: a month's pay per employee (payroll-lib.ts: clock-ins, overtime, breaks, leave, bonuses, deductions, social
 // security and tax), close / reopen the month (settings "payroll_<month>" keeps a snapshot), payslips, CSV and cost by store.
 // Payroll settings in settings "payroll_settings". Same as the previous back office (skwyd/pages/Payroll.tsx).
+import { xl } from "../ui/io-lib";
 import { useState } from "react";
 import { RiArrowLeftSLine, RiArrowRightSLine, RiDownload2Line, RiSettings3Line } from "@remixicon/react";
 import { useAuth } from "@/lib/auth-context";
 import { put, putSetting, type Row } from "@/lib/db";
 import { coSet, money, isoNow } from "@/lib/util";
 import { useS } from "@/skwyd/crud/crud-lib";
-import { csv, dmy, inBrand, offDays, today, who } from "@/skwyd/pages/em";
+import { dmy, inBrand, offDays, today, who } from "@/skwyd/pages/em";
 import { tzOf } from "@/skwyd/ui/date-lib";
 import { Button } from "@/portal/dashboard/src/components/Button";
 import { Card } from "@/portal/dashboard/src/components/Card";
@@ -41,7 +42,7 @@ export default function Payroll() {
   const close = () => { const l = compute(s, m, st); if (!l.length) return;
     setAsk({ title: `Close ${ml}?`, text: `The pay of ${l.length} employee${l.length === 1 ? "" : "s"} (net ${money(l.reduce((a, x) => a + x.net, 0))}) is frozen, so later timesheet edits don't change it.`, ok: "Close month",
       go: () => saveDoc({ status: "closed", snapshot: l, closedAt: isoNow(), closedBy: who(staff) }).catch(() => setErr("Couldn't close the month.")) }); };
-  const exportCsv = () => csv(`payroll-${m}.csv`, [["Employee", "Employee number", "Job title", "Pay type", "Rate", "Days", "Hours", "Overtime hours", "Base", "Overtime pay", "Paid leave", "Bonus", "Gross", "Social security (employee)", "Income tax", "Deductions", "Advance", "Net", "Social security (employer)", "Employer cost", "Note"],
+  const exportCsv = () => xl(`payroll-${m}.csv`, [["Employee", "Employee number", "Job title", "Pay type", "Rate", "Days", "Hours", "Overtime hours", "Base", "Overtime pay", "Paid leave", "Bonus", "Gross", "Social security (employee)", "Income tax", "Deductions", "Advance", "Net", "Social security (employer)", "Employer cost", "Note"],
     ...lines.map(l => [l.name, l.no, l.job, l.type, l.rate, l.days, (+l.hrs).toFixed(2), (+l.ot).toFixed(2), (+l.base).toFixed(2), (+l.otPay).toFixed(2), (+l.leavePay).toFixed(2), l.bonus, (+l.gross).toFixed(2), (+(l.ssE || 0)).toFixed(2), (+(l.tax || 0)).toFixed(2), l.deduction, l.advance, (+l.net).toFixed(2), (+(l.ssR || 0)).toFixed(2), (+(l.cost || l.gross)).toFixed(2), l.note])]);
   const kpis: [string, string][] = [["Employees", String(lines.length)], ["Hours", tot("hrs").toFixed(1)], ["Overtime hours", tot("ot").toFixed(1)], ["Gross pay", money(tot("gross"))], ["Social security & tax", money(tot("ssE") + tot("tax"))], ["Deductions & advances", money(tot("deduction") + tot("advance"))], ["Net pay", money(tot("net"))], ["Employer cost", money(tot("cost") || tot("gross"))]];
   const nums = ["Days", "Hours", "Overtime", "Base", "Overtime pay", "Paid leave", "Bonus", "Gross", "Social sec.", "Tax", "Deductions", "Advance", "Net pay"];
