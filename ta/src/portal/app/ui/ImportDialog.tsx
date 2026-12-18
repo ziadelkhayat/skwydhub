@@ -5,15 +5,17 @@ import { RiDownloadLine, RiFileExcel2Line, RiUploadLine } from "@remixicon/react
 import { newId, put } from "@/lib/db";
 import { Button } from "@/portal/dashboard/src/components/Button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/portal/dashboard/src/components/Dialog";
-import { MAX_ROWS, parseCsv, plan, template, type IO, type Plan } from "./io-lib";
+import { MAX_ROWS, plan, readFile, template, type IO, type Plan } from "./io-lib";
 
 export function ImportDialog({ io, onClose }: { io: IO; onClose: () => void }) {
   const [file, setFile] = useState(""), [p, setP] = useState<Plan | null>(null), [busy, setBusy] = useState(false), [done, setDone] = useState(0), [msg, setMsg] = useState("");
   const total = p ? p.adds.length + p.updates.length : 0;
   async function pick(f?: File) {
     setP(null); setMsg(""); setDone(0); if (!f) return; setFile(f.name);
-    if (!/\.(csv|txt)$/i.test(f.name)) { setP({ adds: [], updates: [], errors: ["Choose a CSV file. In Excel: File → Save As → CSV UTF-8."] }); return; }
-    setP(plan(io, parseCsv(await f.text()), () => newId(io.idPrefix || io.col.slice(0, 3))));
+    if (!/\.(xlsx|csv)$/i.test(f.name)) { setP({ adds: [], updates: [], errors: ["Choose an Excel file (.xlsx) or a CSV file."] }); return; }
+    let grid: string[][];
+    try { grid = await readFile(f); } catch { setP({ adds: [], updates: [], errors: ["This file couldn't be read. Save it again in Excel as .xlsx and choose it again."] }); return; }
+    setP(plan(io, grid, () => newId(io.idPrefix || io.col.slice(0, 3))));
   }
   async function run() {
     if (!p) return; setBusy(true); setMsg(""); let n = 0;
@@ -28,10 +30,10 @@ export function ImportDialog({ io, onClose }: { io: IO; onClose: () => void }) {
           <DialogDescription className="mt-1 text-sm">Rows with a {io.fields.find(f => f.k === io.key)?.l} you already have are updated; the others are added. Blank cells keep the current value. Up to {MAX_ROWS} rows.</DialogDescription></DialogHeader>
         <ol className="mt-5 space-y-4 text-sm text-gray-700 dark:text-gray-300">
           <li className="flex flex-wrap items-center justify-between gap-3"><span><span className="font-medium text-gray-900 dark:text-gray-50">1.</span> Get the template or an export.</span>
-            <Button variant="secondary" className="gap-2" onClick={() => template(io)}><RiDownloadLine className="size-4" aria-hidden="true" />Template</Button></li>
-          <li className="flex flex-wrap items-center justify-between gap-3"><span><span className="font-medium text-gray-900 dark:text-gray-50">2.</span> Choose the filled file (CSV).</span>
+            <Button variant="secondary" className="gap-2" onClick={() => { void template(io); }}><RiDownloadLine className="size-4" aria-hidden="true" />Template</Button></li>
+          <li className="flex flex-wrap items-center justify-between gap-3"><span><span className="font-medium text-gray-900 dark:text-gray-50">2.</span> Choose the filled file (Excel).</span>
             <Button asChild variant="secondary" className="gap-2" disabled={busy}><label className="cursor-pointer"><RiUploadLine className="size-4" aria-hidden="true" />Choose file
-              <input type="file" accept=".csv,text/csv" hidden onChange={e => { void pick(e.target.files?.[0]); e.target.value = ""; }} /></label></Button></li>
+              <input type="file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" hidden onChange={e => { void pick(e.target.files?.[0]); e.target.value = ""; }} /></label></Button></li>
         </ol>
         {file && <p className="mt-4 flex items-center gap-2 text-sm text-gray-900 dark:text-gray-50"><RiFileExcel2Line className="size-4 text-emerald-600 dark:text-emerald-500" aria-hidden="true" />{file}</p>}
         {p && (p.errors.length

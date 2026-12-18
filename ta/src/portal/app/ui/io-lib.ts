@@ -41,17 +41,48 @@ const cell = (f: Field, v: any): string => {
 const esc = (s: string) => /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 export const toCsv = (rows: string[][]) => "\ufeff" + rows.map(r => r.map(esc).join(",")).join("\r\n");
 
-export function download(name: string, text: string) {
-  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
-  a.download = name + ".csv"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+const fileName = (io: IO, end: string) => io.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + end;
+const save = (name: string, data: BlobPart, type: string) => {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([data], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+/** an Excel file: one sheet with bold column names (the Excel library loads only when it's needed) */
+async function saveXlsx(name: string, sheet: string, rows: string[][], numCols: Set<number>) {
+  const { default: ExcelJS } = await import("exceljs");
+  const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet(sheet.slice(0, 31) || "Sheet1");
+  rows.forEach((r, i) => ws.addRow(i === 0 ? r : r.map((v, c) => numCols.has(c) && v !== "" && isFinite(+v) ? +v : v)));
+  ws.getRow(1).font = { bold: true }; ws.views = [{ state: "frozen", ySplit: 1 }];
+  ws.columns.forEach((c, i) => { c.width = Math.min(40, Math.max(10, ...rows.map(r => String(r[i] ?? "").length + 2))); });
+  save(name + ".xlsx", await wb.xlsx.writeBuffer(), XLSX);
+}
+const nums = (io: IO) => new Set(cols(io).map((f, i) => f.t === "number" ? i : -1).filter(i => i >= 0));
+
+/** any table as an Excel file (lists without an import template) */
+export const exportTable = (name: string, rows: string[][]) => saveXlsx(name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + stamp(), name, rows, new Set());
+
+export async function exportRows(io: IO, rows: Row[]) {
+  const fs = cols(io);
+  await saveXlsx(fileName(io, stamp()), io.name, [fs.map(f => f.l), ...rows.map(r => fs.map(f => (!f.showIf || f.showIf(r)) ? cell(f, r[f.k]) : ""))], nums(io));
+}
+export const template = (io: IO) => saveXlsx(fileName(io, "template"), io.name, [cols(io).map(f => f.l)], nums(io));
+
+/** the first sheet of an Excel file, or a CSV file, as rows of text */
+export async function readFile(f: File): Promise<string[][]> {
+  if (/\.csv$|\.txt$/i.test(f.name)) return parseCsv(await f.text());
+  const { default: ExcelJS } = await import("exceljs");
+  const wb = new ExcelJS.Workbook(); await wb.xlsx.load(await f.arrayBuffer());
+  const ws = wb.worksheets[0]; if (!ws) return [];
+  const out: string[][] = [];
+  ws.eachRow({ includeEmpty: false }, row => {
+    const vals: string[] = [];
+    for (let c = 1; c <= ws.columnCount; c++) { const v = row.getCell(c).value as any;
+      vals.push(v == null ? "" : v instanceof Date ? v.toISOString().slice(0, 10) : typeof v === "object" ? String(v.result ?? v.text ?? (v.richText ? v.richText.map((t: any) => t.text).join("") : "")) : String(v)); }
+    out.push(vals);
+  });
+  return out.filter(r => r.some(x => x.trim() !== ""));
 }
 const stamp = () => new Date().toISOString().slice(0, 10);
-
-export function exportRows(io: IO, rows: Row[]) {
-  const fs = cols(io);
-  download(io.name.toLowerCase().replace(/\s+/g, "-") + "-" + stamp(), toCsv([fs.map(f => f.l), ...rows.map(r => fs.map(f => (!f.showIf || f.showIf(r)) ? cell(f, r[f.k]) : ""))]));
-}
-export const template = (io: IO) => download(io.name.toLowerCase().replace(/\s+/g, "-") + "-template", toCsv([cols(io).map(f => f.l)]));
 
 export function parseCsv(text: string): string[][] {
   const out: string[][] = []; let row: string[] = [], c = "", q = false;

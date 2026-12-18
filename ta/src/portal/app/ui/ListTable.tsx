@@ -3,7 +3,7 @@
 // sample-data one; everything else is the template's parts.
 import type { Row } from "@/lib/db";
 import { ImportDialog } from "./ImportDialog";
-import { exportRows, type IO } from "./io-lib";
+import { exportRows, exportTable, type IO } from "./io-lib";
 import * as React from "react";
 import { getCoreRowModel, getExpandedRowModel, getFilteredRowModel, getPaginationRowModel, getSortedRowModel, flexRender, useReactTable, type ColumnDef } from "@tanstack/react-table";
 import { RiDownloadLine, RiUploadLine } from "@remixicon/react";
@@ -61,12 +61,11 @@ export function ListTable<T>({ columns, data, search, searchPlaceholder = "Searc
 
   const [imp, setImp] = React.useState(false);
   function exportCsv() {
-    if (io) return exportRows(io, table.getFilteredRowModel().flatRows.map(r => r.original as Row));   // the rows as shown (filters applied), the visible columns
+    if (io) return void exportRows(io, table.getFilteredRowModel().flatRows.map(r => r.original as Row));   // the rows as shown (filters applied), the visible columns
     const cols = table.getVisibleLeafColumns().filter(c => c.id !== "select" && c.id !== "actions");
     const head = cols.map(c => String((c.columnDef.meta as any)?.displayName || c.id));
-    const esc = (v: unknown) => { const s = v == null ? "" : typeof v === "object" ? JSON.stringify(v) : String(v as string | number | boolean); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-    const lines = [head, ...table.getFilteredRowModel().rows.map(r => cols.map(c => r.getValue(c.id)))].map(l => l.map(esc).join(","));
-    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv" })); a.download = (exportName || "export") + ".csv"; a.click(); URL.revokeObjectURL(a.href);
+    const txt = (v: unknown) => v == null ? "" : typeof v === "object" ? JSON.stringify(v) : String(v as string | number | boolean);
+    void exportTable(exportName || "export", [head, ...table.getFilteredRowModel().rows.map(r => cols.map(c => txt(r.getValue(c.id))))]);
   }
 
   return (
