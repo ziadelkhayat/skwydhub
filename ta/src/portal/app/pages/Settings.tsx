@@ -147,7 +147,7 @@ export function Taxes() {
     <div className="space-y-12">
       <section>
         <Head title="Taxes" desc="The tax rates you charge." onNew={del2.on ? undefined : () => setEdit("new")} label="Add tax" view={del2.button(((taxes ? taxes.filter(t => t.deleted) : null) || []).length)} />
-        <ListTable columns={del2.cols(tCols)} data={del2.on ? (taxes ? taxes.filter(t => t.deleted) : null) : taxes ? taxes.filter(live) : null} search="name" searchPlaceholder="Search taxes..." onRowClick={del2.on ? del2.open : setEdit} empty={del2.empty("No taxes yet.")} />
+        <ListTable columns={del2.cols(tCols)} data={del2.on ? (taxes ? taxes.filter(t => t.deleted) : null) : taxes ? taxes.filter(live) : null} search="name" searchPlaceholder="Search taxes..." io={del2.on ? undefined : { col: "taxes", name: "Taxes", fields: [{ k: "name", l: "Name", req: true }, { k: "nameAr", l: "Name localized" }, { k: "rate", l: "Rate (%)", t: "number", req: true }, { k: "inclusive", l: "Included in prices", t: "switch" }], all: taxes, key: "name" }} onRowClick={del2.on ? del2.open : setEdit} empty={del2.empty("No taxes yet.")} />
         <EditDrawer col="taxes" row={edit} title="Tax" onClose={() => setEdit(null)}
           fields={[{ k: "name", l: "Name", req: true }, { k: "nameAr", l: "Name localized" }, { k: "rate", l: "Rate (%)", t: "number", req: true }, { k: "inclusive", l: "Included in prices", t: "switch" }]}
           onDelete={async r => { const g = (groups || []).filter(x => live(x) && (x.taxIds || []).includes(r.id)).map(x => x.name); if (g.length && !confirm(`${r.name} is in: ${g.join(", ")}. Those groups stop charging it.\n\nDelete anyway?`)) return "Not deleted."; await softDelete("taxes", r.id); }} />
@@ -176,7 +176,7 @@ export function Payments() {
   return (
     <>
       <Head title="Payment methods" desc="How customers can pay at the POS and online." onNew={del4.on ? undefined : () => setEdit("new")} label="Add payment method" view={del4.button(((pms ? pms.filter(x => x.deleted) : null) || []).length)} />
-      <ListTable columns={del4.cols(columns)} data={del4.on ? (pms ? pms.filter(x => x.deleted) : null) : pms ? pms.filter(live) : null} search="name" searchPlaceholder="Search payment methods..." onRowClick={del4.on ? del4.open : setEdit} empty={del4.empty("No payment methods yet.")} />
+      <ListTable columns={del4.cols(columns)} data={del4.on ? (pms ? pms.filter(x => x.deleted) : null) : pms ? pms.filter(live) : null} search="name" searchPlaceholder="Search payment methods..." io={del4.on ? undefined : { col: "payment_methods", name: "Payment methods", fields: [{ k: "name", l: "Name", req: true }, { k: "nameAr", l: "Name localized" }, { k: "type", l: "Type", t: "select", req: true, opts: PM_TYPES }, { k: "code", l: "Code" }, { k: "active", l: "Active", t: "switch" }], all: pms, key: "name", defaults: { active: true } }} onRowClick={del4.on ? del4.open : setEdit} empty={del4.empty("No payment methods yet.")} />
       <EditDrawer col="payment_methods" row={edit} title="Payment method" onClose={() => setEdit(null)}
         fields={[{ k: "name", l: "Name", req: true }, { k: "nameAr", l: "Name localized" }, { k: "type", l: "Type", t: "select", req: true, opts: PM_TYPES }, { k: "code", l: "Code" }, { k: "active", l: "Active", t: "switch" }]}
         onDelete={async r => { await softDelete("payment_methods", r.id); }} />

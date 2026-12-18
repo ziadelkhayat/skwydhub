@@ -46,7 +46,8 @@ export default function Modifier() {
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-gray-500">What the cashier can pick. An option with no price is free.</p>
             {!del1.on && <Button className="gap-2" onClick={() => setOpt("new")}><RiAddLine className="-ml-1 size-4" aria-hidden="true" />Add option</Button>}</div>
           <div className="mb-4">{del1.button(((options ? options.filter(o => o.deleted && o.modifierId === m.id) : null) || []).length)}</div>
-          <ListTable columns={del1.cols(columns)} data={del1.on ? (options ? options.filter(o => o.deleted && o.modifierId === m.id) : null) : rows} search="name" searchPlaceholder="Search options..." exportName={`${m.name} options`} onRowClick={del1.on ? del1.open : r => nav("/catalog/options/" + r.id)} empty={del1.empty("No options yet. Add the first one.")} /></section> },
+          <ListTable columns={del1.cols(columns)} data={del1.on ? (options ? options.filter(o => o.deleted && o.modifierId === m.id) : null) : rows} search="name" searchPlaceholder="Search options..." io={del1.on ? undefined : { col: "modifier_options", name: `${m.name} options`, fields: optionFields(groups), all, key: "sku", idPrefix: "mod",
+            defaults: { modifierId: m.id, price: 0, costingMethod: "ingredients", taxGroup: defTax(groups) }, check: d => d.modifierId !== m.id ? "This SKU is an option of another modifier" : undefined }} onRowClick={del1.on ? del1.open : r => nav("/catalog/options/" + r.id)} empty={del1.empty("No options yet. Add the first one.")} /></section> },
         { key: "items", label: "Used by", n: linked.length, node: <section>
           <p className="text-sm text-gray-500">Add this modifier to an item from the item's page.</p>
           {linked.length > 0 && <div className="mt-4 flex flex-wrap gap-2">{linked.map(p => (

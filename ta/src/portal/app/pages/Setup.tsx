@@ -196,7 +196,7 @@ export function Suppliers() {
   return (
     <>
       <Head title="Suppliers" desc="Who you buy from. Pick them on purchase orders and purchasing." onNew={del4.on ? undefined : () => setEdit("new")} label="Add supplier" view={del4.button(((sups ? sups.filter(x => x.deleted) : null) || []).length)} />
-      <ListTable columns={del4.cols(columns)} data={del4.on ? (sups ? sups.filter(x => x.deleted) : null) : rows} search="name" searchPlaceholder="Search name, code, contact..." exportName="Suppliers" empty={del4.empty("No suppliers yet.")} onRowClick={del4.on ? del4.open : r => { void nav("/inventory/suppliers/" + r.id); }} />
+      <ListTable columns={del4.cols(columns)} data={del4.on ? (sups ? sups.filter(x => x.deleted) : null) : rows} search="name" searchPlaceholder="Search name, code, contact..." io={del4.on ? undefined : { col: "suppliers", name: "Suppliers", fields: SUPPLIER_FIELDS, all: sups, key: "name", idPrefix: "sup" }} empty={del4.empty("No suppliers yet.")} onRowClick={del4.on ? del4.open : r => { void nav("/inventory/suppliers/" + r.id); }} />
       <EditDrawer col="suppliers" row={edit} title="Supplier" idPrefix="sup" onClose={() => setEdit(null)} defaults={{ values: { code: next() } }}
         fields={SUPPLIER_FIELDS} onSaved={(id, isNew) => { if (isNew) void nav("/inventory/suppliers/" + id); }}
         check={(d, id) => sameName(sups || [], d.name, id, "supplier")} onDelete={async r => { await softDelete("suppliers", r.id); }} />
@@ -219,7 +219,7 @@ export function Warehouses() {
   return (
     <>
       <Head title="Warehouses" desc="Places that keep stock outside your stores and send it to them with transfers." onNew={del5.on ? undefined : () => setEdit("new")} label="Add warehouse" view={del5.button(((whs ? whs.filter(x => x.deleted) : null) || []).length)} />
-      <ListTable columns={del5.cols(columns)} data={del5.on ? (whs ? whs.filter(x => x.deleted) : null) : rows} search="name" searchPlaceholder="Search warehouses..." exportName="Warehouses" empty={del5.empty("No warehouses yet.")} onRowClick={del5.on ? del5.open : setEdit} />
+      <ListTable columns={del5.cols(columns)} data={del5.on ? (whs ? whs.filter(x => x.deleted) : null) : rows} search="name" searchPlaceholder="Search warehouses..." io={del5.on ? undefined : { col: "warehouses", name: "Warehouses", fields: [{ k: "name", l: "Name", req: true }, { k: "brandId", l: "Brand", t: "select", req: true, opts: lb.map(b => [b.id, String(b.name)]) }, { k: "reference", l: "Reference", req: true }, { k: "address", l: "Address", t: "textarea" }], all: whs, key: "reference", idPrefix: "wh", check: (d, id) => (whs || []).some((x: Row) => !x.deleted && x.id !== id && String(x.name).trim().toLowerCase() === String(d.name).trim().toLowerCase()) ? `Another record is named "${d.name}"` : undefined }} empty={del5.empty("No warehouses yet.")} onRowClick={del5.on ? del5.open : setEdit} />
       <EditDrawer col="warehouses" row={edit} title="Warehouse" idPrefix="wh" onClose={() => setEdit(null)} defaults={{ values: { reference: next(), brandId: lb.length === 1 ? lb[0].id : "" } }}
         fields={[{ k: "name", l: "Name", req: true }, { k: "brandId", l: "Brand", t: "select", req: true, opts: lb.map(b => [b.id, String(b.name)]) }, { k: "reference", l: "Reference", req: true }, { k: "address", l: "Address", t: "textarea" }]}
         check={(d, id) => sameName(whs || [], d.name, id, "warehouse")} onDelete={async r => { await softDelete("warehouses", r.id); }} />

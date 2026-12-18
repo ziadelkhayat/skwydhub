@@ -1,9 +1,12 @@
 // A Skwyd list on the Tremor Dashboard template's Details table: search, column filters, sortable column headers,
 // view options and pagination (all in the browser, from the data cache). Its own filter bar replaces the template's
 // sample-data one; everything else is the template's parts.
+import type { Row } from "@/lib/db";
+import { ImportDialog } from "./ImportDialog";
+import { exportRows, type IO } from "./io-lib";
 import * as React from "react";
 import { getCoreRowModel, getExpandedRowModel, getFilteredRowModel, getPaginationRowModel, getSortedRowModel, flexRender, useReactTable, type ColumnDef } from "@tanstack/react-table";
-import { RiDownloadLine } from "@remixicon/react";
+import { RiDownloadLine, RiUploadLine } from "@remixicon/react";
 import { useDebouncedCallback } from "use-debounce";
 import { Button } from "@/portal/dashboard/src/components/Button";
 import { Searchbar } from "@/portal/dashboard/src/components/Searchbar";
@@ -19,9 +22,11 @@ export type ListFilter = { column: string; title: string; type: "select" | "chec
 
 const NO_FILTERS: ListFilter[] = [];
 
-export function ListTable<T>({ columns, data, search, searchPlaceholder = "Search...", filters = NO_FILTERS, onRowClick, empty = "No results.", exportName, pageSize = 20, subRows, initialFilters, toolbar, panel, bs }: {
+export function ListTable<T>({ columns, data, search, searchPlaceholder = "Search...", filters = NO_FILTERS, onRowClick, empty = "No results.", exportName, pageSize = 20, subRows, initialFilters, toolbar, panel, bs, io }: {
   columns: ColumnDef<T, any>[]; data: T[] | null; search?: string; searchPlaceholder?: string; filters?: ListFilter[];
   onRowClick?: (row: T) => void; empty?: string; exportName?: string; pageSize?: number;
+  /** Foodics-style import and export (the export then uses the import template's columns) */
+  io?: IO;
   /** rows shown under a row when it is opened (an item's variants); search also finds them */
   subRows?: (row: T) => T[] | undefined;
   /** filters already set when the list opens (e.g. one category, from a link) */
@@ -54,7 +59,9 @@ export function ListTable<T>({ columns, data, search, searchPlaceholder = "Searc
   const setSearch = useDebouncedCallback((v: string) => { if (search) table.getColumn(search)?.setFilterValue(v); }, 300);
   const isFiltered = table.getState().columnFilters.length > 0;
 
-  function exportCsv() {   // the rows as shown (filters applied), the visible columns
+  const [imp, setImp] = React.useState(false);
+  function exportCsv() {
+    if (io) return exportRows(io, table.getFilteredRowModel().flatRows.map(r => r.original as Row));   // the rows as shown (filters applied), the visible columns
     const cols = table.getVisibleLeafColumns().filter(c => c.id !== "select" && c.id !== "actions");
     const head = cols.map(c => String((c.columnDef.meta as any)?.displayName || c.id));
     const esc = (v: unknown) => { const s = v == null ? "" : typeof v === "object" ? JSON.stringify(v) : String(v as string | number | boolean); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
@@ -72,7 +79,9 @@ export function ListTable<T>({ columns, data, search, searchPlaceholder = "Searc
           {isFiltered && <Button variant="ghost" onClick={() => { table.resetColumnFilters(); setTerm(""); }} className="border border-gray-200 px-2 font-semibold text-blue-600 sm:border-none sm:py-1 dark:border-gray-800 dark:text-blue-500">Clear filters</Button>}
         </div>
         <div className="flex items-center gap-2">
-          {exportName && <Button variant="secondary" onClick={exportCsv} className="hidden gap-x-2 px-2 py-1.5 text-sm sm:text-xs lg:flex"><RiDownloadLine className="size-4 shrink-0" aria-hidden="true" />Export</Button>}
+          {io && !io.exportOnly && <Button variant="secondary" onClick={() => setImp(true)} className="gap-x-2 px-2 py-1.5 text-sm sm:text-xs"><RiUploadLine className="size-4 shrink-0" aria-hidden="true" />Import</Button>}
+          {(exportName || io) && <Button variant="secondary" onClick={exportCsv} className="gap-x-2 px-2 py-1.5 text-sm sm:text-xs"><RiDownloadLine className="size-4 shrink-0" aria-hidden="true" />Export</Button>}
+          {imp && io && <ImportDialog io={io} onClose={() => setImp(false)} />}
           <ViewOptions table={table} />
         </div>
       </div>

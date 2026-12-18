@@ -41,7 +41,7 @@ export function InvItems() {
   return (
     <>
       <Head title="Items" desc="The products you keep in stock and use as ingredients." onNew={del1.on ? undefined : () => setEdit("new")} label="Add item" view={del1.button(((items ? items.filter(i => i.deleted) : null) || []).length)} />
-      <ListTable key={catQ || ""} initialFilters={catQ ? [{ id: "category", value: [catQ] }] : undefined} columns={del1.cols(columns)} data={del1.on ? (items ? items.filter(i => i.deleted) : null) : rows} search="name" searchPlaceholder="Search name, SKU, barcode..." exportName="Inventory items" onRowClick={del1.on ? del1.open : r => { void nav("/inventory/items/" + r.id); }}
+      <ListTable key={catQ || ""} initialFilters={catQ ? [{ id: "category", value: [catQ] }] : undefined} columns={del1.cols(columns)} data={del1.on ? (items ? items.filter(i => i.deleted) : null) : rows} search="name" searchPlaceholder="Search name, SKU, barcode..." io={del1.on ? undefined : { col: "inv_items", name: "Inventory items", fields: invItemFields(catNames), all: items, key: "sku", idPrefix: "inv", defaults: { costingMethod: "transactions" } }} onRowClick={del1.on ? del1.open : r => { void nav("/inventory/items/" + r.id); }}
         filters={[{ column: "category", title: "Category", type: "checkbox", options: catNames.map(c => ({ label: c, value: c })) }]} empty={del1.empty("No inventory items yet.")} />
       <EditDrawer col="inv_items" row={edit} fields={invItemFields(catNames)} title="Inventory item" idPrefix="inv" defaults={{ values: { costingMethod: "transactions" } }} onClose={() => setEdit(null)} onSaved={(id, isNew) => { if (isNew) void nav("/inventory/items/" + id); }}
         onDelete={r => delInvItem(r, products || [], options || [])} />
@@ -68,7 +68,7 @@ export function InvCategories() {
       <Head title="Categories" desc="Groups for your inventory items, like Meat, Vegetables or Packaging. Pick one on each item." onNew={del.on ? undefined : () => setEdit("new")} label="Add category"
         view={del.button(((cats ? cats.filter(c => c.deleted) : null) || []).length)} />
       <Err t={err} />
-      <ListTable columns={del.cols(columns)} data={del.on ? (cats ? cats.filter(c => c.deleted) : null) : rows} search="name" searchPlaceholder="Search categories..." exportName="Inventory categories"
+      <ListTable columns={del.cols(columns)} data={del.on ? (cats ? cats.filter(c => c.deleted) : null) : rows} search="name" searchPlaceholder="Search categories..." io={del.on ? undefined : { col: "inv_categories", name: "Inventory categories", fields: [{ k: "name", l: "Name", req: true }, { k: "nameAr", l: "Name localized" }], all: cats, key: "name", idPrefix: "icat" }}
         onRowClick={del.on ? del.open : setEdit} empty={del.empty("No categories yet.")} />
       <EditDrawer col="inv_categories" row={edit} title="Category" idPrefix="icat" fields={[{ k: "name", l: "Name", req: true }, { k: "nameAr", l: "Name localized" }]} onClose={() => setEdit(null)}
         check={(d, id) => (cats || []).some(c => live(c) && c.id !== id && String(c.name).toLowerCase() === String(d.name).trim().toLowerCase()) ? "Another category has this name." : undefined}
