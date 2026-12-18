@@ -1,6 +1,6 @@
 // Call center board on the Tremor Dashboard frame: the business day's call center and web orders (and the stores'
 // pickup and delivery orders) in columns: Drafts, Pending, Active, Done, Declined. Live, filtered by store, business date
-// and user, as the old board. New order asks for the customer's phone; an order opens in the call center order screen,
+// and user, as the old board. New order opens the cart (the customer is picked there); an order opens in the call center order screen,
 // on the order screen (CcOrder).
 import { Info } from "../ui/Info";
 import { useEffect, useState } from "react";
@@ -16,11 +16,9 @@ import { bizDayAt } from "@/skwyd/pages/orders-lib";
 import { Badge } from "@/portal/dashboard/src/components/Badge";
 import { Button } from "@/portal/dashboard/src/components/Button";
 import { Card } from "@/portal/dashboard/src/components/Card";
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/portal/dashboard/src/components/Dialog";
-import { Input } from "@/portal/dashboard/src/components/Input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/portal/dashboard/src/components/Select";
 import { cx } from "@/portal/dashboard/src/lib/utils";
-import { DateField, Fld } from "../ui/Form";
+import { DateField } from "../ui/Form";
 import { Err } from "../ui/Sections";
 
 const live = (r: Row) => !r.deleted;
@@ -34,7 +32,6 @@ export default function CallCenter() {
   const stores = useCol("branches") || [], brands = useCol("brands") || [], sets = useCol("settings") || [], users = useCol("users") || [], roles = useCol("roles") || [], closes = useCol("day_closes") || [];
   const { staff } = useAuth(), nowT = useNow(), nav = useNavigate();
   const [store, setStore] = useState("all"), [date, setDate] = useState(""), [user, setUser] = useState("all"), [rows, setRows] = useState<any[]>([]), [tick, setTick] = useState(0), [err, setErr] = useState("");
-  const [newPh, setNewPh] = useState<string | null>(null), [newErr, setNewErr] = useState("");
   // the business day: a store's day starts at its day start (or the company's day end); a store that ended its day early starts the next one then
   const tz = tzOf(sets.find(x => x.id === "company"));
   const cut = (bid?: string) => cutOf(stores.find(b => b.id === bid)?.settings?.dayStart || (sets.find(x => x.id === "company") as any)?.dayEnd);
@@ -69,16 +66,13 @@ export default function CallCenter() {
     ...(staff?.name ? [String(staff.name)] : [])])].sort((a, b) => a.localeCompare(b));
   const today = bizDate(new Date(nowT));
   const tm = (t: string) => t ? new Date(t).toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: tz }) : "—";
-  function goNew() {
-    const p = (newPh || "").trim(); if (p.replace(/\D/g, "").length < 6) return setNewErr("Enter the customer's phone number.");
-    try { sessionStorage.setItem("skwydCcInit", JSON.stringify({ phone: p.startsWith("+") ? p.replace(/[^0-9+]/g, "") : p.replace(/\D/g, ""), openCust: true })); } catch { /* the order screen asks again */ }
-    void nav("/call-center/order?held=new");
-  }
+  // New order opens the cart straight away; the customer is picked there
+  function goNew() { try { sessionStorage.removeItem("skwydCcInit"); } catch { /* nothing kept */ } void nav("/call-center/order?held=new"); }
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div><h1 className="flex items-center gap-1.5 text-lg font-semibold text-gray-900 sm:text-xl dark:text-gray-50">Call center<Info text={"Today's call center and web orders, live. Open an order to follow it up or change it."} /></h1></div>
-        <Button className="gap-2" onClick={() => setNewPh("")}><RiCustomerService2Line className="-ml-1 size-4" aria-hidden="true" />New order</Button>
+        <Button className="gap-2" onClick={goNew}><RiCustomerService2Line className="-ml-1 size-4" aria-hidden="true" />New order</Button>
       </div>
       <div className="mt-6 flex flex-wrap items-center gap-2">
         <Select value={store} onValueChange={setStore}><SelectTrigger className="w-full sm:w-52" aria-label="Store"><SelectValue /></SelectTrigger>
@@ -101,17 +95,6 @@ export default function CallCenter() {
               : col.map(o => <Tile key={o.id} o={o} tm={tm} brand={bName(o.brandId)} store={sName(o.branchId)} onOpen={() => { void nav("/call-center/order?id=" + o.id); }} />)}</div>
           </Card>); })}
       </div>
-      {newPh !== null && (
-        <Dialog open onOpenChange={o => { if (!o) { setNewPh(null); setNewErr(""); } }}>
-          <DialogContent className="sm:max-w-md">
-            <form noValidate onSubmit={e => { e.preventDefault(); goNew(); }}>
-              <DialogHeader><DialogTitle>New call center order</DialogTitle><DialogDescription className="mt-1 text-sm">Their saved details and addresses come up on the next screen.</DialogDescription></DialogHeader>
-              <div className="mt-6"><Fld id="cc-ph" l="Customer phone" req><Input id="cc-ph" type="tel" inputMode="tel" autoFocus value={newPh} onChange={e => { setNewPh(e.target.value); setNewErr(""); }} /></Fld></div>
-              <Err t={newErr} />
-              <DialogFooter className="mt-6"><DialogClose asChild><Button variant="secondary">Cancel</Button></DialogClose><Button type="submit">Continue</Button></DialogFooter>
-            </form>
-          </DialogContent>
-        </Dialog>)}
     </>
   );
 }
