@@ -180,8 +180,8 @@ export function Allergens() {
       <Head title="Allergens" desc="The allergens your items can contain. They show on the item page and to customers." del={del} n={gone.length} setDel={setDel} err={err} />
       <div className="mt-8">{del ? <ListCard title="Deleted allergens" empty="No deleted allergens." items={gone.map(x => ({ key: x, name: x, nameAr: ar[x] }))} busy={busy}
           onRestore={it => { setBusy(it.key); void save([...list, it.key], ar, gone.filter(x => x !== it.key)).finally(() => setBusy("")); }} />
-        : <ListCard title="Allergens" help="Drag to change the order. Items and options pick them on their pages." empty="No allergens yet." items={list.map(x => ({ key: x, name: x, nameAr: ar[x] }))}
-          onNew={() => setForm({})} onOpen={it => setForm({ a: it.key })} onMove={keys => { void save(keys); }}
+        : <ListCard title="Allergens" help="In alphabetical order. Items and options pick them on their pages." empty="No allergens yet." items={[...list].sort((x, y) => x.localeCompare(y)).map(x => ({ key: x, name: x, nameAr: ar[x] }))}
+          onNew={() => setForm({})} onOpen={it => setForm({ a: it.key })}
           right={it => { const n = used(it.key); return <span className="text-xs text-gray-500">{n} item{n === 1 ? "" : "s"}</span>; }} />}</div>
       {form && <NameDialog title={a ?? "Add allergen"} name={a || ""} nameAr={a ? ar[a] || "" : ""} onClose={() => setForm(null)}
         onSave={async (n, nar) => {

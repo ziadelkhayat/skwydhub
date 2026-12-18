@@ -41,7 +41,7 @@ export function Allergens({ col, rec }: { col: string; rec: Row }) {
   const save = async (v: string[]) => { setErr(""); try { await put(col, rec.id, { allergens: v }); } catch { setErr("Couldn't save the allergens."); } };
   return (
     <Block title="Allergens" desc="Shown to customers on the menu and the ordering pages.">
-      <PickMany opts={[...new Set([...list, ...mine])].map(a => [a, a] as [string, string])} value={mine} ph="Choose allergens"
+      <PickMany opts={[...new Set([...list, ...mine])].sort((x, y) => x.localeCompare(y)).map(a => [a, a] as [string, string])} value={mine} ph="Choose allergens"
         onAdd={a => save([...mine, a])} onRemove={a => save(mine.filter(x => x !== a))} />
       <p className="mt-2 text-xs text-gray-500">The list is kept in <Link to="/catalog/allergens" className="text-blue-600 hover:underline dark:text-blue-500">Catalog → Allergens</Link>.</p>
       <Err t={err} />
