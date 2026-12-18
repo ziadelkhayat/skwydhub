@@ -93,8 +93,14 @@ export function ChannelDialog({ s, M, b, code, onClose, onSaved, onDeleted }: { 
         await put("categories", c.id, { inactiveBranchIds: [...(c.inactiveBranchIds || []), ...here.map(st => "x:" + st)] }).catch(() => {}); } }
     setBusy(false); if (ok) { onClose(); onSaved(newCode); }
   }
+  // a deleted POS, Call Center or Web Ordering channel of the kind picked: it can be restored instead of being replaced
+  const gone = !cur && kind && kind !== "integration" ? M.scFor(b, true).find(c => c.kind === kind && c.deleted) : undefined;
+  async function restoreGone() {
+    if (!gone) return; const code0 = scCode(gone); setBusy(true);
+    const ok = await saveList(l => l.map(c => c.id === gone.id ? { ...c, deleted: false } : c)); setBusy(false); if (ok) { onClose(); onSaved(code0); }
+  }
   async function del() {
-    if (!confirm("Delete this sales channel? Its menu is no longer used.")) return;
+    if (!confirm("Delete this sales channel? It stops selling, and its menu is kept. You can restore both from Deleted sales channels at the bottom of Sales channels.")) return;
     setBusy(true); if (await saveList(l => l.map(c => scCode(c) === code && !c.deleted ? { ...c, deleted: true } : c))) { onClose(); onDeleted?.(); } setBusy(false);
   }
   return (
@@ -116,6 +122,9 @@ export function ChannelDialog({ s, M, b, code, onClose, onSaved, onDeleted }: { 
               {!kind ? <p className="text-sm text-gray-500">Choose the type first.</p> : <div className="flex flex-wrap gap-4">{OTYPES.filter(([t]) => SC_ALLOWED[kind].includes(t)).map(([t, tl]) => (
                 <Label key={t} className="flex items-center gap-2"><Checkbox checked={types.includes(t)} onCheckedChange={c => setTypes(o => c === true ? [...o, t] : o.filter(x => x !== t))} />{tl}</Label>))}</div>}</div>
           </div>
+          {gone && <div className="mt-4 rounded-md bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-500/10 dark:text-amber-400">
+            <p>A deleted {kindName(gone.kind)} channel ({gone.name}) is kept for {gone.kind === "online" ? "this brand" : "this store"}, with its menu. Restore it to get it back as it was; adding a new one replaces it for good.</p>
+            <Button type="button" variant="secondary" className="mt-2" disabled={busy} onClick={() => { void restoreGone(); }}>Restore {gone.name}</Button></div>}
           <Err t={err} />
           <DialogFooter className="mt-6 sm:justify-between">
             <div>{cur && <Button type="button" variant="destructive" disabled={busy} onClick={() => { void del(); }}>Delete</Button>}</div>
