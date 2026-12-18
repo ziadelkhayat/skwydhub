@@ -19,8 +19,6 @@ const live = (r: Row) => !r.deleted;
 const sortHead = (title: string) => ({ column }: any) => <DataTableColumnHeader column={column} title={title} />;
 const meta = (displayName: string, className = "text-left") => ({ displayName, className });
 const name = (r: Row) => <span className="font-medium text-gray-900 dark:text-gray-50">{r.name}</span>;
-const active = (r: Row) => <Badge variant={r.active === false ? "neutral" : "success"}>{r.active === false ? "Inactive" : "Active"}</Badge>;
-const STATUS_OPTS = [{ label: "Active", value: "Active" }, { label: "Inactive", value: "Inactive" }];
 
 /** the section's title, its tabs and the page's main button */
 /** a section's title and tabs; a tab can also stay selected on other addresses (its third entry) */
@@ -60,14 +58,12 @@ export function Items() {
     { id: "price", accessorFn: r => +r.price || 0, header: sortHead("Price"), cell: ({ row, getValue }) => <span className="tabular-nums">{row.original.pricingMethod === "open" ? "Open" : money(getValue())}</span>, meta: meta("Price", "text-right") },
     { id: "modifiers", accessorFn: r => (r.modifiers || []).length, header: sortHead("Modifiers"), cell: ({ getValue }) => <span className="tabular-nums">{getValue() || "—"}</span>, meta: meta("Modifiers", "text-right") },
     { id: "sku", accessorFn: r => r.sku || "", header: sortHead("SKU"), meta: meta("SKU") },
-    { id: "status", accessorFn: r => (r.active === false ? "Inactive" : "Active"), header: sortHead("Status"), cell: ({ row }) => active(row.original), meta: meta("Status") },
   ];
   return (
     <>
       <Head title="Items" desc="The products you sell. Open an item for its modifiers and ingredients." onNew={() => setEdit("new")} label="Add item" />
       <ListTable columns={columns} data={rows} search="name" searchPlaceholder="Search items..." exportName="Items" onRowClick={r => nav("/catalog/items/" + r.id)}
-        filters={[{ column: "category", title: "Category", type: "checkbox", options: cats.filter(live).map(c => ({ label: String(c.name), value: String(c.name) })) },
-          { column: "status", title: "Status", type: "select", options: STATUS_OPTS }]}
+        filters={[{ column: "category", title: "Category", type: "checkbox", options: cats.filter(live).map(c => ({ label: String(c.name), value: String(c.name) })) }]}
         empty="No items yet. Add your first item." />
       <Deleted what="items" rows={items ? items.filter(p => p.deleted && !p.combo && !(items.some(x => x.deleted && (x.variants || []).some((v: any) => v.productId === p.id)))) : null}
         sub={r => catName(r.categoryId) + ((r.variants || []).length ? ` · ${(r.variants || []).length} variants` : "")} restore={r => restoreItem(items || [], r)} />
@@ -88,13 +84,12 @@ export function Combos() {
       cell: ({ getValue }) => getValue() ? <span className="block max-w-md truncate">{getValue()}</span> : <span className="text-amber-600 dark:text-amber-500">No choices yet</span>, meta: meta("Choices") },
     { id: "price", accessorFn: r => +r.price || 0, header: sortHead("Price"), cell: ({ getValue }) => <span className="tabular-nums">{money(getValue())}</span>, meta: meta("Price", "text-right") },
     { id: "sku", accessorFn: r => r.sku || "", header: sortHead("SKU"), meta: meta("SKU") },
-    { id: "status", accessorFn: r => (r.active === false ? "Inactive" : "Active"), header: sortHead("Status"), cell: ({ row }) => active(row.original), meta: meta("Status") },
   ];
   return (
     <>
       <Head title="Combos" desc="Sets of items sold together for one price, with choices in each group." onNew={() => setEdit("new")} label="Add combo" />
       <ListTable columns={columns} data={rows} search="name" searchPlaceholder="Search combos..." exportName="Combos" onRowClick={r => nav("/catalog/items/" + r.id)}
-        filters={[{ column: "status", title: "Status", type: "select", options: STATUS_OPTS }]} empty="No combos yet." />
+        empty="No combos yet." />
       <Deleted what="combos" col="products" rows={items ? items.filter(p => p.deleted && !!p.combo) : null} sub={r => money(+r.price || 0)} />
       <EditDrawer col="products" row={edit} fields={comboFields(cats, groups)} title="Combo" idPrefix="pro" onClose={() => setEdit(null)}
         defaults={{ values: { sku: nextSku(items || [], "CB"), taxGroup: defTax(groups) }, data: { combo: { groups: [] }, pricingMethod: "fixed", costingMethod: "ingredients", sellingMethod: "unit" } }}

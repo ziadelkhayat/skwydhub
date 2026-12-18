@@ -59,7 +59,6 @@ export default function Item() {
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-lg font-semibold text-gray-900 sm:text-xl dark:text-gray-50">{p.name}</h1>
-            <Badge variant={p.active === false ? "neutral" : "success"}>{p.active === false ? "Inactive" : "Active"}</Badge>
             {p.deleted && <Badge variant="error">Deleted</Badge>}
           </div>
           <p className="mt-1 text-sm text-gray-500">{catName}{p.sku ? ` · ${p.sku}` : ""}{p.barcode ? ` · ${p.barcode}` : ""}</p>

@@ -1,24 +1,21 @@
-// The Deleted section shown under every list: what was deleted from it, each with Restore. Nothing is ever removed for good
-// from here; a restored row goes back to the list as it was.
+// Deleted: a button under every list, "Deleted (n)", that opens the deleted rows in their own list, each with Restore.
+// A restored row goes back to the list as it was.
 import { useState } from "react";
 import { RiArrowGoBackLine, RiDeleteBin2Line } from "@remixicon/react";
 import type { Row } from "@/lib/db";
 import { softDelete } from "@/lib/db";
-import { Badge } from "@/portal/dashboard/src/components/Badge";
 import { Button } from "@/portal/dashboard/src/components/Button";
+import { Drawer, DrawerBody, DrawerClose, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from "@/portal/dashboard/src/components/Drawer";
 import { Searchbar } from "@/portal/dashboard/src/components/Searchbar";
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRoot, TableRow } from "@/portal/dashboard/src/components/Table";
 
-const PAGE = 10;
-
-/** rows: the deleted rows (null while loading); restore: puts one back (default: clears its deleted mark in col) */
+/** rows: the deleted rows (null while loading); restore: puts one back (default: clears its deleted mark in col); a restore that answers a text shows it */
 export function Deleted({ rows, col, what = "items", name = r => String(r.name || "—"), sub, restore }: {
-  rows: Row[] | null; col?: string; what?: string; name?: (r: Row) => string; sub?: (r: Row) => string; restore?: (r: Row) => Promise<unknown>;   // a restore that answers a text shows it (why it can't be restored)
+  rows: Row[] | null; col?: string; what?: string; name?: (r: Row) => string; sub?: (r: Row) => string; restore?: (r: Row) => Promise<unknown>;
 }) {
-  const [q, setQ] = useState(""), [busy, setBusy] = useState(""), [err, setErr] = useState(""), [n, setN] = useState(PAGE);
+  const [open, setOpen] = useState(false), [q, setQ] = useState(""), [busy, setBusy] = useState(""), [err, setErr] = useState("");
   if (!rows) return null;
-  const list = rows.filter(r => !q.trim() || (name(r) + " " + (sub?.(r) || "")).toLowerCase().includes(q.trim().toLowerCase()))
-    .sort((a, b) => name(a).localeCompare(name(b)));
+  const list = rows.filter(r => !q.trim() || (name(r) + " " + (sub?.(r) || "")).toLowerCase().includes(q.trim().toLowerCase())).sort((a, b) => name(a).localeCompare(name(b)));
   async function back(r: Row) {
     setBusy(r.id); setErr("");
     try { const why = await (restore ? restore(r) : col ? softDelete(col, r.id, false) : Promise.resolve()); if (typeof why === "string") setErr(why); }
@@ -26,31 +23,34 @@ export function Deleted({ rows, col, what = "items", name = r => String(r.name |
     setBusy("");
   }
   return (
-    <section className="mt-10" aria-labelledby={"deleted-" + what.replace(/\W+/g, "-")}>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 pt-6 dark:border-gray-800">
-        <div className="flex items-center gap-2">
-          <RiDeleteBin2Line className="size-4 text-gray-500" aria-hidden="true" />
-          <h2 id={"deleted-" + what.replace(/\W+/g, "-")} className="text-sm font-semibold text-gray-900 dark:text-gray-50">Deleted {what}</h2>
-          <Badge variant="neutral">{rows.length}</Badge>
-        </div>
-        {rows.length > PAGE && <Searchbar type="search" placeholder={`Search deleted ${what}...`} value={q} onChange={e => { setQ(e.target.value); setN(PAGE); }} className="w-full sm:w-64" />}
+    <>
+      <div className="mt-4 flex justify-end">
+        <Button variant="secondary" className="gap-1.5" onClick={() => { setQ(""); setErr(""); setOpen(true); }}>
+          <RiDeleteBin2Line className="-ml-0.5 size-4" aria-hidden="true" />Deleted ({rows.length})</Button>
       </div>
-      {!rows.length ? <p className="mt-3 text-sm text-gray-500">Nothing deleted. {what[0].toUpperCase() + what.slice(1)} you delete show here, so you can restore them.</p> : <>
-        <TableRoot className="mt-3"><Table>
-          <TableHead><TableRow><TableHeaderCell>Name</TableHeaderCell>{sub && <TableHeaderCell>Details</TableHeaderCell>}<TableHeaderCell className="text-right"><span className="sr-only">Restore</span></TableHeaderCell></TableRow></TableHead>
-          <TableBody>{list.slice(0, n).map(r => (
-            <TableRow key={r.id}>
-              <TableCell className="text-gray-500 line-through decoration-gray-300 dark:decoration-gray-700">{name(r)}</TableCell>
-              {sub && <TableCell className="text-gray-500">{sub(r) || "—"}</TableCell>}
-              <TableCell className="text-right"><Button variant="secondary" className="gap-1.5 py-1" isLoading={busy === r.id} disabled={!!busy} onClick={() => { void back(r); }}>
-                <RiArrowGoBackLine className="size-4" aria-hidden="true" />Restore</Button></TableCell>
-            </TableRow>))}
-            {!list.length && <TableRow><TableCell colSpan={3} className="text-center text-gray-500">No deleted {what} match.</TableCell></TableRow>}
-          </TableBody>
-        </Table></TableRoot>
-        {list.length > n && <Button variant="ghost" className="mt-2" onClick={() => setN(n + PAGE * 3)}>Show more ({list.length - n})</Button>}
-      </>}
-      {err && <p role="alert" className="mt-2 text-sm text-red-600 dark:text-red-500">{err}</p>}
-    </section>
+      <Drawer open={open} onOpenChange={setOpen}>
+        <DrawerContent className="sm:max-w-xl">
+          <DrawerHeader><DrawerTitle>Deleted {what}</DrawerTitle><DrawerDescription className="mt-1 text-sm">Restore one to put it back as it was.</DrawerDescription></DrawerHeader>
+          <DrawerBody className="-mx-6 space-y-3 overflow-y-auto px-6">
+            {rows.length > 8 && <Searchbar type="search" placeholder={`Search deleted ${what}...`} value={q} onChange={e => setQ(e.target.value)} />}
+            {!rows.length ? <p className="py-10 text-center text-sm text-gray-500">No deleted {what}.</p> :
+              <TableRoot><Table>
+                <TableHead><TableRow><TableHeaderCell>Name</TableHeaderCell>{sub && <TableHeaderCell>Details</TableHeaderCell>}<TableHeaderCell className="text-right"><span className="sr-only">Restore</span></TableHeaderCell></TableRow></TableHead>
+                <TableBody>{list.map(r => (
+                  <TableRow key={r.id}>
+                    <TableCell className="font-medium text-gray-900 dark:text-gray-50">{name(r)}</TableCell>
+                    {sub && <TableCell>{sub(r) || "—"}</TableCell>}
+                    <TableCell className="text-right"><Button variant="secondary" className="gap-1.5 py-1" isLoading={busy === r.id} disabled={!!busy} onClick={() => { void back(r); }}>
+                      <RiArrowGoBackLine className="size-4" aria-hidden="true" />Restore</Button></TableCell>
+                  </TableRow>))}
+                  {!list.length && <TableRow><TableCell colSpan={3} className="text-center">No deleted {what} match.</TableCell></TableRow>}
+                </TableBody>
+              </Table></TableRoot>}
+            {err && <p role="alert" className="text-sm text-red-600 dark:text-red-500">{err}</p>}
+          </DrawerBody>
+          <DrawerFooter className="-mx-6 -mb-2 px-6"><DrawerClose asChild><Button variant="secondary">Close</Button></DrawerClose></DrawerFooter>
+        </DrawerContent>
+      </Drawer>
+    </>
   );
 }

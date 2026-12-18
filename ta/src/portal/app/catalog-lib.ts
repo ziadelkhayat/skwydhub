@@ -18,14 +18,14 @@ export const itemFields = (cats: Row[], groups: Row[]): Field[] => [
   { k: "taxGroup", l: "Tax group", t: "select", opts: tgOpts(groups) },
   { k: "costingMethod", l: "Costing", t: "select", req: true, opts: [["ingredients", "From ingredients"], ["fixed", "Fixed cost"]] },
   { k: "cost", l: "Fixed cost", t: "number", ph: "0.00", help: "Used only when costing is a fixed cost." },
-  { k: "sku", l: "SKU", req: true }, { k: "barcode", l: "Barcode" }, { k: "active", l: "Active", t: "switch" },
+  { k: "sku", l: "SKU", req: true }, { k: "barcode", l: "Barcode" },
 ];
 export const comboFields = (cats: Row[], groups: Row[]): Field[] => [
   { k: "name", l: "Name", req: true }, { k: "nameAr", l: "Name localized" },
   { k: "categoryId", l: "Category", t: "select", req: true, opts: catOpts(cats) },
   { k: "price", l: "Price", t: "number", req: true, ph: "0.00", help: "The combo's price; a choice can add an extra." },
   { k: "taxGroup", l: "Tax group", t: "select", opts: tgOpts(groups) },
-  { k: "sku", l: "SKU", req: true }, { k: "barcode", l: "Barcode" }, { k: "active", l: "Active", t: "switch" },
+  { k: "sku", l: "SKU", req: true }, { k: "barcode", l: "Barcode" },
 ];
 export const modifierFields: Field[] = [{ k: "name", l: "Name", req: true }, { k: "nameAr", l: "Name localized" }, { k: "reference", l: "Reference" }];
 export const optionFields = (groups: Row[]): Field[] => [
