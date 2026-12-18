@@ -81,7 +81,7 @@ export default function Summary() {
           {BS.filter}
         </div>
         {cur.error && <p className="mt-6 text-sm text-red-600 dark:text-red-500">{cur.error}</p>}
-        {view === "general" && <dl className="mt-10 grid grid-cols-1 gap-14 sm:grid-cols-1 md:grid-cols-2 xl:grid-cols-3">
+        {view === "general" && <dl className="mt-10 grid grid-cols-1 gap-14">
           {METRICS.filter(m => shown.includes(m.title)).map(m => {
             const v = S0 ? m.of(S0) : 0, pv = old.data ? m.of(old.data) : 0, ev = pv ? ((v - pv) / Math.abs(pv)) * 100 : 0;
             const data = series ? series.labels.map((l, i) => ({ date: l, [m.title]: m.at(series.a[i]), ...(cmp ? { Previous: m.at(series.b[i] || {}) } : {}) })) : [];
@@ -108,7 +108,7 @@ export default function Summary() {
 
       {view === "general" && <section aria-labelledby="breakdown" className="mt-16">
         <h2 id="breakdown" className="scroll-mt-8 text-lg font-semibold text-gray-900 sm:text-xl dark:text-gray-50">Breakdown</h2>
-        <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
+        <div className="mt-6 grid grid-cols-1 gap-6">
           {([
             ["Top items by sales", bars((S0?.products || []).map(p => ({ name: p.name, value: +p.v || 0 }))), money],
             ["Order types", bars((S0?.types || []).map(t => ({ name: TYPE_LBL[t.k] || t.k, value: +t.n || 0 }))), count],
@@ -128,7 +128,7 @@ export default function Summary() {
 }
 
 const Kpis = ({ items }: { items: [string, string][] }) => (
-  <dl className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">{items.map(([l, v]) => (
+  <dl className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2">{items.map(([l, v]) => (
     <Card key={l} className="p-4"><dt className="text-sm text-gray-500">{l}</dt><dd className="mt-1 text-xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v}</dd></Card>))}</dl>);
 const Bars = ({ title, rows, f }: { title: string; rows: { name: string; value: number }[]; f: (n: number) => string }) => (
   <Card><h3 className="text-sm font-medium text-gray-900 dark:text-gray-50">{title}</h3>
@@ -167,7 +167,7 @@ function InventoryView({ from, to, ids }: { from: string; to: string; ids: strin
     <div className="space-y-6">
       <Kpis items={[["Purchases received", count(pur.length)], ["Purchase cost", money(pur.reduce((t, d) => t + cost(d), 0))], ["Transfers", count(L.filter(d => d.kind === "transfer").length)], ["Production", count(L.filter(d => d.kind === "production").length)],
         ["Waste adjustments", count(waste.length)], ["Waste cost", money(wasteV)], ["Counts", count(L.filter(d => d.kind === "spot" && d.reason === "count").length)], ["Waiting for approval", count(pending)]]} />
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6">
         <Bars title="Purchases by supplier" rows={[...bySup].map(([name, value]) => ({ name, value }))} f={money} />
         <Bars title="Waste by reason" rows={[...byReason].map(([name, value]) => ({ name, value }))} f={count} />
       </div>
@@ -205,7 +205,7 @@ function OrdersView({ kind, from, to, ids, tz, cut, ready, name }: { kind: strin
       <div className="space-y-6">
         <Kpis items={[["Orders", count(sold.length)], ["Net sales", money(sold.reduce((t, o) => t + net(o), 0))], ["Average order", money(sold.length ? sold.reduce((t, o) => t + net(o), 0) / sold.length : 0)], ["Declined", count(dec.length)],
           ["Average time to accept", avg(acc)], ["Delivery", count(sold.filter(o => o.type === "delivery").length)], ["Pickup", count(sold.filter(o => o.type === "pickup" || o.type === "takeaway").length)], ["Web and app", count(sold.filter(o => o.channel !== "callcenter").length)]]} />
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6">
           <Bars title="Net sales by agent" rows={by(o => String(o.agent || (o.channel === "callcenter" ? "No agent" : "Web and app")))} f={money} />
           <Bars title="Net sales by source" rows={by(o => o.source ? String(o.source) : o.channel === "callcenter" ? "Call center" : o.channel === "web" ? "Web" : String(o.channel || "—").replace(/^./, c => c.toUpperCase()))} f={money} />
           <Bars title="Net sales by store" rows={by(o => name(o.branchId))} f={money} />

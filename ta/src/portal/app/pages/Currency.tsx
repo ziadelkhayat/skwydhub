@@ -87,7 +87,7 @@ export default function Currency() {
             <F l="Decimals" req><Sel label="Main currency decimals" disabled={!admin} value={String(d.priceDecimals)} onChange={v => set("priceDecimals", +v)} opts={[["0", "0"], ["1", "1"], ["2", "2"]]} /></F>
           </div>
           <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">Menu prices, totals and reports are in the main currency.</p>
-          <div className="mt-6 grid grid-cols-1 items-start gap-4 xl:grid-cols-2"><QuickTender code={d.currency} list={qt[1]} set={l => setQt(q => ({ ...q, 1: l }))} admin={admin} />
+          <div className="mt-6 grid grid-cols-1 items-start gap-4"><QuickTender code={d.currency} list={qt[1]} set={l => setQt(q => ({ ...q, 1: l }))} admin={admin} />
             <Rounding k={1} code={d.currency} dec={dec(1)} saved={co.roundRules1 || []} admin={admin} /></div>
         </Card>
         <Card>
@@ -101,7 +101,7 @@ export default function Currency() {
               <F l="Secondary Currency Decimals" req><Sel label="Secondary currency decimals" disabled={!admin} value={String(d.decimals2)} onChange={v => set("decimals2", +v)} opts={[["0", "0"], ["1", "1"], ["2", "2"]]} /></F>
             </div>
             <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">Shown next to totals in the POS, on receipts, in the call center and online. The cashier can take cash in either currency, or both, and the change is shown in both.</p>
-            {d.currency2 && <div className="mt-6 grid grid-cols-1 items-start gap-4 xl:grid-cols-2"><QuickTender code={d.currency2} list={qt[2]} set={l => setQt(q => ({ ...q, 2: l }))} admin={admin} />
+            {d.currency2 && <div className="mt-6 grid grid-cols-1 items-start gap-4"><QuickTender code={d.currency2} list={qt[2]} set={l => setQt(q => ({ ...q, 2: l }))} admin={admin} />
               <Rounding k={2} code={d.currency2} dec={dec(2)} saved={co.roundRules2 || []} admin={admin} /></div>}
           </>}
         </Card>

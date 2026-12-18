@@ -32,7 +32,7 @@ export function FilterPanel<T>({ fields, values, onApply, bs, scope = "both" }: 
             <Select value={st || "all"} onValueChange={v => setSt(v === "all" ? "" : v)}><SelectTrigger aria-label="Store"><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value="all">All stores</SelectItem>{bs.storeOpts(bd).map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent></Select></div>}
           {fields.map(f => <div key={f.id} className="space-y-2"><Label htmlFor={"pf-" + f.id} className="font-medium">{f.label}</Label>
-            {f.type === "text" ? <Input id={"pf-" + f.id} value={String(d[f.id] || "")} onChange={e => set(f.id, e.target.value)} placeholder={f.ph} />
+            {f.type === "text" || f.type === "date" ? <Input id={"pf-" + f.id} type={f.type === "date" ? "date" : "text"} value={String(d[f.id] || "")} onChange={e => set(f.id, e.target.value)} placeholder={f.ph} />
               : <Choices id={"pf-" + f.id} options={f.options || []} cur={(d[f.id] as string[]) || []} onChange={v => set(f.id, v)} />}
           </div>)}
         </DrawerBody>

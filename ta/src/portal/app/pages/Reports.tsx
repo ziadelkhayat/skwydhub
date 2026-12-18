@@ -86,7 +86,7 @@ export default function Reports() {
           <Block title="Orders by business day" value={S ? count(S.orders) : "—"}>
             <BarChartVariant data={days} index="key" categories={["orders"]} showLegend={false} colors={["emerald"]} yAxisWidth={80} valueFormatter={count} className="mt-6 h-48" barCategoryGap="6%" />
           </Block>
-          <div className="grid grid-cols-1 gap-12 lg:grid-cols-2 lg:gap-20">
+          <div className="grid grid-cols-1 gap-12">
             <Block title="Net sales by hour of day" value={S ? money(S.net) : "—"}>
               <BarChartVariant data={hours} index="key" categories={["value"]} showLegend={false} colors={["violet"]} yAxisWidth={96} valueFormatter={money} className="mt-6 h-48" barCategoryGap="6%" />
             </Block>
@@ -98,7 +98,7 @@ export default function Reports() {
       </section>
       <div className="mt-16 space-y-12">
         <SalesTable title="Sales by item" head={["Item", "Quantity", "Net sales"]} rows={items.map(p => [p.name, count(p.qty), money(p.v)])} foot={["Total", count(sum(items.map(p => +p.qty || 0))), money(sum(items.map(p => +p.v || 0)))]} />
-        <div className="grid grid-cols-1 gap-12 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-12">
           <SalesTable title="Payment methods" head={["Method", "Orders", "Amount"]} rows={pays.map(p => [cap(p.k), count(p.n), money(p.v)])} foot={["Total", count(sum(pays.map(p => +p.n || 0))), money(sum(pays.map(p => +p.v || 0)))]} />
           <SalesTable title="Order types" head={["Type", "Orders", "Net sales"]} rows={(S?.types || []).map(t => [TYPE_LBL[t.k] || cap(t.k), count(t.n), money(t.net)])} />
           <SalesTable title="Sales channels" head={["Channel", "Orders", "Net sales"]} rows={(S?.channels || []).map(c => [CHL[c.k] || cap(c.k), count(c.n), money(c.net)])} />

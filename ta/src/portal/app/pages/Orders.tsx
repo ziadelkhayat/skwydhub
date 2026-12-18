@@ -37,13 +37,14 @@ export default function Orders() {
   const [dates, setDates] = useState<DateRange | undefined>(), [page, setPage] = useState(1), [tick, setTick] = useState(0);
   const [rows, setRows] = useState<any[] | null>(null), [total, setTotal] = useState(0), [err, setErr] = useState("");
   const [open, setOpen] = useState<any>(null);
-  const brands = useCol("brands") || [];
+  const brands = useCol("brands") || [], devices = useCol("devices") || [], sources = useCol("order_sources") || [], sets = useCol("settings") || [];
+  const tagDoc: any = sets.find(x => x.id === "tags") || {}, orderTags: any[] = (tagDoc.list || []).filter((t: any) => t.type === "order" && !t.deleted), tagOn: Record<string, string[]> = (tagDoc.on || {}).order || {};
   const brandName = (o: any) => String(brands.find(b => b.id === (o.brandId || stores.find(s => String(s.id) === String(o.branchId))?.brandId))?.name || "—");
   const storeName = (id: string) => String(stores.find(s => String(s.id) === String(id))?.name || "—");
 
   // a new search, filter, page or live change loads again
   const st: string[] = (pv.status as string[]) || [], ty: string[] = (pv.type as string[]) || [];
-  const key = JSON.stringify([tab, q, st, ty, store, BS.brand, dates?.from && iso(dates.from), dates?.to && iso(dates.to), page, tick, ready, cut, tz]);
+  const key = JSON.stringify([tab, q, pv, store, BS.brand, dates?.from && iso(dates.from), dates?.to && iso(dates.to), page, tick, ready, cut, tz]);
   const [seen, setSeen] = useState("");
   if (key !== seen) { setSeen(key); setRows(null); setErr(""); }
   useEffect(() => {
@@ -69,6 +70,26 @@ export default function Orders() {
         const A = dayStart(iso(dates.from), tz, cut).toISOString(), B = dayStart(addDay(iso(dates.to || dates.from), 1), tz, cut).toISOString();
         qq = qq.or(`and(status.eq.closed,closed_at.gte.${A},closed_at.lt.${B}),and(status.neq.closed,created_at.gte.${A},created_at.lt.${B})`);
       }
+      // the Filter panel (Foodics' order filters)
+      const T = (k: string) => String(pv[k] || "").trim(), L = (k: string) => (pv[k] as string[]) || [], like = (x: string) => `*${x.replace(/[*,()]/g, " ")}*`;
+      if (T("ref")) qq = qq.ilike("ref", like(T("ref")));
+      if (T("after")) qq = qq.gt("ref", T("after"));
+      if (/^\d+$/.test(T("no"))) qq = qq.eq("no", +T("no"));
+      if (/^\d+$/.test(T("check"))) qq = qq.eq("invoice_no", +T("check"));
+      if (T("bday")) { const A = dayStart(T("bday"), tz, cut).toISOString(), B = dayStart(addDay(T("bday"), 1), tz, cut).toISOString();
+        qq = qq.or(`and(status.eq.closed,closed_at.gte.${A},closed_at.lt.${B}),and(status.neq.closed,created_at.gte.${A},created_at.lt.${B})`); }
+      if (T("due")) { const A = dayStart(T("due"), tz, 0).toISOString(), B = dayStart(addDay(T("due"), 1), tz, 0).toISOString(); qq = qq.gte("scheduled_at", A).lt("scheduled_at", B); }
+      if (L("ahead").length === 1) qq = L("ahead")[0] === "yes" ? qq.not("scheduled_at", "is", null) : qq.is("scheduled_at", null);
+      if (L("source").length) { const src = L("source"), ors = [...src.filter(x => !x.startsWith("_")).map(x => `source.eq.${x.replace(/[,()]/g, " ")}`), ...(src.includes("_pos") ? ["channel.eq.pos"] : []), ...(src.includes("_api") ? ["channel.in.(online,web,marketplace,api)"] : [])];
+        if (ors.length) qq = qq.or(ors.join(",")); }
+      if (L("device").length) qq = qq.in("device_id", L("device"));
+      if (T("rnotes")) qq = qq.ilike("receipt_notes", like(T("rnotes")));
+      if (T("knotes")) qq = qq.ilike("notes", like(T("knotes")));
+      if (T("customer")) qq = qq.or(`customer_name.ilike.${like(T("customer"))},phone.ilike.${like(T("customer"))}`);
+      if (T("disc")) qq = qq.ilike("discount_name", like(T("disc")));
+      const tagIds = L("tag"), withTags = Object.keys(tagOn).filter(id => (tagOn[id] || []).length);
+      if (tagIds.length) { const ids = Object.keys(tagOn).filter(id => (tagOn[id] || []).some(t => tagIds.includes(t))); qq = qq.in("id", ids.length ? ids.slice(0, 300) : ["-"]); }
+      if (L("hastags").length === 1) qq = L("hastags")[0] === "yes" ? qq.in("id", withTags.length ? withTags.slice(0, 300) : ["-"]) : (withTags.length ? qq.not("id", "in", `(${withTags.slice(0, 300).join(",")})`) : qq);
       const r = await qq.order("created_at", { ascending: false }).order("id").range((page - 1) * PER, page * PER - 1);
       if (off) return;
       if (r.error) { setErr(r.error.message); setRows([]); } else { setRows((r.data || []).map(camel)); setTotal(r.count || 0); }
@@ -91,10 +112,25 @@ export default function Orders() {
         <div className="flex flex-wrap items-center gap-2">
           <Input type="search" placeholder="Search reference, number, customer…" className="w-full sm:max-w-[250px] [&>input]:py-1.5" value={q} onChange={e => reset(() => setQ(e.target.value))} />
           <FilterPanel bs={BS} values={pv} onApply={v => reset(() => setPv(v))} fields={[
+            { id: "ref", label: "Reference", type: "text", get: () => "" },
+            { id: "after", label: "Reference after", type: "text", ph: "e.g. MM-2000", get: () => "" },
+            { id: "no", label: "Number", type: "text", get: () => "" },
+            { id: "bday", label: "Business date", type: "date", get: () => "" },
+            { id: "hastags", label: "Has tags", type: "choice", options: [["yes", "Yes"], ["no", "No"]], get: () => "" },
+            ...(orderTags.length ? [{ id: "tag", label: "Tag", type: "choice" as const, options: orderTags.map((t: any) => [t.id, String(t.name)] as [string, string]), get: () => "" }] : []),
             { id: "status", label: "Status", type: "choice", options: STATUS.filter(([k]) => k !== "all") as [string, string][], get: () => "" },
-            { id: "type", label: "Order type", type: "choice", options: TYPES.filter(([k]) => k !== "all") as [string, string][], get: () => "" }]} />
+            { id: "type", label: "Type", type: "choice", options: TYPES.filter(([k]) => k !== "all") as [string, string][], get: () => "" },
+            { id: "source", label: "Source", type: "choice", options: [["_pos", "Cashier"], ["_api", "API"], ...sources.filter(x => !x.deleted).map(x => [String(x.name), String(x.name)] as [string, string])], get: () => "" },
+            { id: "ahead", label: "Ahead", type: "choice", options: [["yes", "Yes"], ["no", "No"]], get: () => "" },
+            { id: "check", label: "Check number", type: "text", get: () => "" },
+            { id: "rnotes", label: "Receipt notes", type: "text", get: () => "" },
+            { id: "knotes", label: "Kitchen notes", type: "text", get: () => "" },
+            { id: "customer", label: "Customer", type: "text", ph: "Name or phone", get: () => "" },
+            { id: "disc", label: "Discount name", type: "text", get: () => "" },
+            { id: "due", label: "Due date", type: "date", get: () => "" },
+            { id: "device", label: "Device", type: "choice", options: devices.filter(x => !x.deleted).map(x => [x.id, String(x.name)] as [string, string]), get: () => "" }]} />
           <DateRangePicker className="w-full sm:w-fit" placeholder="Business dates" value={dates} onChange={v => reset(() => setDates(v))} enableYearNavigation align="end" />
-          {(q || st.length > 0 || ty.length > 0 || store !== "all" || BS.brand || dates) && <Button variant="ghost" className="py-1.5" onClick={() => reset(() => { setQ(""); setPv({}); BS.setBoth("", ""); setDates(undefined); })}>Clear filters</Button>}
+          {(q || Object.values(pv).some(v => Array.isArray(v) ? v.length : !!v) || store !== "all" || BS.brand || dates) && <Button variant="ghost" className="py-1.5" onClick={() => reset(() => { setQ(""); setPv({}); BS.setBoth("", ""); setDates(undefined); })}>Clear filters</Button>}
         </div>
         {err && <p className="mt-4 text-sm text-red-600 dark:text-red-500">{err}</p>}
         <div className="relative mt-4 overflow-hidden overflow-x-auto">

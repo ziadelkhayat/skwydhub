@@ -28,7 +28,7 @@ export function Hub() {
   const { hub = "" } = useParams(), H = RPT_HUB[hub];
   if (!H) return null;
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">{H[1].map(([k, t, d]) => (
+    <div className="grid grid-cols-1 gap-4">{H[1].map(([k, t, d]) => (
       <Link key={k} to={k.startsWith("#") ? LINKS[k] || "/" : `/reports/${hub}/${k}`} className="group block rounded-md focus-visible:outline-2 focus-visible:outline-blue-500">
         <Card className="h-full transition group-hover:border-blue-500 dark:group-hover:border-blue-500">
           <div className="flex items-start justify-between gap-3"><p className="font-medium text-gray-900 dark:text-gray-50">{t}</p><RiArrowRightSLine className="size-5 shrink-0 text-gray-400 group-hover:text-blue-500" aria-hidden="true" /></div>

@@ -150,7 +150,7 @@ export function Applications() {
     <>
       <h2 className="mb-6 flex items-center gap-1.5 font-semibold text-gray-900 dark:text-gray-50">Applications<Info text="Install an app over the old one after an update: the sign-in and data stay." /></h2>
       {msg && <p role="status" className="mt-2 text-sm text-gray-600 dark:text-gray-400">{msg}</p>}
-      <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">{APPS.map(([k, n, d, on, path]) => { const url = path ? location.origin + path : "";
+      <div className="mt-6 grid grid-cols-1 gap-6">{APPS.map(([k, n, d, on, path]) => { const url = path ? location.origin + path : "";
         return <Card key={k} className="flex flex-col"><b className="font-semibold text-gray-900 dark:text-gray-50">{n}</b><span className="text-xs text-gray-500">{on}</span><p className="mt-3 flex-1 text-sm text-gray-600 dark:text-gray-400">{d}</p>
           <div className="mt-4 flex flex-wrap gap-2">{!url ? <Badge variant="neutral">Coming soon</Badge> : <><Button asChild className="gap-2"><a href={url} download><RiDownload2Line className="-ml-1 size-4" aria-hidden="true" />Download APK</a></Button><Button variant="secondary" onClick={() => { void copy(url); }}>Copy link</Button></>}</div></Card>; })}</div>
     </>);
