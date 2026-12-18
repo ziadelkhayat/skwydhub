@@ -2,6 +2,7 @@
 // fields, checks and saved data as the old generic pages: a brand with stores, a role in use or a charge's delivery zones
 // are checked before deleting; codes and references get the next free number (SUP-001, W01).
 import { useState } from "react";
+import { useNavigate } from "react-router";
 import type { ColumnDef } from "@tanstack/react-table";
 import { newId, put, softDelete, useCol, type Row } from "@/lib/db";
 import { money } from "@/lib/util";
@@ -32,7 +33,7 @@ const DelToggle = ({ on, n, set }: { on: boolean; n: number; set: (v: boolean) =
 
 /* ---------------- Brands ---------------- */
 export function Brands() {
-  const brands = useCol("brands"), stores = useCol("branches") || [], [edit, setEdit] = useState<Row | "new" | null>(null), [del, setDel] = useState(false), [err, setErr] = useState("");
+  const brands = useCol("brands"), stores = useCol("branches") || [], [edit, setEdit] = useState<Row | "new" | null>(null), [del, setDel] = useState(false), [err, setErr] = useState(""), nav = useNavigate();
   const n = (id: string) => stores.filter(b => live(b) && b.brandId === id).length;
   const rows = brands ? brands.filter(b => !!b.deleted === del) : null;
   const columns: ColumnDef<Row, any>[] = [
@@ -44,11 +45,11 @@ export function Brands() {
   ];
   return (
     <>
-      <Head title="Brands" desc="A brand for each concept you run. Every store, menu and ordering page belongs to a brand." onNew={del ? undefined : () => setEdit("new")} label="Add brand"
+      <Head title="Brands" desc="A brand for each concept you run. Every store, menu and ordering page belongs to a brand. Open a brand for its receipt, call center and app settings." onNew={del ? undefined : () => setEdit("new")} label="Add brand"
         extra={<DelToggle on={del} n={(brands || []).filter(b => b.deleted).length} set={setDel} />} />
       <Err t={err} />
-      <ListTable columns={columns} data={rows} search="name" searchPlaceholder="Search brands..." exportName="Brands" empty={del ? "No deleted brands." : "No brands yet."} onRowClick={del ? undefined : setEdit} />
-      <EditDrawer col="brands" row={edit} title="Brand" idPrefix="brd" onClose={() => setEdit(null)}
+      <ListTable columns={columns} data={rows} search="name" searchPlaceholder="Search brands..." exportName="Brands" empty={del ? "No deleted brands." : "No brands yet."} onRowClick={del ? undefined : r => { void nav("/settings/brands/" + r.id); }} />
+      <EditDrawer col="brands" row={edit} title="Brand" idPrefix="brd" onClose={() => setEdit(null)} onSaved={(id, isNew) => { if (isNew) void nav("/settings/brands/" + id); }}
         fields={[{ k: "name", l: "Brand name", req: true }, { k: "nameAr", l: "Name localized" }]}
         check={(d, id) => sameName(brands || [], d.name, id, "brand")}
         onDelete={async r => { const k = n(r.id); if (k) return `Delete this brand's ${k} store${k === 1 ? "" : "s"} first (Settings → Stores).`; await softDelete("brands", r.id); }} />
