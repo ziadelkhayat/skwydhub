@@ -45,7 +45,7 @@ const DLV_ST: Record<string, [string, string]> = { delivered: ["Delivered", "bg-
 const dlvSt = (o: any): [string, string] | null => !o || o.type !== "delivery" || !["active", "closed"].includes(o.status) ? null : DLV_ST[o.deliveredAt || o.driverStatus === "delivered" || o.status === "closed" ? "delivered" : o.driverStatus && DLV_ST[o.driverStatus] ? o.driverStatus : o.dispatchedAt ? "dispatched" : "preparing"];
 
 const TYPE_LBL: Record<OType, string> = { dinein: "In Store", takeaway: "Pickup", delivery: "Delivery" };
-const CART_W = "33%", COLS = 6, ROWS = 3, TG = 10;
+const CART_W = "33%", ROWS = 3, TG = 10;
 const CART0: Cust = { name: "", phone: "", source: "", addr: {} };
 
 export function Register() {
@@ -490,9 +490,14 @@ export function Register() {
   const items = q.trim() ? m.search(q) : top ? [...m.subsOf(top).map(c => ({ sub: c })), ...m.itemsOf(top)] : m.tops.map(c => ({ sub: c }));
   const tiles: any[] = [...(top && !q.trim() ? [{ back: true }] : []), ...items];
   // the menu grid: 6 across, 3 down, filling the space exactly; more tiles scroll a page (3 rows) at a time
-  const gridRef = useRef<HTMLDivElement>(null), [gh, setGh] = useState(0);
-  useEffect(() => { const el = gridRef.current; if (!el) return; const ro2 = new ResizeObserver(() => setGh(el.clientHeight)); ro2.observe(el); return () => ro2.disconnect(); }, []);
-  const rows = ROWS, tileH = gh ? (gh - TG * (rows - 1)) / rows : 160;   // the keyboard draws over the screen: the tiles keep their size
+  const gridRef = useRef<HTMLDivElement>(null), [gh, setGh] = useState(0), [gw, setGw] = useState(0);
+  useEffect(() => { const el = gridRef.current; if (!el) return; const ro2 = new ResizeObserver(() => { setGh(el.clientHeight); setGw(el.clientWidth); }); ro2.observe(el); return () => ro2.disconnect(); }, []);
+  // square tiles that fill the menu edge to edge both ways, with the same gap: of 5 to 7 columns, the one whose rows (sized to fill the
+  // height) come out closest to square. The keyboard draws over the screen: the tiles keep their size
+  const { cols: COLS, rows } = (() => { let best = { cols: 6, rows: ROWS, d: Infinity }; if (!gh || !gw) return best;
+    for (let c = 5; c <= 7; c++) { const w = (gw - TG * (c - 1)) / c, r = Math.max(2, Math.round((gh + TG) / (w + TG))), h = (gh - TG * (r - 1)) / r, d = Math.abs(h / w - 1); if (d < best.d) best = { cols: c, rows: r, d }; }
+    return best; })();
+  const tileH = gh ? (gh - TG * (rows - 1)) / rows : 160;
   useEffect(() => { gridRef.current?.scrollTo({ top: 0 }); }, [top, q]);
 
   // the top buttons follow the order: new, saved (open), done, or returned / voided
@@ -668,7 +673,7 @@ export function Register() {
         </div>
         {/* search: a tap opens the keyboard under it; Close hides it */}
         <div ref={winTop} className="flex gap-2.5">
-          <Input type="search" inputMode="none" value={q} onFocus={() => setKb(true)} onClick={() => setKb(true)} onChange={e => setQ(e.target.value)} placeholder="Search items" aria-label="Search items" className="flex-1" inputClassName="h-[52px] text-base" />
+          <Input type="search" inputMode="none" value={q} onFocus={() => setKb(true)} onClick={() => setKb(true)} onChange={e => setQ(e.target.value)} placeholder="Search items" aria-label="Search items" className="flex-1" inputClassName="h-[52px] border-0 bg-white text-base shadow-xs dark:bg-gray-900" />
           {kb || q ? <Button variant="secondary" className="h-[52px] gap-1.5 rounded-md px-5 text-base" onClick={() => { setKb(false); setQ(""); }}><RiCloseLine className="size-5" aria-hidden="true" />Close</Button> : null}
         </div>
         {kb ? <Keyboard onKey={k => setQ(v => k === "\b" ? v.slice(0, -1) : k === "\n" ? v : v + k)} /> : null}
@@ -723,16 +728,16 @@ const NavB = ({ icon: Ic, label, onClick, n, pre }: { icon: RemixiconComponentTy
 // a menu tile: a Tremor card with the photo across its top (cropped to fit), the name on up to 3 lines and the price in blue;
 // without a photo: a small tinted initial, the name larger and the price under it (same size, so the grid and motion stay put)
 function Tile({ name, img, sub, oos, snap, onClick }: { name: string; img?: string; sub?: string; oos?: boolean; snap?: boolean; onClick: () => void }) {
+  // a white square card: the photo on top, the name and the price (Tremor blue) under it; without a photo, the name in the middle
   const price = sub ? <span className={cx("truncate text-sm font-semibold tabular-nums", oos ? "text-red-600 dark:text-red-500" : "text-blue-600 dark:text-blue-500")}>{oos ? "Out of stock" : sub}</span> : null;
   return (
-    <Card asChild className={cx("flex h-full flex-col overflow-hidden p-0 text-left active:bg-gray-50 disabled:opacity-50 dark:border-gray-800 dark:active:bg-gray-900", snap && "snap-start")}><button type="button" disabled={oos} onClick={onClick} aria-label={name + (sub ? ", " + sub : "")}>
+    <Card asChild className={cx("flex h-full flex-col overflow-hidden rounded-lg p-0 text-left active:bg-gray-50 disabled:opacity-50 dark:border-gray-800 dark:active:bg-gray-900", snap && "snap-start")}><button type="button" disabled={oos} onClick={onClick} aria-label={name + (sub ? ", " + sub : "")}>
       {img ? <>
-        <span className="flex min-h-0 w-full flex-1 items-center justify-center border-b border-gray-100 bg-gray-50 dark:border-gray-800 dark:bg-gray-900"><img src={img} alt="" className="size-full object-cover" /></span>
-        <span className={cx("flex shrink-0 flex-col justify-between px-3 pb-2.5 pt-2", sub ? "h-[88px]" : "h-[68px]")}>
-          <span className="line-clamp-3 text-sm font-medium leading-[18px] text-gray-900 dark:text-gray-50">{name}</span>{price}</span>
-      </> : <span className="flex min-h-0 w-full flex-1 flex-col justify-between gap-2 p-3">
-        <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-md bg-blue-50 text-sm font-semibold text-blue-600 dark:bg-blue-500/10 dark:text-blue-400">{String(name || "").trim().charAt(0).toUpperCase()}</span>
-        <span className="flex min-h-0 flex-col gap-1"><span className="line-clamp-3 text-base font-semibold leading-5 text-gray-900 dark:text-gray-50">{name}</span>{price}</span>
+        <span className="flex min-h-0 w-full flex-1 items-center justify-center bg-white dark:bg-gray-900"><img src={img} alt="" className="size-full object-cover" /></span>
+        <span className="flex shrink-0 flex-col gap-0.5 px-2.5 pb-2 pt-1.5">
+          <span className="truncate text-sm font-medium text-gray-900 dark:text-gray-50">{name}</span>{price}</span>
+      </> : <span className="flex min-h-0 w-full flex-1 flex-col items-center justify-center gap-1 p-2.5 text-center">
+        <span className="line-clamp-3 text-sm font-medium leading-5 text-gray-900 dark:text-gray-50">{name}</span>{price}
       </span>}
     </button></Card>);
 }
