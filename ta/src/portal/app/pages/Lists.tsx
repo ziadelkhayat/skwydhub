@@ -3,7 +3,7 @@
 // with Restore. Renaming an allergen renames it on every item and modifier option that has it.
 import { Info } from "../ui/Info";
 import { useState } from "react";
-import { RiAddLine, RiDraggable } from "@remixicon/react";
+import { RiAddLine, RiDraggable, RiCheckLine } from "@remixicon/react";
 import { useAuth } from "@/lib/auth-context";
 import { put, useCol } from "@/lib/db";
 import { Button } from "@/portal/dashboard/src/components/Button";
@@ -76,7 +76,9 @@ function NameDialog({ title, name, nameAr, color, onSave, onDelete, onClose }: {
             {color !== undefined && color !== false && <Fld l="Tile color" help="The tile's background on the POS and the call center.">
               <div className="flex flex-wrap items-center gap-2">
                 <button type="button" aria-pressed={!c} aria-label="No color" onClick={() => setC("")} className={cx("flex size-8 items-center justify-center rounded-full border-2 border-dashed border-gray-300 text-xs text-gray-500 dark:border-gray-700", !c && "ring-2 ring-blue-500 ring-offset-2 dark:ring-offset-gray-950")}>—</button>
-                {TILE_COLORS.map(x => <button key={x} type="button" aria-pressed={c === x} aria-label={"Color " + x} onClick={() => setC(x)} className={cx("size-8 rounded-full", c === x && "ring-2 ring-blue-500 ring-offset-2 dark:ring-offset-gray-950")} style={{ background: x + "1f", boxShadow: `inset 0 0 0 2px ${x}55` }} />)}
+                {/* the chosen one: a ring and a check (the border is the colour itself, so the ring isn't covered by it) */}
+                {TILE_COLORS.map(x => <button key={x} type="button" aria-pressed={c === x} aria-label={"Color " + x} onClick={() => setC(x)} className={cx("flex size-8 items-center justify-center rounded-full border-2", c === x && "ring-2 ring-blue-500 ring-offset-2 dark:ring-offset-gray-950")} style={{ background: x + (c === x ? "55" : "1f"), borderColor: c === x ? x : x + "55" }}>
+                  {c === x && <RiCheckLine className="size-4" style={{ color: x }} aria-hidden="true" />}</button>)}
               </div></Fld>}
             <Fld l="Name"><Input autoFocus value={n} onChange={e => setN(e.target.value)} /></Fld>
             <Fld l="Name localized"><Input dir="auto" value={ar} onChange={e => setAr(e.target.value)} /></Fld>

@@ -1,3 +1,4 @@
+import { RiCheckLine } from "@remixicon/react";
 // The tile colour of a discount, charge or order tag: shown as a light faint tint of it on the tile in the POS and the Call Center
 import { Button } from "@/components/tremor/Button";
 import { cx } from "@/components/tremor/utils";
@@ -11,7 +12,8 @@ export function ColorField({ value, onChange }: { value?: string | null; onChang
       <Button type="button" variant="secondary" onClick={() => onChange("")} aria-pressed={!cur} aria-label="No colour"
         className={cx("flex size-9 items-center justify-center rounded-full border-2 border-dashed border-gray-300 bg-transparent p-0 text-xs font-normal text-gray-500 shadow-none hover:bg-transparent dark:border-gray-700 dark:bg-transparent dark:text-gray-400 dark:hover:bg-transparent", !cur && "ring-2 ring-blue-500 ring-offset-2 dark:ring-offset-gray-950")}>—</Button>
       {TILE_COLORS.map(c => <Button key={c} type="button" variant="secondary" onClick={() => onChange(c)} aria-pressed={cur === c} aria-label={"Colour " + c}
-        className={cx("size-9 rounded-full border-0 p-0", cur === c && "ring-2 ring-blue-500 ring-offset-2 dark:ring-offset-gray-950")} style={{ background: c + "1f", boxShadow: `inset 0 0 0 2px ${c}55` }} />)}
+        className={cx("flex size-9 items-center justify-center rounded-full border-2 p-0 shadow-none", cur === c && "ring-2 ring-blue-500 ring-offset-2 dark:ring-offset-gray-950")} style={{ background: c + (cur === c ? "55" : "1f"), borderColor: cur === c ? c : c + "55" }}>
+        {cur === c && <RiCheckLine className="size-4" style={{ color: c }} aria-hidden="true" />}</Button>)}
     </div>);
 }
 
