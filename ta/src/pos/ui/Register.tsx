@@ -447,25 +447,10 @@ export function Register() {
   // a line swiped away: what wasn't sent yet goes (found by its id: the swipe finishes after its animation)
   const dropLine = (uid?: string) => { if (ro || live_eo?.status === "pending") return; setCart(c => c.flatMap(y => (y.uid !== uid ? [y] : y.saved ? [reDisc({ ...y, qty: y.saved })] : []))); };
   const reDisc = (l: Line): Line => { const dec = DEC(S); return l.discs?.length ? { ...l, disc: lineDiscs(l, dec) } : l.discPct ? { ...l, disc: rd(l.price * l.qty * Math.min(100, l.discPct) / 100, dec) } : l.disc ? { ...l, disc: Math.min(l.disc, rd(l.price * l.qty, dec)) } : l; };
-  // a tap on a cart line: its note (one tap opens the note, for every item); a long press: its discount
-  const editLine = (i: number) => { const l = cart[i];
-    if (ro || live_eo?.status === "pending") return live_eo?.status === "pending" ? say("Accept the order first") : undefined;   // a done order: no message
-    if (l.saved) return say("This item was sent to the kitchen. Void it to change it.");
-    // an item with options: one tap opens its options again (with its note and quantity) to change them
-    const p = S.products.find(z => z.id === l.productId), md = p ? modData(x, p) : null;
-    if (p && isCombo(p)) return editCombo(i, p);   // a combo: its choices again
-    if (p && md && md.links.length) return editMods(i, p, md);
-    return lineExtras(i); };
-  // a tap on a cart line shows its buttons over it: Discount and Note, and Edit for an item with options; each opens in the menu's place.
+  // a tap on a cart line picks it: the top buttons become its own (LINE_BTNS) and TOTAL a big DONE; a second tap lets it go.
   // The Discount button at the top is for the whole order only.
   const tapLine = (i: number) => { if (ro || live_eo?.status === "pending") return live_eo?.status === "pending" ? say("Accept the order first") : undefined;   // a done order: no message
     if (pop === "Discount") closePop(); setLineBar(b => (b === i ? null : i)); };
-  const lineActs = (i: number) => { const l = cart[i]; if (!l) return undefined; const a: { label: string; onClick: () => void }[] = [];
-    const p = S.products.find(z => z.id === l.productId), md = p ? modData(x, p) : null;
-    if (canDisc) a.push({ label: "Discount", onClick: () => { setDlg(null); setVrSel([]); setDiscLines([i]); setPop("Discount"); } });
-    if (!l.saved) a.push({ label: "Note", onClick: async () => { closePop(); setLineOn(i); try { await lineExtras(i); } finally { setLineOn(null); } } });
-    if (!l.saved && p && (isCombo(p) || (md && md.links.length))) a.push({ label: "Edit", onClick: async () => { closePop(); setLineOn(i); try { await (isCombo(p) ? editCombo(i, p) : editMods(i, p, md!)); } finally { setLineOn(null); } } });
-    return a.length ? a : undefined; };
   const editMods = async (i: number, p: any, md: ReturnType<typeof modData>) => { const l = cart[i], base = p.pricingMethod === "open" ? rd(l.price - (l.options || []).reduce((a: number, o: any) => a + (+o.price || 0), 0), DEC(S)) : prodPrice(x, p);
     const r = await ask<Picked | null>(done => <ModPicker name={l.name} basePrice={base} data={md} money={cur} area={area} edit={{ options: l.options || [], note: l.note, qty: l.qty }} onRemove={() => { done(null); setCart(c => c.filter(y => y.uid !== l.uid)); }} onDone={done} />); if (!r) return;
     setCart(c => c.map(y => { if (y.uid !== l.uid) return y; const z: Line = { ...y, price: r.unitPrice, qty: r.qty || y.qty }; delete z.options; delete z.note; delete z.mods;
@@ -514,6 +499,22 @@ export function Register() {
   // every top button always shows, in the same place; the ones that can't be used now are greyed out. Void and Return share a place (Return on a done order)
   const vr = st === "closed" ? "Return" : "Void";
   const MAIN = ["Print", "Kitchen", "Hold", "Retrieve", vr, "Discount", "Charges", "Notes", "Tags"];
+  // a picked cart line (after the Foodics Cashier app): the top buttons become the line's own (Edit, Void, Discount, Notes, Delete, −, +)
+  // and the TOTAL button a big DONE that puts them back
+  const pickedL = lineBar != null && !ro && !preview ? cart[lineBar] : undefined;
+  const LINE_BTNS = (() => { if (!pickedL) return []; const i = lineBar!, l = pickedL, sentL = !!l.saved && l.qty <= (l.saved || 0), p = S.products.find(z => z.id === l.productId), md = p ? modData(x, p) : null, intQ = Number.isInteger(+l.qty);
+    const off = () => setLineBar(null);
+    return [
+      { k: "Edit", on: !l.saved && !!p && (isCombo(p) || !!(md && md.links.length)), go: async () => { closePop(); setLineOn(i); try { await (isCombo(p) ? editCombo(i, p) : editMods(i, p, md!)); } finally { setLineOn(null); } } },
+      { k: "Void", on: !!l.saved, go: () => { off(); void action("Void"); } },
+      { k: "Discount", on: canDisc, go: () => { setDlg(null); setVrSel([]); setDiscLines([i]); setPop("Discount"); } },
+      { k: "Notes", on: !l.saved, go: async () => { closePop(); setLineOn(i); try { await lineExtras(i); } finally { setLineOn(null); } } },
+      { k: "Delete", on: !sentL, go: () => { off(); dropLine(l.uid); } },
+      { k: "Spacer", on: false, go: () => {} },
+      { k: "Spacer2", on: false, go: () => {} },
+      { k: "−", big: true, on: intQ && (l.qty > 1 || !sentL), go: () => { if (l.qty <= 1 && !l.saved) off(); void qty(i, -1); } },
+      { k: "+", big: true, on: intQ && !l.giftCard, go: () => qty(i, 1) },
+    ]; })();
   const actOn = (a: string) => acts0.includes(a) && (a !== "Discount" || canDisc) && (a !== "Charges" || cart.length > 0) && (a !== "Notes" || cart.length > 0);   // charges and notes need items in the cart
   const pdN = pendingCount(S, device!.branchId);
   // a new order waiting: a banner drops in at the top (tap opens Pickup & Delivery, swipe up dismisses)
@@ -585,11 +586,11 @@ export function Register() {
             const tag = live_eo ? (st === "void" ? ["Void", "text-red-600"] : st === "returned" || st === "refund" ? ["Returned", "text-red-600"] : sent && ["active", "pending"].includes(st) ? ["Sent", "text-emerald-600"] : null) : null;
             const left = l.qty - (l.saved || 0);
             // an unsent line: − n + beside the price, as in the Call Center (the bin at 1); otherwise "n×" before the name
-            const step = !ro && !sent && !preview && pop !== "Discount" && pop !== "VR" && Number.isInteger(+l.qty);
+            const step = false;   // − / + are in the top bar once the line is picked (as Foodics), not on the line
             // swipe an unsent line left to delete it; − stops at 1
-            return <SwipeRow key={l.uid || i} enabled={!ro && !sent && !preview} onDelete={() => dropLine(l.uid)} onPlus={() => qty(i, 1)} onTap={() => preview ? undefined : pop === "VR" ? pickVr(i) : l.saved && !canDisc ? editLine(i) : tapLine(i)} menu={lineBar === i} onMenu={v => setLineBar(v ? i : null)} actions={preview || ro ? undefined : lineActs(i)} className={cx("flex min-h-[64px] flex-wrap items-center gap-x-3 gap-y-1 border-b border-s-4 border-b-gray-100 py-2.5 pe-4 ps-3 dark:border-b-gray-900",
+            return <SwipeRow key={l.uid || i} enabled={!ro && !sent && !preview} onDelete={() => dropLine(l.uid)} onPlus={() => qty(i, 1)} onTap={() => preview ? undefined : pop === "VR" ? pickVr(i) : tapLine(i)} menu={false} onMenu={() => {}} actions={undefined} className={cx("flex min-h-[64px] flex-wrap items-center gap-x-3 gap-y-1 border-b border-s-4 border-b-gray-100 py-2.5 pe-4 ps-3 dark:border-b-gray-900",
                 /* a red mark down the side of an item not sent to the kitchen yet (as Foodics) */ !sent && !ro && !preview ? "border-s-red-500" : "border-s-transparent",
-                /* the selected item: light blue with a blue outline, as a picked tile */ lineOn === i || (pop === "Discount" && discLines.includes(i)) || (pop === "VR" && vrSel[i]) ? "bg-blue-50 ring-2 ring-inset ring-blue-500 dark:bg-blue-500/10" : "bg-white dark:bg-[#090E1A]")}>
+                /* the selected item: light blue with a blue outline, as a picked tile */ lineOn === i || lineBar === i || (pop === "Discount" && discLines.includes(i)) || (pop === "VR" && vrSel[i]) ? "bg-blue-50 ring-2 ring-inset ring-blue-500 dark:bg-blue-500/10" : "bg-white dark:bg-[#090E1A]")}>
               {/* the quantity before the item (3×); tap the item to change it */}
               {step ? null : <span className={cx("shrink-0 text-base tabular-nums", gone ? "text-gray-500 dark:text-gray-400 line-through" : "text-gray-700 dark:text-gray-300")}>{l.qty} x</span>}
               <Button type="button" variant="ghost" aria-label={l.name} className="block min-w-0 flex-1 h-auto whitespace-normal rounded-none border-0 p-0 text-left text-[length:inherit] font-normal text-inherit shadow-none transition-none hover:bg-transparent dark:text-inherit dark:hover:bg-transparent">
@@ -630,7 +631,8 @@ export function Register() {
           {money2(S, t.total) ? <div data-noroll><Sum l="" r={"≈ " + money2(S, t.total)} /></div> : null}{/* the second currency doesn't roll: it shows the exact amount at once */}
         </div>
         <div className="flex gap-2.5 px-4 pb-4 pt-0.5">
-          {erPending(live_eo) ? <>
+          {pickedL ? <Button className="h-[60px] flex-1 rounded-lg text-lg font-bold uppercase tracking-wide" onClick={() => { closePop(); setLineBar(null); }}>Done</Button>
+          : erPending(live_eo) ? <>
             <Button variant="destructive" className="h-[60px] flex-1 rounded-lg text-base" onClick={() => erDecide(false)}>Decline Changes</Button>
             <Button className="h-[60px] flex-[2] rounded-lg text-base" onClick={() => erDecide(true)}>Accept Changes</Button>
           </> : st === "pending" ? <>
@@ -667,7 +669,9 @@ export function Register() {
         {/* the top buttons (after the Foodics Cashier app, in Tremor blue): solid squares across the menu, always in the same places,
             faded when they can't be used now */}
         <div className="grid grid-cols-9 gap-2">
-          {MAIN.map(a => <Button key={a} variant="primary" className={cx("relative aspect-square h-auto w-full flex-col gap-1 rounded-lg p-0 text-sm font-bold disabled:opacity-40", pop === a && "ring-[3px] ring-blue-300 dark:ring-blue-700")} disabled={!actOn(a)} onClick={() => { setDlg(null); setFromFn(false); void action(a); }}>
+          {pickedL ? LINE_BTNS.map(b => b.k.startsWith("Spacer") ? <span key={b.k} /> : <Button key={b.k} variant="primary" disabled={!b.on} onClick={() => { const r: unknown = b.go(); if (r instanceof Promise) void r; }}
+              className="aspect-square h-auto w-full rounded-lg p-1 text-xs font-bold uppercase leading-tight tracking-wide disabled:opacity-40">{b.big ? <span className="text-3xl font-normal leading-none">{b.k}</span> : b.k}</Button>)
+          : MAIN.map(a => <Button key={a} variant="primary" className={cx("relative aspect-square h-auto w-full flex-col gap-1 rounded-lg p-0 text-sm font-bold disabled:opacity-40", pop === a && "ring-[3px] ring-blue-300 dark:ring-blue-700")} disabled={!actOn(a)} onClick={() => { setDlg(null); setFromFn(false); void action(a); }}>
             {(() => { const BI = BTN[a]; return <BI aria-hidden="true" strokeWidth={1.5} className="size-9" />; })()}{a}
             {a === "Retrieve" && heldN ? <Badge variant="error" className="absolute -right-1.5 -top-1.5 min-w-6 justify-center tabular-nums">{heldN}</Badge> : null}</Button>)}
         </div>
