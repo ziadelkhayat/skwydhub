@@ -168,6 +168,9 @@ layer(base);
 /* right to left (Arabic): a select box's arrow (drawn by @tailwindcss/forms on the right) sits on the left, where its space is */
 [dir="rtl"] select:not([multiple]):not([size]) { background-position: left 0.5rem center; }
 
+/* the POS look (after the Foodics Cashier app, in Tremor blue): a thin rounded font, a light grey floor, white panels that float on it */
+html.pos, html.pos body, html.pos :is(button, input, textarea, select) { font-family: Quicksand, Tajawal, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+
 /* the POS: toasts sit bottom right, above the bottom bar, so they never cover a window's Save / Apply / Complete Sale */
 .pos [role="region"] > ol { top: auto; bottom: 76px; }
 

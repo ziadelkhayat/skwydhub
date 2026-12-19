@@ -518,9 +518,10 @@ export function Register() {
   fnRef.current = fnPage;
   return (
     <AreaCtx.Provider value={area}>
-    <div className="flex h-full bg-gray-50 dark:bg-gray-950" onPointerDownCapture={() => { lastTouch.current = Date.now(); }}>
+    <div className="flex h-full bg-gray-100 dark:bg-gray-950" onPointerDownCapture={() => { lastTouch.current = Date.now(); }}>
       {/* ---------- cart: the full height on the left ---------- */}
-      <aside className="relative z-[1] flex h-full flex-col border-r border-gray-200 bg-white dark:border-gray-900 dark:bg-[#090E1A]" style={{ width: CART_W }}>
+      <aside className="relative z-[1] h-full py-2 ps-2" style={{ width: CART_W }}>{/* the cart floats on the grey floor as a white panel */}
+        <div className="relative flex h-full flex-col overflow-hidden rounded-lg bg-white shadow-sm dark:bg-[#090E1A] dark:ring-1 dark:ring-gray-900">
         {/* a fixed height: the cart doesn't move when the order's details show or go */}
         <div className="flex h-[64px] shrink-0 items-start gap-2 overflow-hidden px-4 pt-2 text-base">
           {(() => { const TI = otype === "delivery" ? RiEBike2Line : otype === "dinein" ? RiStore2Line : RiShoppingBagLine; return <TI className="mt-1.5 size-6 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" />; })()}
@@ -644,6 +645,7 @@ export function Register() {
                 {payOk ? <Button className="h-[60px] flex-[2] justify-between rounded-lg px-6 text-lg shadow-xs" disabled={!cart.length} onClick={pay}><span>TOTAL</span><span className="tabular-nums">{money(S, t.total)}</span></Button> : null}
               </>; })()}
           </>}
+        </div>
         </div>
       </aside>
 
