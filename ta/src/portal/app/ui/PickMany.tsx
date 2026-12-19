@@ -7,7 +7,7 @@ import { Input } from "@/portal/dashboard/src/components/Input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/portal/dashboard/src/components/Popover";
 import { cx, focusInput } from "@/portal/dashboard/src/lib/utils";
 
-export function PickMany({ opts, value, onAdd, onRemove, ph, disabled, className }: {
+export function PickMany({ opts, value, onAdd, onRemove, ph, disabled, className, showChosen }: { /** the trigger lists what is chosen (filters) instead of the placeholder */ showChosen?: boolean;
   opts: [string, string][]; value: string[]; onAdd: (id: string) => unknown; onRemove: (id: string) => unknown; ph: string; disabled?: boolean; className?: string }) {
   const [open, setOpen] = useState(false), [q, setQ] = useState(""), [busy, setBusy] = useState(""), qq = q.trim().toLowerCase();
   const name = (id: string) => opts.find(o => o[0] === id)?.[1] || "—";
@@ -23,7 +23,8 @@ export function PickMany({ opts, value, onAdd, onRemove, ph, disabled, className
       <PopoverTrigger asChild disabled={disabled}>
         <button type="button" className={cx("flex w-full items-center gap-2 rounded-md border border-gray-300 bg-white px-3 py-2 text-left text-base shadow-xs sm:w-96 sm:text-sm dark:border-gray-800 dark:bg-gray-950",
           "disabled:cursor-not-allowed disabled:opacity-60", focusInput, className)}>
-          <span className="min-w-0 flex-1 truncate text-gray-500 dark:text-gray-400">{ph}</span>
+          {showChosen && chosen.length ? <span className="min-w-0 flex-1 truncate text-gray-900 dark:text-gray-50">{chosen.map(name).join(", ")}</span>
+            : <span className="min-w-0 flex-1 truncate text-gray-500 dark:text-gray-400">{ph}</span>}
           {chosen.length > 0 && <span className="rounded bg-gray-100 px-1.5 text-xs tabular-nums text-gray-600 dark:bg-gray-800 dark:text-gray-300">{chosen.length}</span>}
           <RiArrowDownSLine className="size-4 shrink-0 text-gray-400" aria-hidden="true" />
         </button>

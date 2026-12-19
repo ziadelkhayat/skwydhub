@@ -55,7 +55,7 @@ function Choices({ id, options, cur, onChange }: { id: string; options: [string,
     <Select value={cur.length === 1 ? cur[0] : "__any"} onValueChange={v => onChange(v === "__any" ? [] : [v])}><SelectTrigger id={id}><SelectValue /></SelectTrigger>
       <SelectContent><SelectItem value="__any">Any</SelectItem><SelectItem value="yes">Yes</SelectItem><SelectItem value="no">No</SelectItem></SelectContent></Select>);
   const picked = groups.filter(([, ks]) => ks.every(k => cur.includes(k))).map(([l]) => l);
-  return <PickMany className="sm:w-full" opts={groups.map(([l]) => [l, l] as [string, string])} value={picked} ph="Any"
+  return <PickMany showChosen className="sm:w-full" opts={groups.map(([l]) => [l, l] as [string, string])} value={picked} ph="Any"
     onAdd={l => onChange([...new Set([...cur, ...(groups.find(g => g[0] === l)?.[1] || [])])])}
     onRemove={l => { const ks = groups.find(g => g[0] === l)?.[1] || []; onChange(cur.filter(x => !ks.includes(x))); }} />;
 }
