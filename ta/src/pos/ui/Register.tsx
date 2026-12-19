@@ -1,7 +1,7 @@
 "use no memo"; // the POS code relies on checks the React Compiler would skip (it treats x! as never null), so it runs without the compiler
 // The sale screen, from Tremor: the cart on the left (a third of the screen), the menu on the right (action buttons, search, 6×3 tiles),
 // the bottom bar: Functions, Orders, Tables, Pickup & Delivery, New. Same rules as the Android POS it replaces.
-import { RiAddLine, RiArrowDownSLine, RiArrowGoBackLine, RiArrowLeftSLine, RiBarChartBoxLine, RiCloseLine, RiComputerLine, RiDeleteBinLine, RiEBike2Line, RiFileListLine, RiForbidLine, RiHome5Line, RiLogoutBoxRLine, RiMoneyDollarCircleLine, RiMoonLine, RiPauseCircleLine, RiPercentLine, RiPriceTag3Line, RiPrinterLine, RiRefreshLine, RiRestaurant2Line, RiRouteLine, RiGiftLine, RiSafe2Line, RiShoppingBasket2Line, RiShoppingBagLine, RiStickyNoteLine, RiStore2Line, RiSubtractLine, RiSunLine, RiTableLine, RiUserLine, RiVolumeMuteLine, RiVolumeUpLine, type RemixiconComponentType } from "@remixicon/react";
+import { RiAddLine, RiTimeLine, RiArrowDownSLine, RiArrowGoBackLine, RiArrowLeftSLine, RiBarChartBoxLine, RiCloseLine, RiComputerLine, RiDeleteBinLine, RiEBike2Line, RiFileListLine, RiForbidLine, RiHome5Line, RiLogoutBoxRLine, RiMoneyDollarCircleLine, RiMoonLine, RiPauseCircleLine, RiPercentLine, RiPriceTag3Line, RiPrinterLine, RiRefreshLine, RiRestaurant2Line, RiRouteLine, RiGiftLine, RiSafe2Line, RiShoppingBasket2Line, RiShoppingBagLine, RiStickyNoteLine, RiStore2Line, RiSubtractLine, RiSunLine, RiTableLine, RiUserLine, RiVolumeMuteLine, RiVolumeUpLine, type RemixiconComponentType } from "@remixicon/react";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
 import { RadioCardGroup, RadioCardIndicator, RadioCardItem } from "@/components/tremor/RadioCardGroup";
@@ -28,6 +28,7 @@ import { ChangeShown, EndDayDialog, PayDialog, SplitDialog, TillDialog, type Pai
 import { endDayBlock } from "./pay-lib";
 import { ComboPicker, LineExtras, ModPicker, NumberAsk, Sheet, STEP_BTN, VariantPicker, type ComboPicked, type LineEdit, type Picked } from "./Pickers";
 import { ChargesPop, DiscountPop, HeldPop, NotesPop, ReasonAsk, TagsPop, type Held, GiftSell, type GiftSold } from "./Pops";
+import { posPunch, tcOpen } from "../lib/timeclock";
 import { loyaltyRewardOf, orderTags, tagDoc, type CouponCheck } from "./pops-lib";
 import { TablesDialog } from "./Tables";
 import { useCdsSend, type CdsState } from "../lib/cds";
@@ -240,6 +241,7 @@ export function Register() {
   const tillDlg = () => setDlg(<TillDialog x={x} onDone={m => { setDlg(null); done(m); }} />);
   const ready = (paying: boolean) => {
     const blk = saleBlock(x); if (blk) { say(blk); return false; }
+    if (pinsOn(S) && cashier && online && !tcOpen(S, cashier.id)) { say("Clock in to make sales: Home → Clock In"); return false; }
     if (!openShift(x)) { say(paying ? "Open the till before taking payments" : "Open till"); tillDlg(); return false; }
     if (otype !== "dinein" && !live_eo && custMissing(otype, cust, posSources(S).length > 0)) { say("Add the customer first"); void askCust(otype); return false; }
     return true;
@@ -404,6 +406,9 @@ export function Register() {
   const themePage = () => setDlg(<Panel area={area} icon={RiSunLine} title="Theme" onClose={fnPage}><RadioCardGroup aria-label="Theme" value={getTheme()} onValueChange={k => { setTheme(k as "light" | "dark" | "system"); themePage(); }} className={PICK_GRID}>
     {([["light", "Light", RiSunLine], ["dark", "Dark", RiMoonLine], ["system", "System", RiComputerLine]] as const).map(([k, l, Ic]) => <RadioCardItem key={k} value={k} className="flex h-full items-center gap-3 px-4 py-0"><RadioCardIndicator />
       <Ic className="size-6 text-gray-500 dark:text-gray-400" aria-hidden="true" /><span className="text-base font-semibold text-gray-900 dark:text-gray-50">{l}</span></RadioCardItem>)}</RadioCardGroup></Panel>);
+  // Home → Clock In / Clock Out: the signed-in cashier's punch (the same time clock as the Welcome screen and the Team app)
+  const clock = async () => { const inNow = !tcOpen(S, cashier!.id), r = await posPunch(sb, cashier!, inNow);
+    if ("error" in r) return say(r.error); reload(); done(inNow ? "Clocked in" : "Clocked out"); };
   const fnPage = () => { setFromFn(false); const close = () => setDlg(null), go = (f: () => void) => () => { setFromFn(true); f(); };
     const till = () => { if (!can(S, cashier, "pos_shift")) return say("Your role doesn't allow opening or closing the till."); tillDlg(); };
     const endDay = () => { if (!can(S, cashier, "pos_endday")) return say("Your role doesn't allow ending the day."); const b = endDayBlock(x); if (b) return say(b); setDlg(<EndDayDialog x={x} onDone={m => { setDlg(null); done(m); }} />); };
@@ -411,7 +416,7 @@ export function Register() {
     const gift = () => { setDlg(null); void sellGift(); };
     const printers = () => { if (!can(S, cashier, "pos_settings")) return say("Your role doesn't allow device settings."); setDlg(<PrintersDialog x={x} onClose={() => setDlg(null)} />); };
     setDlg(<FnPage area={area} title="Home" who={[[(S.brands || []).find((b: any) => b.id === branch?.brandId)?.name || "Brand", branch?.name || "—"], ["Device", device!.name], ["User", cashier?.name || "—"], ["Till", openShift(x) ? "Open" : "Closed"]]} onClose={close} groups={[
-      { title: "Shift", items: [{ icon: RiSafe2Line, label: openShift(x) ? "Close Till" : "Open Till", onClick: go(till) }, { icon: RiMoonLine, label: "End of Day", onClick: go(endDay) }, ...(giftTypes(S).length ? [{ icon: RiGiftLine, label: "Sell Gift Card", onClick: gift }] : []), ...(types.includes("delivery") ? [{ icon: RiEBike2Line, label: "Drivers", onClick: go(() => setDlg(<DriversDialog x={x} area={area} onOpen={openFrom} onClose={fnPage} />)) }] : [])] },
+      { title: "Shift", items: [...(pinsOn(S) && cashier ? [{ icon: RiTimeLine, label: tcOpen(S, cashier.id) ? "Clock Out" : "Clock In", onClick: () => { close(); void clock(); } }] : []), { icon: RiSafe2Line, label: openShift(x) ? "Close Till" : "Open Till", onClick: go(till) }, { icon: RiMoonLine, label: "End of Day", onClick: go(endDay) }, ...(giftTypes(S).length ? [{ icon: RiGiftLine, label: "Sell Gift Card", onClick: gift }] : []), ...(types.includes("delivery") ? [{ icon: RiEBike2Line, label: "Drivers", onClick: go(() => setDlg(<DriversDialog x={x} area={area} onOpen={openFrom} onClose={fnPage} />)) }] : [])] },
       { title: "Device", items: [{ icon: RiBarChartBoxLine, label: "Reports", onClick: go(reports) }, { icon: RiComputerLine, label: "Printers & Devices", onClick: go(printers) },
         { icon: sound ? RiVolumeUpLine : RiVolumeMuteLine, label: sound ? "Sound On" : "Sound Off", onClick: () => { const v = !sound; setSound(v); void kv.setItem("skwyd_sound", v ? "on" : "off").then(() => window.dispatchEvent(new Event("skwyd-sound")));   /* a ring already playing stops or starts at once */ setTimeout(() => fnRef.current()); }   /* Home stays open, its tile shows the new setting */ },
         { icon: RiRefreshLine, label: "Sync Now", onClick: () => { reload(); close(); say(online ? "Syncing…" : "No connection"); } },
