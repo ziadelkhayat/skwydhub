@@ -732,8 +732,7 @@ export function Register() {
         {/* the top buttons (after the Foodics Cashier app, in Tremor blue): solid squares across the menu, always in the same places,
             faded when they can't be used now */}
         <div className="grid grid-cols-9 gap-2">
-          {/* only the buttons that can be used now are shown, right-aligned in their places (as Foodics) */}
-          {Array.from({ length: 9 - (pickedL ? LINE_BTNS.filter(b => b.on).length : MAIN.filter(a => actOn(a)).length) }, (_, k) => <span key={"pad" + k} aria-hidden="true" />)}
+          {/* only the buttons that can be used now are shown, filling from the left */}
           {pickedL ? LINE_BTNS.filter(b => b.on).map(b => <Button key={b.k} variant="primary" disabled={!b.on} onClick={e => { dropAt.current = e.currentTarget.getBoundingClientRect(); dropEl.current = e.currentTarget; const r: unknown = b.go(); if (r instanceof Promise) void r; }}
               className="aspect-square h-auto w-full rounded-lg p-1 text-xs font-bold uppercase leading-tight tracking-wide disabled:opacity-40">{b.big ? <span className="text-3xl font-normal leading-none">{b.k}</span> : b.k}</Button>)
           : MAIN.filter(a => actOn(a)).map(a => <Button key={a} variant="primary" className={cx("relative aspect-square h-auto w-full flex-col gap-1 rounded-lg p-0 text-sm font-bold disabled:opacity-40", pop === a && "ring-[3px] ring-blue-300 dark:ring-blue-700")} disabled={!actOn(a)} onClick={e => { dropAt.current = e.currentTarget.getBoundingClientRect(); dropEl.current = e.currentTarget; setDlg(null); setFromFn(false); void action(a); }}>
