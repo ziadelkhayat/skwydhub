@@ -1,7 +1,7 @@
 "use no memo"; // the POS code relies on checks the React Compiler would skip (it treats x! as never null), so it runs without the compiler
 // The sale screen, from Tremor: the cart on the left (a third of the screen), the menu on the right (action buttons, search, 6×3 tiles),
 // the bottom bar: Functions, Orders, Tables, Pickup & Delivery, New. Same rules as the Android POS it replaces.
-import { RiAddLine, RiTimeLine, RiArrowDownSLine, RiArrowGoBackLine, RiArrowLeftSLine, RiBarChartBoxLine, RiCloseLine, RiComputerLine, RiDeleteBinLine, RiEBike2Line, RiFileListLine, RiForbidLine, RiHome5Line, RiLogoutBoxRLine, RiMoneyDollarCircleLine, RiMoonLine, RiPauseCircleLine, RiPercentLine, RiPriceTag3Line, RiPrinterLine, RiRefreshLine, RiRestaurant2Line, RiRouteLine, RiGiftLine, RiSafe2Line, RiShoppingBasket2Line, RiShoppingBagLine, RiStickyNoteLine, RiStore2Line, RiSubtractLine, RiSunLine, RiTableLine, RiUserLine, RiVolumeMuteLine, RiVolumeUpLine, type RemixiconComponentType } from "@remixicon/react";
+import { RiAddLine, RiMoreLine, RiTimeLine, RiArrowDownSLine, RiArrowGoBackLine, RiArrowLeftSLine, RiBarChartBoxLine, RiCloseLine, RiComputerLine, RiDeleteBinLine, RiEBike2Line, RiFileListLine, RiForbidLine, RiHome5Line, RiLogoutBoxRLine, RiMoneyDollarCircleLine, RiMoonLine, RiPauseCircleLine, RiPercentLine, RiPriceTag3Line, RiPrinterLine, RiRefreshLine, RiRestaurant2Line, RiRouteLine, RiGiftLine, RiSafe2Line, RiShoppingBasket2Line, RiShoppingBagLine, RiStickyNoteLine, RiStore2Line, RiSubtractLine, RiSunLine, RiTableLine, RiUserLine, RiVolumeMuteLine, RiVolumeUpLine, type RemixiconComponentType } from "@remixicon/react";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
 import { RadioCardGroup, RadioCardIndicator, RadioCardItem } from "@/components/tremor/RadioCardGroup";
@@ -506,8 +506,9 @@ export function Register() {
     : st === "closed" ? ["Print", ...(fullyBack(live_eo) ? [] : ["Return"]), "Tags"] : ["Print", "Tags"];
   // every top button always shows, in the same place; the ones that can't be used now are greyed out. Void and Return share a place (Return on a done order)
   const vr = st === "closed" ? "Return" : "Void";
-  const acts = ["Print", "Kitchen", "Hold", "Retrieve", vr, "Discount", "Charges", "Notes", "Tags"];
+  const MAIN = ["Print", "Kitchen", vr, "Discount", "Notes", "Tags"], MORE = ["Hold", "Retrieve", "Charges"];
   const actOn = (a: string) => acts0.includes(a) && (a !== "Discount" || canDisc) && (a !== "Charges" || cart.length > 0) && (a !== "Notes" || cart.length > 0);   // charges and notes need items in the cart
+  const [moreOpen, setMoreOpen] = useState(false);
   const pdN = pendingCount(S, device!.branchId);
   // a new order waiting: a banner drops in at the top (tap opens Pickup & Delivery, swipe up dismisses)
   const pdPrev = useRef(pdN);
@@ -657,10 +658,20 @@ export function Register() {
       {/* ---------- menu ---------- */}
       <main className="flex h-full min-w-0 flex-1 flex-col gap-3 px-4 pt-3">
         {/* the top buttons and, beside them, the category buttons; search opens in their place */}
-        <div className="grid grid-cols-9 gap-2.5">{/* the top buttons that can be pressed now; the others are hidden */}
-          {acts.filter(actOn).map(a => <Button key={a} variant="secondary" className={cx("relative aspect-square w-full flex-col gap-1.5 rounded-lg p-0 text-sm font-medium", pop === a ? "border-blue-500 bg-blue-50 text-blue-700 ring-2 ring-blue-200 dark:border-blue-500 dark:bg-blue-500/10 dark:text-blue-400 dark:ring-blue-500/30" : "")} disabled={!actOn(a)} onClick={() => { setDlg(null); setFromFn(false); void action(a); }}>{/* the page that was open closes; the pressed one opens */}
-            {(() => { const BI = BTN[a]; return <BI aria-hidden="true" className="size-7 text-blue-600 dark:text-blue-500" />; })()}{a}
-            {a === "Retrieve" && heldN ? <Badge variant="error" className="absolute -right-1.5 -top-1.5 min-w-6 justify-center tabular-nums">{heldN}</Badge> : null}</Button>)}
+        {/* the top buttons (after the Foodics Cashier app, in Tremor blue): seven solid squares across the menu, always in the same places,
+            greyed out when they can't be used now; More holds the rest (Hold, Retrieve, Charges) */}
+        <div className="grid grid-cols-7 gap-2.5">
+          {MAIN.map(a => <Button key={a} variant="primary" className={cx("relative aspect-square h-auto w-full flex-col gap-1.5 rounded-lg p-0 text-sm font-medium disabled:opacity-40", pop === a && "ring-[3px] ring-blue-300 dark:ring-blue-700")} disabled={!actOn(a)} onClick={() => { setDlg(null); setFromFn(false); void action(a); }}>
+            {(() => { const BI = BTN[a]; return <BI aria-hidden="true" className="size-7" />; })()}{a}</Button>)}
+          <Popover open={moreOpen} onOpenChange={setMoreOpen}>
+            <PopoverTrigger asChild><Button variant="primary" className="relative aspect-square h-auto w-full flex-col gap-1.5 rounded-lg p-0 text-sm font-medium disabled:opacity-40" disabled={!MORE.some(actOn)}>
+              <RiMoreLine aria-hidden="true" className="size-7" />More
+              {heldN ? <Badge variant="error" className="absolute -right-1.5 -top-1.5 min-w-6 justify-center tabular-nums">{heldN}</Badge> : null}</Button></PopoverTrigger>
+            <PopoverContent align="end" sideOffset={6} className="w-60 space-y-1 p-2">
+              {MORE.map(a => { const BI = BTN[a]; return <Button key={a} type="button" variant="ghost" disabled={!actOn(a)} onClick={() => { setMoreOpen(false); setDlg(null); setFromFn(false); void action(a); }}
+                className="relative h-14 w-full justify-start gap-3 px-3 text-base disabled:opacity-40"><BI className="size-6 text-blue-600 dark:text-blue-500" aria-hidden="true" />{a}
+                {a === "Retrieve" && heldN ? <Badge variant="error" className="ms-auto min-w-6 justify-center tabular-nums">{heldN}</Badge> : null}</Button>; })}
+            </PopoverContent></Popover>
         </div>
         {/* search: a tap opens the keyboard under it; Close hides it */}
         <div ref={winTop} className="flex gap-2.5">
