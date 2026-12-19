@@ -9,7 +9,7 @@ import { Card } from "@/components/tremor/Card";
 import { DateRangePicker } from "@/components/tremor/DatePicker";
 import { Input } from "@/components/tremor/Input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/tremor/Tabs";
-import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from "@/components/tremor/Table";
+import { Table, TableBody, TableCell, TableRow } from "@/components/tremor/Table";
 import { cx } from "@/components/tremor/utils";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { fetchOrders, type Row } from "../lib/db";
@@ -136,13 +136,17 @@ export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (
       {one ? <Button variant="secondary" aria-label="Day after" disabled={rng!.to >= todayD} className="h-14 w-14 rounded-md p-0 text-xl" onClick={() => step(1)}>›</Button> : null}
       {rng ? <Button variant="ghost" onClick={() => setRng(null)}>All dates</Button> : null}</>;
   const body = <>
-    {/* the status buttons, or the search in their place */}
-    <div className="flex shrink-0 gap-2.5 px-4 pt-4">
-      {srch ? <><Input type="search" autoFocus inputMode="none" value={q} onChange={e => setQ(e.target.value)} placeholder="Search reference, number, check, customer, table" aria-label="Search orders" className="flex-1 [&>input]:h-[52px] [&>input]:text-base" />
-        <Button variant="secondary" onClick={() => { setQ(""); setSrch(false); }} className="h-12 shrink-0 gap-2 px-4 text-base"><RiCloseLine className="size-5" aria-hidden="true" />Close</Button></>
-      : <><Button variant="secondary" onClick={() => setSrch(true)} className="h-12 shrink-0 gap-2 px-4 text-base w-[52px] justify-center px-0"><span className="sr-only">Search orders</span><RiSearchLine className="size-6" aria-hidden="true" /></Button>
-        <Tabs value={tab} onValueChange={setTab} className="min-w-0 flex-1"><TabsList variant="solid" className="h-[52px] w-full">
-          {TABS.map(([k, t]) => <TabsTrigger key={k} value={k} className="h-full min-w-0 flex-1 gap-1.5">{t}{n(k) ? <span className="text-gray-500 dark:text-gray-400 tabular-nums">{n(k)}</span> : null}</TabsTrigger>)}</TabsList></Tabs></>}
+    {/* the search (after the Foodics Cashier app: a white bar, the icon on the right; a tap opens the keyboard under it), then the status tabs */}
+    <div className="flex shrink-0 flex-col gap-2.5 px-4 pt-4">
+      <div className="relative flex gap-2.5">
+        <div className="relative min-w-0 flex-1">
+          <Input inputMode="none" value={q} onFocus={() => setSrch(true)} onClick={() => setSrch(true)} onChange={e => setQ(e.target.value)} placeholder="Search orders" aria-label="Search orders"
+            inputClassName="h-[52px] border-0 bg-white pe-12 text-base shadow-xs dark:bg-gray-900" />
+          <RiSearchLine className="pointer-events-none absolute end-4 top-1/2 size-6 -translate-y-1/2 text-blue-600 dark:text-blue-500" aria-hidden="true" /></div>
+        {srch ? <Button variant="secondary" onClick={() => { setQ(""); setSrch(false); }} className="h-[52px] shrink-0 gap-2 px-4 text-base"><RiCloseLine className="size-5" aria-hidden="true" />Close</Button> : null}
+      </div>
+      {srch ? null : <Tabs value={tab} onValueChange={setTab}><TabsList variant="solid" className="h-[52px] w-full bg-white shadow-xs dark:bg-gray-900">
+        {TABS.map(([k, t]) => <TabsTrigger key={k} value={k} className="h-full min-w-0 flex-1 text-sm uppercase tracking-wide data-[state=active]:font-bold data-[state=active]:shadow-none">{t}{n(k) ? ` (${n(k)})` : ""}</TabsTrigger>)}</TabsList></Tabs>}
     </div>
     {srch ? <Keyboard onKey={k => setQ(v => k === "\b" ? v.slice(0, -1) : k === "\n" ? v : v + k)} /> : null}
     <div className="flex min-h-0 flex-1 gap-4 p-4">
@@ -157,15 +161,13 @@ export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (
           <RiRefreshLine aria-hidden="true" className={cx("size-5", busyPull && "animate-spin")} />{busyPull ? "Refreshing…" : pull >= 45 ? "Release to refresh" : "Pull to refresh"}</div> : null}
         {list.length ? <Table className="table-fixed">{/* fixed column widths: nothing shifts while the orders load */}
           <colgroup><col className="w-[18%]" /><col className="w-[21%]" /><col className="w-[18%]" /><col className="w-[25%]" /><col className="w-[18%]" /></colgroup>
-          <TableHead><TableRow>{["Order", "Type", "Channel", "Customer"].map(h => <TableHeaderCell key={h} className="sticky top-0 z-10 bg-white dark:bg-[#090E1A]">{h}</TableHeaderCell>)}
-            <TableHeaderCell className="sticky top-0 z-10 bg-white text-end dark:bg-[#090E1A]">Status</TableHeaderCell></TableRow></TableHead>
           <TableBody>{list.map(y => { const st = ordSt(y), top = "block truncate font-semibold text-gray-900 dark:text-gray-50", sub = "block truncate text-xs text-gray-500 dark:text-gray-400";
             return <TableRow key={y.id} onClick={() => onOpen(y)} {...rowKeys(() => onOpen(y))} aria-label={"Open order " + ordRef(y)} className={"cursor-pointer active:bg-blue-50 dark:active:bg-blue-500/10 " + rowRing}>
-              <TableCell className="align-top"><span className={top}>{y.ref || "—"}</span><span className={sub}>{"Check " + (y.invoiceNo ? String(y.invoiceNo).padStart(6, "0") : "-")}</span></TableCell>
-              <TableCell className="align-top"><span className={top}>{TYPE[y.type] || y.type}<span className="text-[1.1em] font-bold text-gray-700 dark:text-gray-300"> ({y.status === "declined" || !y.no ? "-" : y.no})</span></span><span className={sub}>{tm(y.createdAt)}</span></TableCell>
+              <TableCell className="py-4 align-top"><span className={top}>{y.ref || "—"}</span><span className={sub}>{"Check " + (y.invoiceNo ? String(y.invoiceNo).padStart(6, "0") : "-")}</span></TableCell>
+              <TableCell className="align-top"><span className={cx(top, "text-sm uppercase tracking-wide")}>{TYPE[y.type] || y.type} ({y.status === "declined" || !y.no ? "-" : y.no})</span><span className={sub}>{tm(y.createdAt)}</span></TableCell>
               <TableCell className="align-top"><span className={top}>{chName(y)}</span><span className={sub}>{srcName(y) || "—"}</span></TableCell>
               <TableCell className="align-top"><span className={top}>{y.customerName || (y.table ? tblOf(y, pool) : "—")}</span><span className={sub}>{ltr(y.phone) || "—"}</span></TableCell>
-              <TableCell className="align-top text-end"><span className="inline-flex items-center gap-2 font-semibold text-gray-900 dark:text-gray-50"><span className={cx("size-2.5 rounded-full ring-[3px]", stCol(st.label))} />{st.label}</span><span className="block text-sm font-medium tabular-nums text-gray-700 dark:text-gray-300">{money(x.S, y.total)}</span></TableCell>
+              <TableCell className="align-top text-end"><span className="inline-flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-gray-900 dark:text-gray-50"><span className={cx("size-2.5 rounded-full ring-[3px]", stCol(st.label))} />{st.label}</span><span className="block text-sm font-medium tabular-nums text-gray-700 dark:text-gray-300">{money(x.S, y.total)}</span></TableCell>
             </TableRow>; })}</TableBody></Table>
           : loading ? <div className="flex items-center justify-center gap-2 p-10 text-sm text-gray-500 dark:text-gray-400" role="status"><RiLoader2Fill className="size-4 shrink-0 animate-spin" aria-hidden="true" />Loading…</div>
           : <p className="py-10 text-center text-gray-500 dark:text-gray-400">{!all.length ? "No orders for these dates." : "No orders here."}</p>}
@@ -173,5 +175,6 @@ export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (
       </Card>
     </div></>;
   // on the register: a window in the menu's place, framed like Tables and the other windows
-  return <Panel area={area} onClose={onClose} title="Orders" head={dates} className="flex flex-col overflow-hidden p-0">{body}</Panel>;
+  const syncB = <Button variant="ghost" onClick={() => { reload(); if (needFar) void load(0); }} className="h-11 shrink-0 gap-1.5 px-3 text-base font-bold text-blue-600 dark:text-blue-500"><RiRefreshLine className="size-5" aria-hidden="true" />Sync</Button>;
+  return <Panel area={area} onClose={onClose} back="Back" title="Orders" head={<>{dates}{syncB}</>} className="flex flex-col overflow-hidden p-0">{body}</Panel>;
 }
