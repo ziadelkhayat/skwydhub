@@ -19,7 +19,7 @@ import { rd, DEC, dsAll, orderDisc, comboGroups, comboOk, isCombo, addrJoin, add
 import { appSet, kitchenText, printerHas, printJob, receiptText } from "../lib/print";
 import { useStore } from "../lib/store-lib";
 import { onAlertOpen, pendingCount, takeOrderNo } from "./alert-lib";
-import { FnPage, OrdersList, PDBoard } from "./Boards";
+import { OrdersList, PDBoard } from "./Boards";
 import { chName, srcName } from "@/lib/channel";
 import { CustomerDialog } from "./Customer";
 import { DriverPick, DriversDialog } from "./Drivers";
@@ -35,7 +35,8 @@ import { TablesDialog } from "./Tables";
 import { useCdsSend, type CdsState } from "../lib/cds";
 import { tblLbl } from "./tables-lib";
 import { Keyboard, Panel, PICK_GRID, SwipeRow } from "./Touch";
-import { dropAt } from "./touch-lib";
+import { dropAt, dropEl } from "./touch-lib";
+import { DropMenu } from "./DropMenu";
 import { AreaCtx, FnBack, pageBg } from "./touch-lib";
 import { getTheme, setTheme } from "../lib/theme";
 import { extraSt, stCol } from "./status-lib";
@@ -97,6 +98,12 @@ export function Register() {
   const done = (s?: string) => { if (s) note(s); };   // what a window finished, as the Android POS shows it ("Till closed · drawer balanced")
   const fnRef = useRef<() => void>(() => {});   // the latest Home page opener (it reads the current settings)
   const closePop = () => { setPop(null); setVrSel([]); setDiscLines([]); };
+  // Discount (as Foodics): a small menu first (Amount, Percent, Predefined, Clear), then the keypad or the saved discounts
+  const [discStep, setDiscStep] = useState<"menu" | "amt" | "pct" | "pre">("menu");
+  useEffect(() => { if (pop !== "Discount") setDiscStep("menu"); }, [pop]);   // closed: the next one starts at the menu
+  const lineDone = (rs: { idx: number; disc?: number; discPct?: number; discs?: any[] }[]) => {
+    setCart(c => c.map((y, j) => { const r = rs.find(z => z.idx === j); if (!r) return y; const z: Line = { ...y }; delete z.disc; delete z.discPct; delete z.discs; if (r.discs?.length) z.discs = r.discs; if (r.disc) z.disc = r.disc; if (r.discPct) z.discPct = r.discPct; return reDisc(z); }));
+    setPop(null); setDiscLines([]); };
   useEffect(() => { setLineBar(null); }, [cart.length]);   // lines added or removed: the buttons close
   // the last item removed from a new order: its kitchen and receipt notes go too
   const nPrev = useRef(0); useEffect(() => { if (nPrev.current > 0 && !cart.length && !eo) setNotes({ receipt: "", kitchen: "" }); nPrev.current = cart.length; }, [cart.length]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -445,7 +452,7 @@ export function Register() {
     const reports = () => { if (!can(S, cashier, "pos_reports") && !can(S, cashier, "pos_endday")) return say("Your role doesn't allow POS reports."); setDlg(<ReportsDialog x={x} say={say} onClose={() => setDlg(null)} />); };
     const gift = () => { setDlg(null); void sellGift(); };
     const printers = () => { if (!can(S, cashier, "pos_settings")) return say("Your role doesn't allow device settings."); setDlg(<PrintersDialog x={x} onClose={() => setDlg(null)} />); };
-    setDlg(<FnPage area={area} title="Home" who={[[(S.brands || []).find((b: any) => b.id === branch?.brandId)?.name || "Brand", branch?.name || "—"], ["Device", device!.name], ["User", cashier?.name || "—"], ["Till", openShift(x) ? "Open" : "Closed"]]} onClose={close} groups={[
+    setDlg(<HomeMenu at={homeAt.current} title="Home" who={[[(S.brands || []).find((b: any) => b.id === branch?.brandId)?.name || "Brand", branch?.name || "—"], ["Device", device!.name], ["User", cashier?.name || "—"], ["Till", openShift(x) ? "Open" : "Closed"]]} onClose={close} groups={[
       { title: "Shift", items: [...(pinsOn(S) && cashier ? [{ icon: RiTimeLine, label: tcOpen(S, cashier.id) ? "Clock Out" : "Clock In", onClick: () => { close(); void clock(); } }] : []), { icon: RiSafe2Line, label: openShift(x) ? "Close Till" : "Open Till", onClick: go(till) }, { icon: RiMoonLine, label: "End of Day", onClick: go(endDay) }, ...(giftTypes(S).length ? [{ icon: RiGiftLine, label: "Sell Gift Card", onClick: gift }] : []), ...(types.includes("delivery") ? [{ icon: RiEBike2Line, label: "Drivers", onClick: go(() => setDlg(<DriversDialog x={x} area={area} onOpen={openFrom} onClose={fnPage} />)) }] : [])] },
       { title: "Device", items: [{ icon: RiBarChartBoxLine, label: "Reports", onClick: go(reports) }, { icon: RiComputerLine, label: "Printers & Devices", onClick: go(printers) },
         { icon: sound ? RiVolumeUpLine : RiVolumeMuteLine, label: sound ? "Sound On" : "Sound Off", onClick: () => { const v = !sound; setSound(v); void kv.setItem("skwyd_sound", v ? "on" : "off").then(() => window.dispatchEvent(new Event("skwyd-sound")));   /* a ring already playing stops or starts at once */ setTimeout(() => fnRef.current()); }   /* Home stays open, its tile shows the new setting */ },
@@ -453,6 +460,7 @@ export function Register() {
         { icon: getTheme() === "dark" ? RiMoonLine : getTheme() === "system" ? RiComputerLine : RiSunLine, label: "Theme · " + ({ light: "Light", dark: "Dark", system: "System" } as const)[getTheme()], onClick: go(themePage) }] },
       { title: "", items: [{ icon: RiLogoutBoxRLine, label: "Sign Out", bad: true, onClick: () => { close(); reset(); setCashier(null); } }] },
     ]} />); };
+  const homeAt = useRef<HTMLElement | null>(null);   // the Home button: its menu opens above it
   // Functions → Sound On / Off (kept on the tablet)
   const [sound, setSound] = useState(true);
   useEffect(() => { void kv.getItem("skwyd_sound").then(v => setSound(v !== "off")); }, []);
@@ -724,9 +732,11 @@ export function Register() {
         {/* the top buttons (after the Foodics Cashier app, in Tremor blue): solid squares across the menu, always in the same places,
             faded when they can't be used now */}
         <div className="grid grid-cols-9 gap-2">
-          {pickedL ? LINE_BTNS.map(b => b.k.startsWith("Spacer") ? <span key={b.k} /> : <Button key={b.k} variant="primary" disabled={!b.on} onClick={e => { dropAt.current = e.currentTarget.getBoundingClientRect(); const r: unknown = b.go(); if (r instanceof Promise) void r; }}
+          {/* only the buttons that can be used now are shown, right-aligned in their places (as Foodics) */}
+          {Array.from({ length: 9 - (pickedL ? LINE_BTNS.filter(b => b.on).length : MAIN.filter(a => actOn(a)).length) }, (_, k) => <span key={"pad" + k} aria-hidden="true" />)}
+          {pickedL ? LINE_BTNS.filter(b => b.on).map(b => <Button key={b.k} variant="primary" disabled={!b.on} onClick={e => { dropAt.current = e.currentTarget.getBoundingClientRect(); dropEl.current = e.currentTarget; const r: unknown = b.go(); if (r instanceof Promise) void r; }}
               className="aspect-square h-auto w-full rounded-lg p-1 text-xs font-bold uppercase leading-tight tracking-wide disabled:opacity-40">{b.big ? <span className="text-3xl font-normal leading-none">{b.k}</span> : b.k}</Button>)
-          : MAIN.map(a => <Button key={a} variant="primary" className={cx("relative aspect-square h-auto w-full flex-col gap-1 rounded-lg p-0 text-sm font-bold disabled:opacity-40", pop === a && "ring-[3px] ring-blue-300 dark:ring-blue-700")} disabled={!actOn(a)} onClick={e => { dropAt.current = e.currentTarget.getBoundingClientRect(); setDlg(null); setFromFn(false); void action(a); }}>
+          : MAIN.filter(a => actOn(a)).map(a => <Button key={a} variant="primary" className={cx("relative aspect-square h-auto w-full flex-col gap-1 rounded-lg p-0 text-sm font-bold disabled:opacity-40", pop === a && "ring-[3px] ring-blue-300 dark:ring-blue-700")} disabled={!actOn(a)} onClick={e => { dropAt.current = e.currentTarget.getBoundingClientRect(); dropEl.current = e.currentTarget; setDlg(null); setFromFn(false); void action(a); }}>
             {(() => { const BI = BTN[a]; return <BI aria-hidden="true" strokeWidth={1.5} className="size-9" />; })()}{a}
             {a === "Retrieve" && heldN ? <Badge variant="error" className="absolute -right-1.5 -top-1.5 min-w-6 justify-center tabular-nums">{heldN}</Badge> : null}</Button>)}
         </div>
@@ -753,7 +763,7 @@ export function Register() {
           </div>
         </div>
         <Card asChild className="mb-2 box-border flex h-[60px] shrink-0 gap-1.5 overflow-hidden rounded-lg border-0 p-1 shadow-xs dark:ring-1 dark:ring-gray-900"><nav ref={navRef} data-bottom-bar>
-          <NavB pre={closePop} icon={HomeMark} label="Home" onClick={fnPage} />
+          <NavB pre={closePop} icon={HomeMark} label="Home" at={r => { homeAt.current = r; }} onClick={fnPage} />
           <NavB pre={closePop} icon={Clock3} label="Orders" onClick={() => setDlg(<OrdersList x={x} area={area} onOpen={o => openFrom(o, true)} onClose={() => setDlg(null)} />)} />
           <NavB pre={closePop} icon={LayoutGrid} label="Tables" onClick={tablesPage} />
           <NavB pre={closePop} icon={RiRouteLine} label="Pickup & Delivery" onClick={pdBoard} n={pdN} />
@@ -764,10 +774,20 @@ export function Register() {
         : pop === "Retrieve" || pop === "Hold" ? <HeldPop held={held} cur={cur} label={heldLabel} area={area} onPick={retrieve} onDelete={delHeld} onClose={() => setPop(null)}
           {...(pop === "Hold" ? { onHold: (nm: string) => hold(nm), defName: table ? tblLbl(table) : cust.name || "" } : {})} />
         : pop === "VR" && live_eo ? <VoidReturnDialog x={x} o={live_eo} area={area} sel={vrSel} setSel={f => setVrSel(q => f(q))} onDone={msg => { setPop(null); setVrSel([]); if (msg) { done(msg); reset(); } }} />
+        : pop === "Discount" && discStep === "menu" ? <DropMenu onClose={() => { setPop(null); setDiscLines([]); }} items={[
+            ...(allowAmt ? [{ label: "Amount", go: () => setDiscStep("amt") }] : []),
+            ...(allowPct ? [{ label: "Percent", go: () => setDiscStep("pct") }] : []),
+            { label: "Predefined", more: true, go: () => setDiscStep("pre") },
+            ...((discLines.length ? discLines.some(i => cart[i]?.disc || cart[i]?.discs?.length) : !!disc) ? [{ label: "Clear", red: true, go: () => {
+              if (discLines.length) lineDone(discLines.map(i => ({ idx: i, disc: 0, discs: [] }))); else { setDisc(null); setPop(null); } } }] : [])]} />
+        : pop === "Discount" && (discStep === "amt" || discStep === "pct") ? <NumberAsk title={discStep === "pct" ? "Enter discount percent" : "Enter discount amount"} money={discStep === "amt" ? cur : undefined}
+            onDone={v => { if (v == null || v <= 0) { setPop(null); setDiscLines([]); return; } const pct = discStep === "pct", val = pct ? Math.min(100, v) : v;
+              if (discLines.length) lineDone(discLines.filter(i => cart[i]).map(i => { const F = cart[i].price * cart[i].qty, d = +(pct ? F * val / 100 : Math.min(val, F)).toFixed(3);
+                return { idx: i, disc: d, discs: [pct ? { name: "Discount", pct: val } : { name: "Discount", amt: d }] }; }));
+              else { setDisc({ type: pct ? "pct" : "amt", value: val, name: "Discount" }); setPop(null); } }} />
         : pop === "Discount" ? <DiscountPop x={x} cart={cart} cur={cur} sym={sym} allowPct={allowPct} allowAmt={allowAmt} init={disc} area={area} coupon={couponCheck} phone={live_eo?.phone || cust.phone}
           lines={discLines.filter(i => cart[i] && !cart[i].giftCard).map(i => ({ idx: i, name: cart[i].name, qty: cart[i].qty, price: cart[i].price, disc: cart[i].disc, discPct: cart[i].discPct, discs: cart[i].discs }))}
-          onLineDone={rs => { setCart(c => c.map((y, j) => { const r = rs.find(z => z.idx === j); if (!r) return y; const z: Line = { ...y }; delete z.disc; delete z.discPct; delete z.discs; if (r.discs?.length) z.discs = r.discs; if (r.disc) z.disc = r.disc; if (r.discPct) z.discPct = r.discPct; return reDisc(z); }));
-            setPop(null); setDiscLines([]); }}
+          onLineDone={lineDone}
           onDone={d => { setPop(null); setDiscLines([]); if (d !== undefined) setDisc(d); }} />
         : pop === "Charges" ? <ChargesPop x={x} cur={cur} picked={picked} open={openCh} area={area} onDone={r => { setPop(null); if (r) { setPicked(r.picked); setOpenCh(r.open); } }} />
         : pop === "Notes" ? <NotesPop init={notes} area={area} onDone={r => { setPop(null); if (r) setNotes(r); }} /> : null}
@@ -780,8 +800,8 @@ export function Register() {
 const Sum = ({ l, r }: { l: string; r: string }) => <div className="flex justify-between"><span>{l}</span><span className="tabular-nums">{r}</span></div>;
 // a button of the bottom bar: the icon over its label, 68px high
 // a bottom bar button (after the Foodics Cashier app): the icon in Tremor blue, the label in small bold capitals
-const NavB = ({ icon: Ic, label, onClick, n, pre }: { icon: React.ComponentType<{ className?: string; strokeWidth?: number | string; "aria-hidden"?: boolean | "true" | "false" }>; label: string; onClick: () => void; n?: number; pre?: () => void }) => (
-  <Button type="button" variant="ghost" onClick={() => { pre?.(); onClick(); }} className="relative h-full flex-auto gap-2.5 px-2 text-sm font-bold uppercase tracking-wide text-gray-800 dark:text-gray-200">
+const NavB = ({ icon: Ic, label, onClick, n, pre, at }: { at?: (r: HTMLElement) => void; icon: React.ComponentType<{ className?: string; strokeWidth?: number | string; "aria-hidden"?: boolean | "true" | "false" }>; label: string; onClick: () => void; n?: number; pre?: () => void }) => (
+  <Button type="button" variant="ghost" onClick={e => { at?.(e.currentTarget); pre?.(); onClick(); }} className="relative h-full flex-auto gap-2.5 px-2 text-sm font-bold uppercase tracking-wide text-gray-800 dark:text-gray-200">
     <Ic className="size-6 shrink-0 text-blue-600 dark:text-blue-500" strokeWidth={2.25} aria-hidden="true" />{label}
     {n ? <Badge variant="error" className="absolute right-3 top-1.5 min-w-6 justify-center tabular-nums">{n}</Badge> : null}</Button>);
 // Home: a bold blue "S" for skwyd, where the Foodics Cashier app puts its own mark
@@ -818,4 +838,11 @@ function SeatPick({ n, cur, onDone }: { n: number; cur: number; onDone: (v: numb
     <div className="grid grid-cols-4 gap-3">
       {[0, ...Array.from({ length: count }, (_, k) => k + 1)].map(v => <Button key={v} variant={v === cur ? "primary" : "secondary"} onClick={() => onDone(v)} className="h-16 rounded-lg text-base font-semibold">{v ? "Seat " + v : "Table"}</Button>)}
     </div></Panel>;
+}
+
+// Home (as Foodics): a menu above the Home button, one row per function (icon in blue, Sign Out in red); the store, device and user on top
+function HomeMenu({ who, groups, onClose, at }: { title: string; who: [string, string][]; groups: { title: string; items: { icon: any; label: string; onClick: () => void; bad?: boolean }[] }[]; onClose: () => void; area?: unknown; at: HTMLElement | null }) {
+  return <DropMenu side="top" width={340} dense at={at} onClose={onClose}
+    title={<span className="block truncate text-sm">{who.slice(0, 3).map(([a, b]) => (a === "Device" || a === "User" ? b : a + " · " + b)).join(" · ")}</span>}
+    items={groups.flatMap(g => g.items).map(it => ({ label: it.label, icon: it.icon, red: !!it.bad, go: it.onClick }))} />;
 }

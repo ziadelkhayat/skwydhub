@@ -5,7 +5,7 @@ import { RiAddLine, RiCoupon3Line, RiDeleteBinLine, RiMoneyDollarCircleLine, RiP
 import { Button } from "@/components/tremor/Button";
 import { Input as FInput } from "@/components/tremor/Input";
 import { F } from "@/skwyd/ui/kit";
-import { RadioCardGroup, RadioCardIndicator, RadioCardItem } from "@/components/tremor/RadioCardGroup";
+import { RadioCardGroup, RadioCardItem } from "@/components/tremor/RadioCardGroup";
 import { Textarea } from "@/components/tremor/Textarea";
 import { cx } from "@/components/tremor/utils";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
@@ -13,6 +13,7 @@ import { useStore } from "../lib/store-lib";
 import type { Data } from "../lib/db";
 import { chargeList, normPhone, phoneVariants, DEC, dsAll, dsCalc, dsHere, type Ctx, type CouponRef, type Disc, type Line, type LineDisc, giftCode, type GiftType } from "../lib/pos";
 import { Sheet, STEP_BTN, TileAsk } from "./Pickers";
+import { DropMenu } from "./DropMenu";
 import { Keyboard, Label, Panel, Pick, Seg, PICK_GRID } from "./Touch";
 import { AreaCtx, touchUI } from "./touch-lib";
 import { StatusDot } from "./StatusDot";
@@ -244,6 +245,19 @@ function ChargesWin({ list, cur, picked, open, area, onDone }: { list: any[]; cu
 export function NotesPop({ init, area, onDone, keys = true }: { init: { receipt: string; kitchen: string }; area: { cartW: string }; onDone: (v: { receipt: string; kitchen: string } | null) => void; keys?: boolean }) {   // keys: false = typed on a real keyboard (the Call Center), no on-screen keyboard
   const [which, setWhich] = useState<"kitchen" | "receipt">("kitchen"), [n, setN] = useState(init), t = n[which], [kb, setKb] = useState(false);   // the keyboard opens when the note is touched
   const key = (k: string) => setN(m => ({ ...m, [which]: k === "\b" ? m[which].slice(0, -1) : (m[which] + k).slice(0, 300) }));
+  // on the register (as Foodics): first a small menu under Notes (Kitchen Notes, Receipt Notes), then that one note on its own with Cancel and Save
+  const [step, setStep] = useState<"menu" | "edit">(keys ? "menu" : "edit");
+  const short = (v: string) => (v ? (v.length > 14 ? v.slice(0, 14) + "…" : v) : "");
+  if (step === "menu") return <DropMenu onClose={() => onDone(null)} items={[
+    { label: "Kitchen Notes", value: short(init.kitchen || ""), go: () => { setWhich("kitchen"); setStep("edit"); setKb(true); } },
+    { label: "Receipt Notes", value: short(init.receipt || ""), go: () => { setWhich("receipt"); setStep("edit"); setKb(true); } }]} />;
+  if (keys) { const ttl = which === "kitchen" ? "Kitchen Notes" : "Receipt Notes";
+    return (
+      <Panel area={area} box={460} drop title={ttl} onClose={() => onDone(null)}
+        action={<Button disabled={t.trim() === (init[which] || "").trim()} onClick={() => onDone({ ...init, [which]: t.trim() } as { receipt: string; kitchen: string })}>Save</Button>} className="flex flex-col gap-3 p-3">
+        <Textarea autoCapitalize="sentences" value={t} inputMode="none" onFocus={() => setKb(true)} onClick={() => setKb(true)} onChange={e => setN(m => ({ ...m, [which]: e.target.value }))} placeholder="Type the note" aria-label={ttl} className="min-h-24 border-0 text-base shadow-none" />
+        {kb ? <Keyboard value={t} onKey={k => (k === "\n" ? setKb(false) : key(k))} /> : null}
+      </Panel>); }
   return (
     <Panel area={area} box={460} drop title="Notes" onClose={() => onDone(null)}
       action={<Button disabled={n.kitchen.trim() === (init.kitchen || "").trim() && n.receipt.trim() === (init.receipt || "").trim()} onClick={() => onDone({ kitchen: n.kitchen.trim(), receipt: n.receipt.trim() })} className="h-12 shrink-0 gap-2 px-6 text-base">Save</Button>} className="flex flex-col gap-4">
@@ -298,15 +312,15 @@ export function TagsPop({ S, init, area, onDone }: { S: Data; init: string[]; ar
 export function ReasonAsk({ title, reasons: listed, ok = "Save", onDone }: { title: string; reasons: string[]; ok?: string; onDone: (r: string | null) => void }) {
   const reasons = [...listed.filter(z => z !== "_other"), "_other"];   // Other… is always there: a reason not on the list can be typed
   const [r, setR] = useState(""), [other, setOther] = useState(""), why = r === "_other" ? other.trim() : r, area = useContext(AreaCtx);
-  // on the register: the window over the menu like Tags (✕ to close, Save at the top right), the reasons as tiles; Other… is typed on the keyboard
+  // on the register (as Foodics' Void Reason): a plain list, a tap on a reason picks it at once; Other… is typed, then Save at the top right
   if (area) return (
-    <Panel area={area} box={560} title={title} onClose={() => onDone(null)} action={<Button disabled={!why} onClick={() => onDone(why)} className="h-12 shrink-0 gap-2 px-6 text-base">{ok === "OK" ? "Save" : ok}</Button>} className="flex flex-col gap-4">
-      <RadioCardGroup aria-label={title} value={r} onValueChange={setR} className={PICK_GRID}>{reasons.map(z =>
-        <RadioCardItem key={z} value={z} className="flex h-full items-center gap-3 px-4 py-0"><RadioCardIndicator /><span className="line-clamp-2 text-base font-semibold text-gray-900 dark:text-gray-50">{z === "_other" ? "Other…" : z}</span></RadioCardItem>)}</RadioCardGroup>
-      {r === "_other" ? <>
+    <Panel area={area} box={520} title={title} onClose={() => onDone(null)} action={r === "_other" ? <Button disabled={!why} onClick={() => onDone(why)}>{ok === "OK" ? "Save" : ok}</Button> : undefined} className="flex flex-col p-0">
+      {r === "_other" ? <div className="flex flex-col gap-3 p-4">
         <FInput inputMode="none" autoFocus placeholder="Type the reason" value={other} onChange={e => setOther(e.target.value)} inputClassName="h-14 text-lg" />
         <Keyboard value={other} onKey={k => k === "\n" ? undefined : setOther(v => k === "\b" ? v.slice(0, -1) : (v + k).slice(0, 200))} />
-      </> : null}
+      </div> : <ul className="divide-y divide-gray-200 dark:divide-gray-800">{reasons.map(z =>
+        <li key={z}><Button type="button" variant="ghost" onClick={() => (z === "_other" ? setR("_other") : onDone(z))}
+          className="flex h-14 w-full justify-start rounded-none px-4 text-base font-normal text-gray-800 dark:text-gray-200">{z === "_other" ? "Other…" : z}</Button></li>)}</ul>}
     </Panel>);
   return (
     <Sheet title={title} width={560} onClose={() => onDone(null)} footer={<><Button variant="secondary" onClick={() => onDone(null)}>Cancel</Button><Button disabled={!why} onClick={() => onDone(why)}>{ok}</Button></>}>

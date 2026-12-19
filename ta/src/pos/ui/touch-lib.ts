@@ -52,3 +52,5 @@ export function menuDrawer(area: { cartW: string; bottom?: number }, cartOpen: b
 
 // where the last top button was (Register sets it on a tap): a "drop" window (Panel drop) opens just under it, as Foodics' do
 export const dropAt: { current: DOMRect | null } = { current: null };
+// and the button itself (a menu anchors to the element, so it lines up whatever the zoom or scale)
+export const dropEl: { current: HTMLElement | null } = { current: null };
