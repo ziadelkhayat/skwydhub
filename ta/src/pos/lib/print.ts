@@ -68,7 +68,7 @@ export function kitchenText(o: Row, S?: Data, brandId?: string) {
   const crs = its.some((i: any) => (+i.course || 1) > 1), byC = crs ? [...its].sort((a: any, b: any) => (+a.course || 1) - (+b.course || 1)) : its;
   let lastC = 0;
   byC.forEach((i: any) => { const c = +i.course || 1; if (crs && c !== lastC) { lastC = c; L.push(ctr("-- COURSE " + c + " --")); }
-    L.push(cut(i.qty + " x " + i.name, W)); modLines(i).forEach(m => L.push(cut("   - " + m, W))); });
+    L.push(cut(i.qty + " x " + i.name + (i.seat ? " (Seat " + i.seat + ")" : ""), W)); modLines(i).forEach(m => L.push(cut("   - " + m, W))); });
   L.push("=".repeat(W)); if (o.notes) L.push("NOTE: " + o.notes);
   return L.join("\n");
 }

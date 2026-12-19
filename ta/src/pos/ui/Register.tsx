@@ -11,7 +11,7 @@ import { Callout } from "@/components/tremor/Callout";
 import { Input } from "@/components/tremor/Input";
 import { cx } from "@/components/tremor/utils";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/tremor/Popover";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Row } from "../lib/db";
 import kv from "../lib/kv";
 import { isNet } from "../lib/db";
@@ -114,6 +114,11 @@ export function Register() {
   // a course after the first is held: its items wait (not printed, not on the kitchen screen) until the waiter fires it (Fire on its heading)
   const firedC = (n: number, c: Line[] = cart) => n <= 1 || c.some(l => (l.course || 1) === n && !l.held);
   const heldNew = () => otype === "dinein" && cNow() > 1 && !firedC(cNow());
+  // seats (dine in, as Foodics): a line can be for one seat (Seat 1, 2…) or the whole table; Add Seat adds the next one
+  const seatFor = async (i: number) => { const l = cart[i]; if (!l) return;
+    const n0 = Math.max(guests || 0, ...cart.map(z => z.seat || 0));
+    const v = await ask<number | null>(done => <SeatPick n={n0} cur={l.seat || 0} onDone={done} />); if (v == null) return;
+    setCart(c => c.map((y, j) => (j !== i ? y : v ? { ...y, seat: v } : (({ seat: _s, ...z }) => z)(y)))); };
   // Fire: the course's items go to the kitchen now (its ticket prints, the kitchen screen shows them); on a saved order it is saved at once
   const fire = async (n: number) => {
     const c2 = cart.map(l => ((l.course || 1) === n && l.held ? (({ held: _h, ...z }) => z)(l) : l)), fired = cart.filter(l => (l.course || 1) === n && l.held);
@@ -527,7 +532,7 @@ export function Register() {
       { k: "Discount", on: canDisc, go: () => { setDlg(null); setVrSel([]); setDiscLines([i]); setPop("Discount"); } },
       { k: "Notes", on: !l.saved, go: async () => { closePop(); setLineOn(i); try { await lineExtras(i); } finally { setLineOn(null); } } },
       { k: "Delete", on: !sentL, go: () => { off(); dropLine(l.uid); } },
-      { k: "Spacer", on: false, go: () => {} },
+      { k: "Seat", on: otype === "dinein", go: () => { void seatFor(i); } },
       { k: "Spacer2", on: false, go: () => {} },
       { k: "−", big: true, on: intQ && (l.qty > 1 || !sentL), go: () => { if (l.qty <= 1 && !l.saved) off(); void qty(i, -1); } },
       { k: "+", big: true, on: intQ && !l.giftCard, go: () => qty(i, 1) },
@@ -560,6 +565,7 @@ export function Register() {
               {step ? null : <span className={cx("shrink-0 text-base tabular-nums", gone ? "text-gray-500 dark:text-gray-400 line-through" : "text-gray-700 dark:text-gray-300")}>{l.qty} x</span>}
               <Button type="button" variant="ghost" aria-label={l.name} className="block min-w-0 flex-1 h-auto whitespace-normal rounded-none border-0 p-0 text-left text-[length:inherit] font-normal text-inherit shadow-none transition-none hover:bg-transparent dark:text-inherit dark:hover:bg-transparent">
                 <span className="line-clamp-2 text-base font-normal text-gray-900 dark:text-gray-50"><span className={gone ? "text-gray-500 dark:text-gray-400 line-through" : ""}>{l.name}</span>{tag ? <Tag t={tag} /> : null}</span>
+                {otype === "dinein" && (l.seat || cart.some(z => z.seat)) ? <span className="mt-0.5 block"><span className="rounded bg-gray-200 px-1.5 py-0.5 text-xs font-medium text-gray-700 dark:bg-gray-800 dark:text-gray-300">{l.seat ? "Seat " + l.seat : "Table"}</span></span> : null}
                 {/* the modifiers one under the other, each with its price on the right */}
                 {(l.options || []).length ? optRows(l.options!).map((o, k) => <span key={k} className="flex gap-2 ps-3 text-xs text-gray-500 dark:text-gray-400"><span className="flex-1 truncate">{"+ " + (o.n > 1 ? o.n + " x " : "") + o.name}</span>{o.price ? <span>+{money(S, o.price)}</span> : null}</span>)
                   : l.mods && !l.note ? <span className="block ps-3 text-xs text-gray-500 dark:text-gray-400">{l.mods}</span> : null}
@@ -790,3 +796,13 @@ const optRows = (opts: { name: string; price?: number }[]) => { const r: { name:
 
 // the red or green label after an item's name (Void, Returned, Sent)
 const Tag = ({ t }: { t: string[] | null }) => t ? <span className={cx("ms-2 rounded-md px-1.5 py-0.5 text-xs font-semibold no-underline", t[1], t[1].includes("red") ? "bg-red-50 dark:bg-red-500/10" : "bg-emerald-50 dark:bg-emerald-500/10")}>{t[0]}</span> : null;
+
+// Seat: the whole table or one seat; Add Seat adds the next number (a box in the middle, as Foodics)
+function SeatPick({ n, cur, onDone }: { n: number; cur: number; onDone: (v: number | null) => void }) {
+  const [count, setCount] = useState(Math.max(n, cur, 1));
+  const area = useContext(AreaCtx);
+  return <Panel area={area!} box={520} title="Assign Seat" onClose={() => onDone(null)} action={<Button onClick={() => setCount(c => c + 1)}>Add Seat</Button>}>
+    <div className="grid grid-cols-4 gap-3">
+      {[0, ...Array.from({ length: count }, (_, k) => k + 1)].map(v => <Button key={v} variant={v === cur ? "primary" : "secondary"} onClick={() => onDone(v)} className="h-16 rounded-lg text-base font-semibold">{v ? "Seat " + v : "Table"}</Button>)}
+    </div></Panel>;
+}

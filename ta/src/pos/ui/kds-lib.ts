@@ -18,10 +18,10 @@ const flows = (S: Data) => { const d: any = S.settings.find(x => x.id === "kitch
 export const stationsAt = (S: Data, branchId?: string) => flows(S).stations.filter(s => !(s.branchIds || []).length || (!!branchId && s.branchIds!.includes(branchId)));
 
 // one line of the kitchen: the same item with the same choices and note, however many times it was added
-const lineKey = (i: any) => [i.productId || i.name || "", (Array.isArray(i.options) ? i.options.map((x: any) => x.id || x.name) : []).sort().join("."), i.options?.length ? "" : i.mods || "", i.note || "", +i.course > 1 ? "c" + i.course : ""].join("|");   // the same item in another course is its own line
+const lineKey = (i: any) => [i.productId || i.name || "", (Array.isArray(i.options) ? i.options.map((x: any) => x.id || x.name) : []).sort().join("."), i.options?.length ? "" : i.mods || "", i.note || "", +i.course > 1 ? "c" + i.course : "", i.seat ? "s" + i.seat : ""].join("|");   // the same item in another course is its own line
 const takes = (S: Data, st: Station | null, i: any) => !st || printerHas(S, { cats: st.categoryIds || [] } as Printer, i);
 const HOURS = 12;   // a ticket older than this leaves the screen (a day's leftovers)
-const label = (i: any) => ({ name: String(i.name || "Item"), qty: +i.qty || 1, opts: modLines(i), course: +i.course || 1 });
+const label = (i: any) => ({ name: String(i.name || "Item") + (i.seat ? " (Seat " + i.seat + ")" : ""), qty: +i.qty || 1, opts: modLines(i), course: +i.course || 1 });
 
 export function tickets(S: Data, device: Row, st: Station | null, now: number) {
   const f = flows(S), stKey = st?.id || ALL, a = appSet(S, S.branches.find(b => b.id === device.branchId)?.brandId);

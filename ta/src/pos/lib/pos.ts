@@ -9,7 +9,7 @@ export type OType = "dinein" | "takeaway" | "delivery";
 // discs: an item's discounts (several can add up), each a % of the item's original total or an amount; disc is their sum
 export type CouponRef = { id: string; code: string };   // a coupon the discount came from (Marketing → Coupons); the order is one use of it
 export type LineDisc = { name: string; setId?: string; pct?: number; amt?: number; rate?: number; coupon?: CouponRef };   // rate: the % it was (shown in brackets) when kept as an amount
-export type Line = { productId: string; name: string; price: number; qty: number; course?: number; held?: boolean; disc?: number; discPct?: number; discs?: LineDisc[]; options?: any[]; mods?: string; note?: string; saved?: number; uid?: string; giftCard?: { id: string; code: string } };   // saved, uid: on the register's screen only, not saved with the order; giftCard: a gift card sold (its type and code)
+export type Line = { productId: string; name: string; price: number; qty: number; course?: number; held?: boolean; seat?: number; disc?: number; discPct?: number; discs?: LineDisc[]; options?: any[]; mods?: string; note?: string; saved?: number; uid?: string; giftCard?: { id: string; code: string } };   // saved, uid: on the register's screen only, not saved with the order; giftCard: a gift card sold (its type and code)
 export type Ctx = { S: Data; device: Row; branch: Row | null; otype: OType };
 
 export const live = (r: Row) => !r.deleted;
