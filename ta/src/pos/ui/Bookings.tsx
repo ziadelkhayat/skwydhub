@@ -23,7 +23,7 @@ export function BookingsList({ busy, onSeat, onPick }: { busy: (table: string) =
   if (form) return <BookingForm onDone={m => { setForm(false); setMsg(m || ""); }} />;
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <div className="flex items-center justify-between gap-3"><p className="text-sm text-gray-600 dark:text-gray-400">Today and tomorrow at this store. Book more in the back office under Reservations.</p>
+      <div className="flex items-center justify-between gap-3"><p className="text-sm text-gray-600 dark:text-gray-400">Today and tomorrow at this store. Book more in the portal under Reservations.</p>
         <Button onClick={() => setForm(true)} className="h-12 shrink-0 px-6 text-base">New Booking</Button></div>
       {msg ? <Callout variant="neutral" title={msg} /> : null}
       {!list.length ? <p className="text-base text-gray-500 dark:text-gray-400">No bookings coming up.</p> :

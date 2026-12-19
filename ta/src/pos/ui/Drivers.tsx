@@ -32,7 +32,7 @@ export function DriverPick({ x: x0, o, onDone }: { x: Ctx; o: Row; onDone: (msg?
     onDone(u ? `Sent to ${u.name} · waiting for them to accept` : "Driver removed"); };
   return (
     <Sheet title="Driver" width={640} onClose={() => onDone()} footer={o.driverId ? <Button variant="secondary" onClick={() => set(null)}>Remove Driver</Button> : undefined}>
-      {!l.length ? <p className="text-sm text-gray-500 dark:text-gray-400">No employees at this store yet. Add drivers in the back office: Employee Management → Employees, with the job title Driver.</p> :
+      {!l.length ? <p className="text-sm text-gray-500 dark:text-gray-400">No employees at this store yet. Add drivers in the portal under Settings → Users, with the job title Driver.</p> :
         <RadioCardGroup aria-label="Driver" value={o.driverId || ""} onValueChange={id => { const u = l.find(z => z.id === id); if (u) set(u); }} className="grid-cols-3 gap-3">{l.map(u => { const ok = clockedIn(x, u);   // Tremor radio cards: one driver
           return <RadioCardItem key={u.id} value={u.id} disabled={!ok} className="flex h-[88px] items-center gap-3 px-4 py-0"><RadioCardIndicator /><span className="min-w-0 space-y-1"><span className="flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-gray-50"><RiUserLine className="size-5 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" /><span className="truncate">{u.name}</span></span>
             <StatusDot label={ok ? "Clocked in" : "Not clocked in"} /></span></RadioCardItem>; })}</RadioCardGroup>}

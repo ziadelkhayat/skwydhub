@@ -93,7 +93,7 @@ export function PayDialog({ x, total, onDone, title, onSplit, phone, onHouse, on
                 {c2 ? <p className="text-xs text-gray-500 dark:text-gray-400">= {c2.code} {num2(short ? due2(x.S, total - paid) : chg2(x.S, change), c2.dec)}</p> : null}</div></div>
             {haErr ? <p className="text-sm font-medium text-red-600 dark:text-red-500">{haErr}</p> : null}
           </> : pm.type === "house" ? (ha === "load" || !ha ? <Callout title="Checking the house account…" variant="neutral" />
-              : ha === "none" ? <Callout title="No house account" variant="error">Enable it for this customer in the back office (Customers).</Callout>
+              : ha === "none" ? <Callout title="No house account" variant="error">Turn it on for this customer in the portal (Customers).</Callout>
               : ha === "err" ? <Callout title="Couldn't check the house account" variant="error">The house account needs a connection.</Callout>
               : <Callout title={`Charge to ${ha.name || "the customer"}'s house account`} variant={haOk ? "default" : "error"}>Balance {m(ha.balance)} → {m(ha.balance - total)}{ha.limit != null ? " · limit " + m(ha.limit) : ""}{!haOk ? ". Over the credit limit." : ""}{haErr ? <span className="mt-1 block font-medium text-red-600 dark:text-red-500">{haErr}</span> : null}</Callout>)
             : pm.type === "gift" ? <div className="space-y-3">

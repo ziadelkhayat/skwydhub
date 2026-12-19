@@ -33,7 +33,7 @@ export function CustomerDisplay() {
       <div className="text-center"><h1 className="text-2xl font-semibold text-gray-900 dark:text-gray-50">Which register is this screen for?</h1>
         <p className="mt-1 text-base text-gray-600 dark:text-gray-400">It shows that register's cart to the customer. {branch?.name ? `Registers at ${branch.name}.` : ""}</p></div>
       {regs.length ? <div className="flex max-w-3xl flex-wrap justify-center gap-3">{regs.map(r => <Button key={r.id} variant={r.id === follows ? "primary" : "secondary"} onClick={() => follow(r.id)} className="h-14 min-w-44 px-6 text-lg">{r.name || "Register"}</Button>)}</div>
-        : <p className="text-base text-gray-600 dark:text-gray-400">This store has no registers yet. Add one in the back office under Manage → Devices.</p>}
+        : <p className="text-base text-gray-600 dark:text-gray-400">This store has no registers yet. Add one in the portal under Settings → Devices.</p>}
       {reg ? <Button variant="ghost" onClick={() => setPick(false)} className="h-12 px-6 text-base">Back</Button> : null}
     </div>);
   const brandId = st?.brandId || branch?.brandId, a = appSet(S, brandId), brand = S.brands.find(b => b.id === brandId);

@@ -231,7 +231,7 @@ export function bizDate(x: Ctx, t: string | Date = new Date()) {
 const liveOrder = (x: Ctx, o: Row) => o.branchId === x.device.branchId && !["draft", "declined", "void", "merged"].includes(o.status);
 // the latest earlier business day at this store that had sales and wasn't ended; otherwise today
 export function openDay(x: Ctx) { const today = bizDate(x), days = [...new Set(x.S.orders.filter(o => liveOrder(x, o)).map(o => bizDate(x, o.createdAt)))].filter(d => d < today && !dayClosed(x, d)).sort(); return days.length ? days[days.length - 1] : today; }
-export function saleBlock(x: Ctx) { const today = bizDate(x); if (openDay(x) < today) return "End of day to start selling"; if (dayClosed(x, today)) return "Day already ended"; return ""; }
+export function saleBlock(x: Ctx) { const today = bizDate(x), od = openDay(x); if (od < today) return `The business day of ${od.slice(8, 10)}-${od.slice(5, 7)}-${od.slice(0, 4)} isn't ended yet. End it first: Home → End of Day.`; if (dayClosed(x, today)) return "Day already ended"; return ""; }
 
 /* ---------- till, order numbers, payment methods ---------- */
 export const openShift = (x: Ctx) => x.S.shifts.find(s => s.deviceId === x.device.id && !s.closedAt) || null;

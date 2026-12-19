@@ -15,9 +15,9 @@ export function Activate({ onDone }: { onDone: () => void }) {
     if (next.length === 6) { setBusy(true); const r = await activate(next); setBusy(false); if (r.error) { setErr(r.error); setCode(""); } else onDone(); }
   };
   return (
-    <SplitShell foot="Type the code from Manage → Devices in the back office">
+    <SplitShell foot="Type the code from Settings → Devices in the portal">
       <h1 className="text-2xl font-semibold">Activate This Device</h1>
-      <p className="max-w-xs text-center text-sm text-gray-500 dark:text-gray-400">Type the 6-digit code shown for this device in Manage → Devices.</p>
+      <p className="max-w-xs text-center text-sm text-gray-500 dark:text-gray-400">Type the 6-digit code shown for this device in Settings → Devices.</p>
       <div className="flex gap-3">
         {Array.from({ length: 6 }, (_, i) => (
           <div key={i} className={cx("flex size-14 items-center justify-center rounded-md bg-white text-2xl font-semibold text-gray-900 shadow-xs dark:bg-gray-950 dark:text-gray-50",
