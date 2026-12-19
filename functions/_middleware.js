@@ -1,6 +1,15 @@
 // order.skwydhub.com opens online ordering (/track/<link>: delivery tracking), dev.pos.skwydhub.com the POS web app (pos.html), admin.skwydhub.com the Skwyd Hub admin (React, ta/src/skwyd/admin), portal.skwydhub.com the back office (React).
 // Each business's ordering page has its own address: order.skwydhub.com/<brand address> (set in Web Ordering).
+// dev.pos.skwydhub.com is the test copy of the POS: it shows the dev build (branch foodics-look), whatever the live sites run.
+// (Custom addresses on this project serve the production branch; this sends that one address to the dev build's own address.)
+const DEV_BUILD = "https://foodics-look.skwydhub.pages.dev";
 export async function onRequest(ctx) {
+  if (new URL(ctx.request.url).hostname === "dev.pos.skwydhub.com" && !ctx.request.url.startsWith(DEV_BUILD)) {
+    const u = new URL(ctx.request.url), isFile = /\.[a-z0-9]+$/i.test(u.pathname);
+    const path = !isFile && !u.pathname.startsWith("/pos-app") ? "/pos" : u.pathname;   // as below: every page address opens the POS (pos.html)
+    const res = await fetch(new Request(DEV_BUILD + path + u.search, ctx.request), { redirect: "manual" });
+    return new Response(res.body, res);
+  }
   const url = new URL(ctx.request.url), host = url.hostname.replace(/^dev\./, "");   // dev.order / dev.admin / dev.portal work like the plain names
   const isFile = /\.[a-z0-9]+$/i.test(url.pathname);
   const isDevPos = url.hostname === "dev.pos.skwydhub.com";   // test copy of the POS in a browser; the real POS is the Android app
