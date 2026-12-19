@@ -122,7 +122,7 @@ function ItemDiscWin({ lines, cur, dec = 2, area, onClose, onLineDone, sets = []
   // a typed amount can't be more than the picked item, a % not more than 100
   const cap = lines.length ? Math.min(...lines.map(e => e.price * nOf(e))) : 0, vOk = +v > 0 && (pct ? +v <= 100 : +v <= cap + 1e-9), vTip = +v > 0 && !vOk ? (pct ? "Up to 100%" : "Not more than " + cur(cap)) : "";
   return (
-    <Panel area={area} cartOpen top icon={RiPercentLine} title={<span className="flex min-w-0 items-center gap-2">Discount · <span className="truncate text-blue-700 dark:text-blue-400">{one ? one.name : lines.length + " items"}</span></span>} onClose={onClose}
+    <Panel area={area} box={520} drop icon={RiPercentLine} title={<span className="flex min-w-0 items-center gap-2">Discount · <span className="truncate text-blue-700 dark:text-blue-400">{one ? one.name : lines.length + " items"}</span></span>} onClose={onClose}
       action={<>{lines.some(l => l.disc) ? <Button variant="destructive" onClick={() => onLineDone(lines.map(l => ({ idx: l.idx })))} className="h-12 shrink-0 gap-2 px-6 text-base">Remove</Button> : null}
         <Button disabled={!res || !(off > 0)} onClick={() => res && onLineDone(res)} className="h-12 shrink-0 gap-2 px-6 text-base">Apply</Button></>}>
       <div className="flex h-full gap-6">
@@ -190,7 +190,7 @@ function DiscWin({ sym, cur, dec = 2, sub, init, initSet, initList, sets: all = 
   // a typed amount can't be more than the order, a % not more than 100
   const vOk = +v > 0 && (pct ? +v <= 100 : +v <= sub + 1e-9), vTip = +v > 0 && !vOk ? (pct ? "Up to 100%" : "Not more than " + cur(sub)) : "";
   return (
-    <Panel area={area} cartOpen top icon={RiPercentLine} title={<span className="flex items-center gap-2">Discount · <span className="text-blue-700 dark:text-blue-400">Whole order</span></span>} onClose={() => onDone(undefined)}
+    <Panel area={area} box={520} drop icon={RiPercentLine} title={<span className="flex items-center gap-2">Discount · <span className="text-blue-700 dark:text-blue-400">Whole order</span></span>} onClose={() => onDone(undefined)}
       action={<>{was ? <Button variant="destructive" onClick={() => onDone(null)} className="h-12 shrink-0 gap-2 px-6 text-base">Remove</Button> : null}
         <Button disabled={!ok} onClick={() => onDone({ type: "amt", value: save, list: picked })} className="h-12 shrink-0 gap-2 px-6 text-base">Apply</Button></>}>
       <div className="flex h-full gap-6">
@@ -229,7 +229,7 @@ function ChargesWin({ list, cur, picked, open, area, onDone }: { list: any[]; cu
   const amt = (c: any) => c.type === "percent" ? c.value + "%" : c.type === "open" ? (o[c.id] ? cur(o[c.id]) : "") : cur(+c.value || 0);
   const tap = (c: any) => { const on = p.includes(c.id); if (c.type === "open" && !on) { setAsk(c.id); setV(o[c.id] ? String(o[c.id]) : ""); return; } setAsk(null); setP(l => on ? l.filter(y => y !== c.id) : [...l, c.id]); };
   return (
-    <Panel area={area} box={620} title="Charges" onClose={() => onDone(null)} action={<Button disabled={same(p, picked) && JSON.stringify(o) === JSON.stringify(open)} onClick={() => onDone({ picked: p, open: o })} className="h-12 shrink-0 gap-2 px-6 text-base">Apply</Button>}>
+    <Panel area={area} box={520} drop title="Charges" onClose={() => onDone(null)} bar={{ off: same(p, picked) && JSON.stringify(o) === JSON.stringify(open), done: () => onDone({ picked: p, open: o }) }}>
       <div className="flex h-full gap-6">
         <div className="min-w-0 flex-1 relative">
           {ask ? <TileAsk key={ask} grid={gridRef} id={ask} onClose={closeAsk} onKey={k => setV(s => typed(k, s))} dot onEnter={() => { if (+v > 0) {  setO(m => ({ ...m, [ask]: +v })); setP(l => [...new Set([...l, ask])]); setAsk(null); setV("");  } }} footer={<Button className="h-12 shrink-0 gap-2 px-6 text-base w-full" disabled={!(+v > 0)} onClick={() => {  setO(m => ({ ...m, [ask]: +v })); setP(l => [...new Set([...l, ask])]); setAsk(null); setV("");  }}>Add</Button>}><div className="flex h-20 items-center justify-between gap-3 rounded-lg border-2 border-blue-600 px-5 dark:border-blue-500"><span className="min-w-0 truncate text-sm text-gray-500 dark:text-gray-400">{list.find(c => c.id === ask)?.name}</span><span className="text-4xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v || "0"}</span></div></TileAsk> : null}
@@ -245,7 +245,7 @@ export function NotesPop({ init, area, onDone, keys = true }: { init: { receipt:
   const [which, setWhich] = useState<"kitchen" | "receipt">("kitchen"), [n, setN] = useState(init), t = n[which], [kb, setKb] = useState(false);   // the keyboard opens when the note is touched
   const key = (k: string) => setN(m => ({ ...m, [which]: k === "\b" ? m[which].slice(0, -1) : (m[which] + k).slice(0, 300) }));
   return (
-    <Panel area={area} box={560} title="Notes" onClose={() => onDone(null)}
+    <Panel area={area} box={460} drop title="Notes" onClose={() => onDone(null)}
       action={<Button disabled={n.kitchen.trim() === (init.kitchen || "").trim() && n.receipt.trim() === (init.receipt || "").trim()} onClick={() => onDone({ kitchen: n.kitchen.trim(), receipt: n.receipt.trim() })} className="h-12 shrink-0 gap-2 px-6 text-base">Save</Button>} className="flex flex-col gap-4">
       <Seg value={which} onChange={setWhich} items={[["kitchen", <><RiRestaurant2Line className="size-5" aria-hidden="true" />Kitchen note</>], ["receipt", <><RiStickyNoteLine className="size-5" aria-hidden="true" />Receipt note</>]]} />
       <div className="relative">
@@ -287,7 +287,7 @@ export function HeldPop({ held, cur, label, onPick, onDelete, onClose, onHold, d
 export function TagsPop({ S, init, area, onDone }: { S: Data; init: string[]; area: { cartW: string }; onDone: (ids: string[] | null) => void }) {
   const l = orderTags(S), [sel, setSel] = useState(init);
   return (
-    <Panel area={area} box={560} title="Tags" onClose={() => onDone(null)} action={<Button disabled={same(sel, init)} onClick={() => onDone(sel)} className="h-12 shrink-0 gap-2 px-6 text-base">Save</Button>}>
+    <Panel area={area} box={460} drop title="Tags" onClose={() => onDone(null)} bar={{ off: same(sel, init), done: () => onDone(sel) }}>
       {!l.length ? <p className="text-gray-500 dark:text-gray-400">No order tags yet. Add them in the portal under Settings → Tags (type Order).</p> :
         <div className={PICK_GRID}>{l.map(t => { const on = sel.includes(t.id);
           return <Pick key={t.id} color={t.color} on={on} onClick={() => setSel(v => (on ? v.filter(y => y !== t.id) : [...v, t.id]))} title={<span className="flex items-center gap-2.5"><RiPriceTag3Line className="size-6 text-gray-500 dark:text-gray-400" aria-hidden="true" />{t.name}</span>} />; })}</div>}

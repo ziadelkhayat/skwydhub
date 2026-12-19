@@ -35,6 +35,7 @@ import { TablesDialog } from "./Tables";
 import { useCdsSend, type CdsState } from "../lib/cds";
 import { tblLbl } from "./tables-lib";
 import { Keyboard, Panel, PICK_GRID, SwipeRow } from "./Touch";
+import { dropAt } from "./touch-lib";
 import { AreaCtx, FnBack, pageBg } from "./touch-lib";
 import { getTheme, setTheme } from "../lib/theme";
 import { extraSt, stCol } from "./status-lib";
@@ -699,13 +700,10 @@ export function Register() {
               <span className="truncate text-sm font-medium">{st === "closed" ? ["Paid", live_eo!.payment?.method || live_eo!.payment?.type].filter(Boolean).join(" · ") : st === "void" ? ["Voided", live_eo!.voidReason, live_eo!.handledBy ? "by " + live_eo!.handledBy : ""].filter(Boolean).join(" · ") : st === "merged" ? "Merged into " + (S.orders.find(y => y.id === live_eo!.mergedInto)?.ref || "another order") : [st === "declined" ? "Declined" : "Returned", live_eo!.voidReason].filter(Boolean).join(" · ")}</span>
               <span className={cx("text-lg font-semibold tabular-nums", (st === "void" || st === "declined" || st === "merged") && "line-through")}>{(st === "closed" || st === "void" || st === "declined" || st === "merged" ? "" : "−") + money(S, t.total)}</span></div>
           : preview ? <>
-            <Button variant="secondary" aria-label="Clear cart" className="h-[60px] w-[60px] shrink-0 rounded-lg p-0 text-red-600 dark:text-red-500" onClick={unpreview}><RiDeleteBinLine className="size-6 text-red-600 dark:text-red-500" aria-hidden="true" /></Button>
             <Button className="h-[60px] flex-1 justify-between rounded-lg px-6 text-lg" onClick={() => goRef.current?.()}><span>Reorder</span><span className="tabular-nums">{money(S, t.total)}</span></Button>
           </> : <>
             {/* Save: keeps the order open and starts a new one (an In Store order needs a table); Kitchen saves too but leaves the order in the cart */}
             {/* an open order with new items: only Save; a delivery is paid (TOTAL) once it's dispatched */}
-            {/* Clear: a tap asks first, then empties a new order's cart (as the Android POS and the call center) */}
-            {!live_eo && cart.length ? <Button variant="secondary" aria-label="Clear cart" title="Clear cart" className="h-[60px] w-[60px] shrink-0 rounded-lg p-0 text-red-600 dark:text-red-500" onClick={async () => { if (await askYes("Clear the cart? Its items are removed.", "Clear", true)) reset(); }}><RiDeleteBinLine className="size-6 text-red-600 dark:text-red-500" aria-hidden="true" /></Button> : null}
             {(() => { const dirty = !!live_eo && (cart.some(l => l.qty > (l.saved || 0)) || edited()), payOk = dirty || !(live_eo && otype === "delivery" && !live_eo.dispatchedAt);
               return <>
                 {live_eo ? (dirty ? <Button variant="secondary" className="h-[60px] flex-1 rounded-lg text-base" onClick={() => saveOrder()}>Save</Button>
@@ -726,9 +724,9 @@ export function Register() {
         {/* the top buttons (after the Foodics Cashier app, in Tremor blue): solid squares across the menu, always in the same places,
             faded when they can't be used now */}
         <div className="grid grid-cols-9 gap-2">
-          {pickedL ? LINE_BTNS.map(b => b.k.startsWith("Spacer") ? <span key={b.k} /> : <Button key={b.k} variant="primary" disabled={!b.on} onClick={() => { const r: unknown = b.go(); if (r instanceof Promise) void r; }}
+          {pickedL ? LINE_BTNS.map(b => b.k.startsWith("Spacer") ? <span key={b.k} /> : <Button key={b.k} variant="primary" disabled={!b.on} onClick={e => { dropAt.current = e.currentTarget.getBoundingClientRect(); const r: unknown = b.go(); if (r instanceof Promise) void r; }}
               className="aspect-square h-auto w-full rounded-lg p-1 text-xs font-bold uppercase leading-tight tracking-wide disabled:opacity-40">{b.big ? <span className="text-3xl font-normal leading-none">{b.k}</span> : b.k}</Button>)
-          : MAIN.map(a => <Button key={a} variant="primary" className={cx("relative aspect-square h-auto w-full flex-col gap-1 rounded-lg p-0 text-sm font-bold disabled:opacity-40", pop === a && "ring-[3px] ring-blue-300 dark:ring-blue-700")} disabled={!actOn(a)} onClick={() => { setDlg(null); setFromFn(false); void action(a); }}>
+          : MAIN.map(a => <Button key={a} variant="primary" className={cx("relative aspect-square h-auto w-full flex-col gap-1 rounded-lg p-0 text-sm font-bold disabled:opacity-40", pop === a && "ring-[3px] ring-blue-300 dark:ring-blue-700")} disabled={!actOn(a)} onClick={e => { dropAt.current = e.currentTarget.getBoundingClientRect(); setDlg(null); setFromFn(false); void action(a); }}>
             {(() => { const BI = BTN[a]; return <BI aria-hidden="true" strokeWidth={1.5} className="size-9" />; })()}{a}
             {a === "Retrieve" && heldN ? <Badge variant="error" className="absolute -right-1.5 -top-1.5 min-w-6 justify-center tabular-nums">{heldN}</Badge> : null}</Button>)}
         </div>

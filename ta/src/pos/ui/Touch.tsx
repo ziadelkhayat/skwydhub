@@ -11,6 +11,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/tremor/Tabs";
 import { cx } from "@/components/tremor/utils";
 import { useWinKeys } from "@/lib/win-keys";
 import { SkwydMark } from "@/components/shared/skwyd-logo";
+import { dropAt } from "./touch-lib";
 import { Children, Fragment, isValidElement, useContext, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { FnBack, menuDrawer, type TIcon, titleIcon, touchUI } from "./touch-lib";
@@ -21,7 +22,7 @@ function TitleIcon({ name: N }: { name?: TIcon }) {
     : <N className="size-6 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" />;
 }
 
-export function Panel({ area, title, sub, onClose: close0, action, head, children, className, cartOpen, back: back0, icon, box, top }: { area: { cartW: string; top?: number; bottom?: number; bg?: string }; title: ReactNode; sub?: ReactNode; onClose: () => void; action?: ReactNode; head?: ReactNode; children: ReactNode; className?: string; cartOpen?: boolean; back?: string; icon?: TIcon; box?: number | boolean; top?: boolean }) {
+export function Panel({ area, title, sub, onClose: close0, action, head, children, className, cartOpen, back: back0, icon, box, top, drop, bar }: { area: { cartW: string; top?: number; bottom?: number; bg?: string }; title: ReactNode; sub?: ReactNode; onClose: () => void; action?: ReactNode; head?: ReactNode; children: ReactNode; className?: string; cartOpen?: boolean; back?: string; icon?: TIcon; box?: number | boolean; top?: boolean; drop?: boolean; bar?: { done: () => void; off?: boolean; label?: string } }) {
   const fb = useContext(FnBack), back = back0 || (fb ? "Back" : undefined), onClose = !back0 && fb ? fb : close0;
   const d = menuDrawer(area, cartOpen, onClose);
   // one page replacing another (the old one is still on screen while this one is first drawn): the frame stays put and only the content fades in, no flash of the menu
@@ -37,8 +38,8 @@ export function Panel({ area, title, sub, onClose: close0, action, head, childre
   const headEl = (
     <div className={cx("grid grid-cols-[1fr_auto_1fr] items-center gap-x-3 border-b border-gray-200 bg-gray-50 px-3 py-2 dark:border-gray-900 dark:bg-gray-900/60", box ? "rounded-t-lg" : "-mx-6 -mt-6 mb-1 rounded-t-lg")}>
       <div className="flex min-w-0 items-center">
-        <Button variant="ghost" onClick={onClose} className="h-11 gap-1 px-3 text-base font-medium text-blue-600 hover:bg-transparent dark:text-blue-500 hover:dark:bg-transparent">
-          {back ? <><RiArrowLeftSLine className="-ms-1 size-5" aria-hidden="true" />{back}</> : "Cancel"}</Button>
+        {bar ? null : <Button variant="ghost" onClick={onClose} className="h-11 gap-1 px-3 text-base font-medium text-blue-600 hover:bg-transparent dark:text-blue-500 hover:dark:bg-transparent">
+          {back ? <><RiArrowLeftSLine className="-ms-1 size-5" aria-hidden="true" />{back}</> : "Cancel"}</Button>}
       </div>
       <div className="flex min-w-0 flex-col items-center">
         <T className="flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-gray-50"><TitleIcon name={titleIcon(title, icon)} /><span className="truncate">{title}</span></T>
@@ -46,14 +47,25 @@ export function Panel({ area, title, sub, onClose: close0, action, head, childre
       </div>
       <div className={cx("flex min-w-0 items-center justify-end gap-1", inHead && HEAD_ACT)}>{head}{headAct}</div>{/* head: controls beside the title (e.g. the Orders page's dates) */}
     </div>);
-  // box: a window of its own in the middle of a dimmed screen (as Foodics), so many pixels wide (true: 560)
+  // box: a window of its own in the middle of a dimmed screen (as Foodics), so many pixels wide (true: 560);
+  // drop: just under the button that opened it (dropAt), kept on the screen
+  const bw = typeof box === "number" ? box : 560;
+  const at = (() => { const r = drop ? dropAt.current : null; if (!r || typeof document === "undefined") return null;
+    // the button's place in the frame's own pixels (the frame may be scaled to fit a browser window)
+    const b = document.body, br = b.getBoundingClientRect(), k = br.width / (b.clientWidth || 1), VW = b.clientWidth, VH = b.clientHeight;
+    const x = (r.left - br.left) / k, y = (r.bottom - br.top) / k, w = r.width / k, W = Math.min(bw, VW * 0.92);
+    const left = Math.max(8, Math.min(VW - W - 8, x + w / 2 - W / 2)), top = Math.min(y + 8, VH - 200);
+    return { left, top, maxH: VH - top - 12 }; })();
   if (box) return (
     <Dialog open onOpenChange={o => { if (!o) onClose(); }}>
       <DialogContent ref={setWinEl} data-win tabIndex={-1} aria-describedby={undefined} onOpenAutoFocus={e => e.preventDefault()}
-        className="flex max-h-[88dvh] flex-col gap-0 overflow-hidden p-0 focus-visible:outline-0" style={{ maxWidth: typeof box === "number" ? box : 560, width: "92vw" }}>
+        className={cx("flex max-h-[88dvh] flex-col gap-0 overflow-hidden p-0 focus-visible:outline-0", at && "translate-x-0 translate-y-0")} style={{ maxWidth: bw, width: "92vw", ...(at ? { left: at.left, top: at.top, maxHeight: at.maxH } : {}) }}>
         {headEl}
         <div data-panel-body className={cx("min-h-0 flex-1 overflow-y-auto p-5", className)}>{children}</div>
         {action && !inHead ? <div className="flex items-center justify-end gap-3 border-t border-gray-200 p-4 dark:border-gray-900">{action}</div> : null}
+        {/* bar: a red Cancel and a blue Done side by side along the bottom (Foodics' lists: Tags, Charges) */}
+        {bar ? <div className="grid shrink-0 grid-cols-2"><Button variant="destructive" onClick={onClose} className="h-14 rounded-none text-base font-semibold">Cancel</Button>
+          <Button disabled={bar.off} onClick={bar.done} className="h-14 rounded-none text-base font-semibold">{bar.label || "Done"}</Button></div> : null}
       </DialogContent>
     </Dialog>);
   // a Tremor Drawer over the menu's place, no overlay: the cart stays in view (menuDrawer: a tap on it closes the window and still does what it touched)

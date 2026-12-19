@@ -10,15 +10,17 @@ import "@fontsource-variable/quicksand";   // the font of the whole system (Quic
 
 applyTheme();   // Light, Dark or System, as set in Home
 
-// The POS runs as an Android app on 16:10 tablets (e.g. 1280 × 800). In a browser (testing only) it shows in a 16:10 frame
-// as big as the window allows; the frame is the box every full-screen window and pop-up fills (transform makes it so).
-// Everything is drawn a little smaller (zoom) so more fits on the tablet.
+// The POS runs as an Android app on 16:10 tablets (1280 × 800). In a browser (testing only) it is laid out at exactly that size and
+// then scaled to fit the window (a phone, a laptop), so it looks just as it does on the tablet; the frame is the box every full-screen
+// window and pop-up fills (the transform makes it so). Everything is drawn a little smaller (zoom) so more fits on the tablet.
 const Z = 0.9; document.documentElement.style.zoom = String(Z);
+const TW = 1280, TH = 800;
 if (!(window as any).Capacitor?.isNativePlatform?.()) {
   const fit = () => {
-    const W = innerWidth / Z, H = innerHeight / Z; let w = W, h = W / 1.6; if (h > H) { h = H; w = H * 1.6; }
-    Object.assign(document.body.style, { width: w + "px", height: h + "px", margin: "0", left: (W - w) / 2 + "px", top: (H - h) / 2 + "px", transform: "translateZ(0)", position: "relative" });
-    document.documentElement.style.background = "#111827";
+    const k = Math.min(innerWidth / TW, innerHeight / TH);   // the tablet's screen scaled into the window
+    Object.assign(document.body.style, { width: TW / Z + "px", height: TH / Z + "px", margin: "0", position: "relative",
+      left: (innerWidth - TW * k) / 2 / Z + "px", top: (innerHeight - TH * k) / 2 / Z + "px", transform: `scale(${k})`, transformOrigin: "0 0" });
+    document.documentElement.style.background = "#111827"; document.documentElement.style.overflow = "hidden";
   };
   fit(); addEventListener("resize", fit);
 }
