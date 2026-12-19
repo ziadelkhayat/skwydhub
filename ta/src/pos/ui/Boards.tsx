@@ -2,7 +2,7 @@
 // Windows on the register (Tremor Drawers in the menu's place), from Tremor:
 // - Pickup & Delivery: columns of order cards as on the call center board (Pending, Active, Declined, Done)
 // - Orders: every order as a Tremor table with tabs, a search and a date range picker; a row opens the order in the cart
-import { RiCloseLine, RiComputerLine, RiCustomerService2Line, RiEBike2Line, RiLoader2Fill, RiRefreshLine, RiSearchLine, RiShoppingBagLine, RiSteering2Line, RiTableLine, RiTimeLine, RiUserLine, type RemixiconComponentType } from "@remixicon/react";
+import { RiCloseLine, RiComputerLine, RiCustomerService2Line, RiEBike2Line, RiLoader2Fill, RiRefreshLine, RiSearchLine, RiShoppingBagLine, RiSteering2Line, RiTableLine, RiTimeLine, RiUserLine, type RemixiconComponentType, RiFilter3Line } from "@remixicon/react";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
 import { Card } from "@/components/tremor/Card";
@@ -16,6 +16,8 @@ import { fetchOrders, type Row } from "../lib/db";
 import { bizDate, money, type Ctx } from "../lib/pos";
 import { useStore } from "../lib/store-lib";
 import { chName, srcName } from "@/lib/channel";
+import { DropMenu } from "./DropMenu";
+import { dropEl } from "./touch-lib";
 import { Keyboard, Panel } from "./Touch";
 import { StatusDot } from "./StatusDot";
 import { extraSt, stCol } from "./status-lib";
@@ -124,9 +126,15 @@ export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (
   const TABS: [string, string, (o: Row) => boolean][] = [["all", "ALL", () => true], ["pending", "PENDING", o => o.status === "pending" || o.editRequest?.status === "pending"],
     ["active", "ACTIVE", o => o.status === "active"], ["done", "DONE", o => o.status === "closed"]];
   const [tab, setTab] = useState(() => mineAll.some(o => o.status === "pending" || o.editRequest?.status === "pending") ? "pending" : "all"), [q, setQ] = useState(""), s = q.trim().toLowerCase();
-  const list = all.filter(TABS.find(t => t[0] === tab)![2]).filter(o => !s || [ordRef(o), o.ref, o.customerName, o.phone, o.table, o.invoiceNo].some(v => String(v || "").toLowerCase().includes(s)));
+  // FILTER (as Foodics' Order Filters): status, type, source, creator and driver, one value each (All = no filter)
+  const FKEYS: [string, string, (o: Row) => string][] = [["status", "Order status", o => stOf(o).label], ["type", "Order type", o => TYPE[o.type] || String(o.type || "")],
+    ["source", "Order source", o => srcName(o) || chName(o)], ["creator", "Creator", o => String(o.agent || "")],
+    ["driver", "Driver", o => (o.driverId ? (x.S.users || []).find((u: any) => u.id === o.driverId)?.name || "Driver" : "")]];
+  const [filt, setFilt] = useState<Record<string, string>>({}), [fOpen, setFOpen] = useState<string | null>(null), dateRef = useRef<HTMLSpanElement>(null);
+  const fOk = (o: Row) => FKEYS.every(([k, , f]) => !filt[k] || f(o) === filt[k]), fN = Object.values(filt).filter(Boolean).length;
+  const list = all.filter(TABS.find(t => t[0] === tab)![2]).filter(fOk).filter(o => !s || [ordRef(o), o.ref, o.customerName, o.phone, o.table, o.invoiceNo].some(v => String(v || "").toLowerCase().includes(s)));
   const [srch, setSrch] = useState(false);
-  const n = (k: string) => all.filter(TABS.find(z => z[0] === k)![2]).length;
+  const n = (k: string) => all.filter(TABS.find(z => z[0] === k)![2]).filter(fOk).length;   // the tab counts follow the filters
   // one day picked: ‹ › step to the day before / after (not past today)
   const one = !!rng && rng.from === rng.to, step = (d: number) => { if (!rng) return; const v = toD(rng.from); v.setDate(v.getDate() + d); const z = isoD(v); if (z <= todayD) setRng({ from: z, to: z }); };
   const dates = <>
@@ -176,5 +184,15 @@ export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (
     </div></>;
   // on the register: a window in the menu's place, framed like Tables and the other windows
   const syncB = <Button variant="ghost" onClick={() => { reload(); if (needFar) void load(0); }} className="h-11 shrink-0 gap-1.5 px-3 text-base font-bold text-blue-600 dark:text-blue-500"><RiRefreshLine className="size-5" aria-hidden="true" />Sync</Button>;
-  return <Panel area={area} onClose={onClose} back="Back" title="Orders" head={<>{dates}{syncB}</>} className="flex flex-col overflow-hidden p-0">{body}</Panel>;
+  const filterB = <Button variant="ghost" onClick={e => { dropEl.current = e.currentTarget; setFOpen("main"); }} className="h-11 shrink-0 gap-1.5 px-3 text-base font-bold text-blue-600 dark:text-blue-500">
+    <RiFilter3Line className="size-5" aria-hidden="true" />Filter{fN ? <Badge className="min-w-6 justify-center tabular-nums">{fN}</Badge> : null}</Button>;
+  const fMenu = fOpen === "main" ? <DropMenu title="Order Filters" width={340} onClose={() => setFOpen(null)} items={[
+      ...FKEYS.map(([k, t]) => ({ label: t, value: filt[k] || "All", more: true, go: () => setFOpen(k) })),
+      { label: "Business date", value: rng ? (rng.from === rng.to ? rng.from : rng.from + " – " + rng.to) : "All", more: true, go: () => { setFOpen(null); setTimeout(() => dateRef.current?.querySelector(".w-64 button, .w-64")?.dispatchEvent(new MouseEvent("click", { bubbles: true })), 50); } },
+      ...(fN ? [{ label: "Clear filters", red: true, go: () => { setFilt({}); setFOpen(null); } }] : [])]} />
+    : fOpen ? (() => { const fk = FKEYS.find(z => z[0] === fOpen)!, vals = [...new Set(all.map(fk[2]).filter(Boolean))].sort();
+      return <DropMenu title={<span className="flex items-center justify-center gap-1">{fk[1]}</span>} width={340} onClose={() => setFOpen(null)} items={[
+        { label: "‹ Back", go: () => setFOpen("main") },
+        ...["", ...vals].map(v => ({ label: v || "All", value: (filt[fk[0]] || "") === v ? "✓" : undefined, go: () => { setFilt(f => ({ ...f, [fk[0]]: v })); setFOpen("main"); } }))]} />; })() : null;
+  return <Panel area={area} onClose={onClose} back="Back" title="Orders" head={<><span ref={dateRef} className="contents">{dates}</span>{filterB}{syncB}</>} className="flex flex-col overflow-hidden p-0">{body}{fMenu}</Panel>;
 }
