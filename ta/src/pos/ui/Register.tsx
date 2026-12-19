@@ -28,7 +28,7 @@ import { ChangeShown, EndDayDialog, PayDialog, SplitDialog, TillDialog, type Pai
 import { endDayBlock } from "./pay-lib";
 import { ComboPicker, LineExtras, ModPicker, NumberAsk, Sheet, STEP_BTN, VariantPicker, type ComboPicked, type LineEdit, type Picked } from "./Pickers";
 import { ChargesPop, DiscountPop, HeldPop, NotesPop, ReasonAsk, TagsPop, type Held, GiftSell, type GiftSold } from "./Pops";
-import { orderTags, tagDoc, type CouponCheck } from "./pops-lib";
+import { loyaltyRewardOf, orderTags, tagDoc, type CouponCheck } from "./pops-lib";
 import { TablesDialog } from "./Tables";
 import { useCdsSend, type CdsState } from "../lib/cds";
 import { tblLbl } from "./tables-lib";
@@ -310,7 +310,7 @@ export function Register() {
       const share = (amount: number) => { const f = amount / T, sc = (v: any) => rd((+v || 0) * f, dec);
         return { ...f0, items: f0.items.map((it: any) => ({ ...it, qty: +((+it.qty || 1) * f).toFixed(3), ...(+it.disc ? { disc: sc(it.disc) } : {}) })), subtotal: sc(f0.subtotal), discount: sc(f0.discount),
           charges: (f0.charges || []).map((c: any) => ({ ...c, amount: sc(c.amount) })), chargesTotal: sc(f0.chargesTotal), tax: sc(f0.tax), total: rd(amount, dec) }; };
-      paid.forEach((pd, i) => { const po = { ...share(parts[i]), status: "closed", updatedAt: now, closedAt: now, payment: { ...pd, split: { part: i + 1, of: parts.length, group: grp } } };
+      paid.forEach((pd, i) => { const po = { ...share(parts[i]), status: "closed", updatedAt: now, closedAt: now, payment: { ...pd, split: { part: i + 1, of: parts.length, group: grp }, ...(i === 0 && loyaltyRewardOf(disc) ? { loyalty: { rewardId: loyaltyRewardOf(disc) } } : {}) } };
         if (i === 0 && live_eo && all) write("orders", live_eo.id, { ...po, no, shiftId: openShift(x)?.id || null, handledBy: who() });
         else write("orders", newId("pos") + "_" + (i + 1), { ...base(no), ...po, createdAt: live_eo?.createdAt || now }, "set"); });
       // not all paid: what's left stays open with the same number (the order itself when it was saved), to be paid later from Orders
@@ -324,7 +324,8 @@ export function Register() {
       if (device!.settings?.lockAfterSale && pinsOn(S)) setCashier(null);
       return;
     }
-    const payment = { ...p, ...(p.giftCode ? { giftRef: oid } : {}), ...(t.rnd ? { rounding: t.rnd } : {}) }; no ||= await takeNo();
+    const rw = loyaltyRewardOf(disc);   // a loyalty reward used as the discount: the server marks it used by this sale
+    const payment = { ...p, ...(p.giftCode ? { giftRef: oid } : {}), ...(t.rnd ? { rounding: t.rnd } : {}), ...(rw ? { loyalty: { rewardId: rw } } : {}) }; no ||= await takeNo();
     if (live_eo) write("orders", live_eo.id, { ...fields(), ...(live_eo.no ? {} : { no }), shiftId: openShift(x)?.id || null, handledBy: who(), status: "closed", updatedAt: now, closedAt: now, payment });   // billing an open order: it keeps its number and channel
     else write("orders", oid, { ...base(no), ...fields(), status: "closed", createdAt: now, updatedAt: now, closedAt: now, payment }, "set");
     saveTags(oid);
@@ -688,7 +689,7 @@ export function Register() {
         : pop === "Retrieve" || pop === "Hold" ? <HeldPop held={held} cur={cur} label={heldLabel} area={area} onPick={retrieve} onDelete={delHeld} onClose={() => setPop(null)}
           {...(pop === "Hold" ? { onHold: (nm: string) => hold(nm), defName: table ? tblLbl(table) : cust.name || "" } : {})} />
         : pop === "VR" && live_eo ? <VoidReturnDialog x={x} o={live_eo} area={area} sel={vrSel} setSel={f => setVrSel(q => f(q))} onDone={msg => { setPop(null); setVrSel([]); if (msg) { done(msg); reset(); } }} />
-        : pop === "Discount" ? <DiscountPop x={x} cart={cart} cur={cur} sym={sym} allowPct={allowPct} allowAmt={allowAmt} init={disc} area={area} coupon={couponCheck}
+        : pop === "Discount" ? <DiscountPop x={x} cart={cart} cur={cur} sym={sym} allowPct={allowPct} allowAmt={allowAmt} init={disc} area={area} coupon={couponCheck} phone={live_eo?.phone || cust.phone}
           lines={discLines.filter(i => cart[i] && !cart[i].giftCard).map(i => ({ idx: i, name: cart[i].name, qty: cart[i].qty, price: cart[i].price, disc: cart[i].disc, discPct: cart[i].discPct, discs: cart[i].discs }))}
           onLineDone={rs => { setCart(c => c.map((y, j) => { const r = rs.find(z => z.idx === j); if (!r) return y; const z: Line = { ...y }; delete z.disc; delete z.discPct; delete z.discs; if (r.discs?.length) z.discs = r.discs; if (r.disc) z.disc = r.disc; if (r.discPct) z.discPct = r.discPct; return reDisc(z); }));
             setPop(null); setDiscLines([]); }}

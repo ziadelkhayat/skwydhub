@@ -8,14 +8,15 @@ import { F } from "@/skwyd/ui/kit";
 import { RadioCardGroup, RadioCardIndicator, RadioCardItem } from "@/components/tremor/RadioCardGroup";
 import { Textarea } from "@/components/tremor/Textarea";
 import { cx } from "@/components/tremor/utils";
-import { useCallback, useContext, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import { useStore } from "../lib/store-lib";
 import type { Data } from "../lib/db";
-import { chargeList, DEC, dsAll, dsCalc, dsHere, type Ctx, type CouponRef, type Disc, type Line, type LineDisc, giftCode, type GiftType } from "../lib/pos";
+import { chargeList, normPhone, phoneVariants, DEC, dsAll, dsCalc, dsHere, type Ctx, type CouponRef, type Disc, type Line, type LineDisc, giftCode, type GiftType } from "../lib/pos";
 import { Sheet, STEP_BTN, TileAsk } from "./Pickers";
 import { Keyboard, Label, Panel, Pick, Seg, PICK_GRID } from "./Touch";
 import { AreaCtx, touchUI } from "./touch-lib";
 import { StatusDot } from "./StatusDot";
-import { alone, couponSet, forItems, forOrder, orderTags, setIdOf, soloAdd, soloBlocked, type CouponCheck } from "./pops-lib";
+import { alone, couponSet, loyaltySets, forItems, forOrder, orderTags, setIdOf, soloAdd, soloBlocked, type CouponCheck } from "./pops-lib";
 
 const typed = (k: string, s: string) => k === "c" ? "" : k === "b" ? s.slice(0, -1) : k === "." ? (s.includes(".") ? s : (s || "0") + ".") : s.length > 8 ? s : s === "0" ? k : s + k;
 // nothing changed: the main button stays greyed out
@@ -31,9 +32,16 @@ const freeOf = (type: "pct" | "amt") => (type === "pct" ? "_free_pct" : "_free_a
 type DiscLine = { idx: number; name: string; qty: number; price: number; disc?: number; discPct?: number; discs?: LineDisc[] };
 type LineDiscRes = { idx: number; disc?: number; discPct?: number; discs?: LineDisc[] };
 // coupon: checks a coupon code on the server (the register's couponCheck); with it, a Coupon tile is shown, as on the Android POS
-export function DiscountPop({ x, cart, cur, sym, allowPct, allowAmt, init, area, onDone, lines, onLineDone, coupon }: { x: Ctx; cart: Line[]; cur: (n: number) => string; sym: string; allowPct: boolean; allowAmt: boolean; init: Disc; area: { cartW: string };
-  onDone: (d: Disc | undefined) => void; lines: DiscLine[]; onLineDone: (r: LineDiscRes[]) => void; coupon?: CouponCheck }) {
-  const all = dsHere(x), sets = all.filter(forOrder);   // the whole order: "Order" and "Order & Item" discounts; picked items: "Item" and "Order & Item" ones
+export function DiscountPop({ x, cart, cur, sym, allowPct, allowAmt, init, area, onDone, lines, onLineDone, coupon, phone }: { x: Ctx; cart: Line[]; cur: (n: number) => string; sym: string; allowPct: boolean; allowAmt: boolean; init: Disc; area: { cartW: string };
+  onDone: (d: Disc | undefined) => void; lines: DiscLine[]; onLineDone: (r: LineDiscRes[]) => void; coupon?: CouponCheck; phone?: string }) {
+  // the order's customer's loyalty rewards ready to use, as tiles (loyaltySets); the window waits for them so an order that already has one opens with it
+  const { sb } = useStore(), ph = normPhone(String(phone || "")), [loy, setLoy] = useState<any[] | null>(ph.replace(/\D/g, "").length >= 6 && sb ? null : []);
+  useEffect(() => { if (loy || !sb) return; let off = false;
+    void (async () => { try { for (const v of phoneVariants(ph)) { const { data } = await sb.rpc("skwyd_loyalty_info", { p_phone: v }); if (data?.found) { if (!off) setLoy(data.on ? loyaltySets(data.rewards || []) : []); return; } } } catch { /* offline: no rewards */ }
+      if (!off) setLoy([]); })();
+    return () => { off = true; }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const all = dsHere(x), sets = [...all.filter(forOrder), ...(loy || [])];
+  if (!loy) return null;   // the whole order: "Order" and "Order & Item" discounts; picked items: "Item" and "Order & Item" ones
   const sub = cart.reduce((a, l) => a + (+l.price || 0) * (+l.qty || 0) - (+(l.disc ?? 0) || 0), 0);
   // items picked (even all of them): an item discount, with how many of each to discount; none picked = the whole order
   if (lines.length) return <ItemDiscWin lines={lines} sets={[...FREE(allowPct, allowAmt), ...all.filter(forItems)]} coupon={coupon} cur={cur} dec={DEC(x.S)} area={area} onClose={() => onDone(undefined)} onLineDone={onLineDone} />;

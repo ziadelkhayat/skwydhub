@@ -22,3 +22,9 @@ export const setIdOf = (d: any): string => d.setId || d.id;
 export const tagDoc = (S: Data) => (S.settings.find(x => x.id === "tags") || {}) as any;
 
 export const orderTags = (S: Data) => (tagDoc(S).list || []).filter((t: any) => t.type === "order" && !t.deleted) as { id: string; name: string; color?: string | null }[];
+
+/** a loyalty reward as a discount tile: worked out like a saved discount (its % or amount, up to its cap); the sale keeps its id
+ *  (loyaltyRewardOf → payment.loyalty.rewardId) and the server marks the reward used, or gives it back if the sale is voided */
+export const loyaltySets = (rewards: any[]) => rewards.map(r => ({ id: "loy:" + r.id, name: "Loyalty reward", type: r.type === "pct" ? "pct" : "fixed", amount: +r.value || 0,
+  maxDiscount: r.max == null ? null : +r.max, qualification: "order", loyalty: r.id }));
+export const loyaltyRewardOf = (d: any): string | null => { const l = d ? (d.list?.length ? d.list : [d]) : []; const z = l.find((y: any) => String(y.setId || "").startsWith("loy:")); return z ? String(z.setId).slice(4) : null; };

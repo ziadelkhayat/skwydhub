@@ -20,6 +20,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } fro
 import { cx } from "@/portal/dashboard/src/lib/utils";
 import { tel } from "@/skwyd/pages/orders-lib";
 import { count, money } from "../lib";
+import { HouseAccount, Loyalty } from "./customer-accounts";
 
 const PER = 50;
 const TABS: [string, string][] = [["all", "All customers"], ["orders", "Has orders"], ["negative", "Negative balance"], ["blacklisted", "Blacklisted"]];
@@ -115,11 +116,11 @@ function CustomerDrawer({ c, onClose, onSaved }: { c: any; onClose: () => void; 
   const isNew = c === "new", r = c && c !== "new" ? c : null;
   const [full, setFull] = useState<any>(null), [v, setV] = useState<any>({}), [busy, setBusy] = useState(false), [err, setErr] = useState("");
   const id = r?.id || (isNew ? "new" : ""), [seen, setSeen] = useState("");
-  if (id !== seen) { setSeen(id); setFull(null); setErr(""); const sp = splitDial(r?.phone); setV({ name: r?.name || "", cc: sp.cc || "+961", num: sp.num || "", email: r?.email || "", notes: "", black: !!r?.blacklisted }); }
+  if (id !== seen) { setSeen(id); setFull(null); setErr(""); const sp = splitDial(r?.phone); setV({ name: r?.name || "", cc: sp.cc || "+961", num: sp.num || "", email: r?.email || "", notes: "", black: !!r?.blacklisted, loy: true, house: false, limit: "" }); }
   useEffect(() => {   // the full record: notes and the fields the list doesn't carry
     if (!r?.id) return;
     let off = false;
-    void sb.from("customers").select("*").eq("id", r.id).maybeSingle().then(({ data }) => { if (!off && data) { setFull(data); setV((o: any) => ({ ...o, notes: (data as any).notes || "" })); } });
+    void sb.from("customers").select("*").eq("id", r.id).maybeSingle().then(({ data }) => { if (!off && data) { const d = data as any; setFull(d); setV((o: any) => ({ ...o, notes: d.notes || "", loy: d.loyalty !== false, house: !!d.house_account, limit: d.house_limit == null ? "" : String(d.house_limit) })); } });
     return () => { off = true; };
   }, [r?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const set = (k: string, x: any) => setV((o: any) => ({ ...o, [k]: x }));
@@ -127,7 +128,9 @@ function CustomerDrawer({ c, onClose, onSaved }: { c: any; onClose: () => void; 
     const phone = v.cc + String(v.num).replace(/\D/g, "").replace(/^0+/, "");
     if (!v.name.trim()) return setErr("Customer name is required.");
     if (phoneCheck(phone)) return setErr(phoneCheck(phone) + ".");
-    const row: any = { name: v.name.trim(), phone, email: v.email.trim() || null, blacklisted: v.black, notes: v.notes.trim() || null, updated_at: new Date().toISOString() };
+    if (v.house && String(v.limit).trim() !== "" && !(+v.limit >= 0)) return setErr("The credit limit must be 0 or more (empty for no limit).");
+    const row: any = { name: v.name.trim(), phone, email: v.email.trim() || null, blacklisted: v.black, notes: v.notes.trim() || null, updated_at: new Date().toISOString(),
+      loyalty: !!v.loy, house_account: !!v.house, house_limit: v.house && String(v.limit).trim() !== "" ? +v.limit : null };
     if (isNew) { row.tags = []; row.addresses = []; }
     setBusy(true); setErr("");
     const res = r ? await sb.from("customers").update(row).eq("id", r.id) : await sb.from("customers").insert(row);
@@ -153,7 +156,7 @@ function CustomerDrawer({ c, onClose, onSaved }: { c: any; onClose: () => void; 
           <DrawerBody>
             {r && <dl className="mb-6 grid grid-cols-2 gap-4 rounded-md border border-gray-200 p-4 dark:border-gray-800">
               {stat("Orders", count(r.n))}{stat("Total spent", money(r.spent || r.total || 0))}{stat("Last order", day(r.last_at))}{stat("Account balance", money(+r.bal || 0))}
-              {full?.loyalty != null && stat("Loyalty", full.loyalty ? "Enabled" : "Disabled")}{full?.house_account != null && stat("House account", full.house_account ? "Enabled" : "Disabled")}
+              
             </dl>}
             <form id="cust-form" noValidate onSubmit={e => { e.preventDefault(); void save(); }} className="flex flex-col gap-y-5">
               <div className="flex flex-col space-y-2"><Label htmlFor="c-name" className="font-medium">Name<span className="text-red-600 dark:text-red-500"> *</span></Label>
@@ -167,8 +170,14 @@ function CustomerDrawer({ c, onClose, onSaved }: { c: any; onClose: () => void; 
               <div className="flex flex-col space-y-2"><Label htmlFor="c-email" className="font-medium">Email</Label><Input id="c-email" type="email" value={v.email || ""} onChange={e => set("email", e.target.value)} /></div>
               <div className="flex flex-col space-y-2"><Label htmlFor="c-notes" className="font-medium">Notes</Label><Input id="c-notes" value={v.notes || ""} onChange={e => set("notes", e.target.value)} /></div>
               <div className="flex items-center justify-between gap-4"><Label htmlFor="c-black" className="font-medium">Blacklisted</Label><Switch id="c-black" checked={!!v.black} onCheckedChange={x => set("black", x)} /></div>
+              <div className="flex items-center justify-between gap-4"><Label htmlFor="c-loy" className="font-medium">Loyalty<span className="block text-sm font-normal text-gray-500">Earns points or punches on their orders.</span></Label><Switch id="c-loy" checked={!!v.loy} onCheckedChange={x => set("loy", x)} /></div>
+              <div className="flex items-center justify-between gap-4"><Label htmlFor="c-house" className="font-medium">House account<span className="block text-sm font-normal text-gray-500">Can pay with House Account on the POS and settle later.</span></Label><Switch id="c-house" checked={!!v.house} onCheckedChange={x => set("house", x)} /></div>
+              {v.house && <div className="flex flex-col space-y-2"><Label htmlFor="c-limit" className="font-medium">Credit limit</Label>
+                <Input id="c-limit" type="number" inputMode="decimal" min={0} placeholder="No limit" value={v.limit ?? ""} onChange={e => set("limit", e.target.value)} /></div>}
               {err && <p role="alert" className="text-sm text-red-600 dark:text-red-500">{err}</p>}
             </form>
+            {r && full && full.house_account && <HouseAccount key={r.id} id={r.id} limit={full.house_limit == null ? null : +full.house_limit} />}
+            {r && full && <Loyalty key={r.id} id={r.id} />}
           </DrawerBody>
           <DrawerFooter className="-mx-6 -mb-2 gap-2 px-6 sm:justify-between">
             <div className="flex gap-2"><DrawerClose asChild><Button variant="secondary" disabled={busy}>Cancel</Button></DrawerClose>
