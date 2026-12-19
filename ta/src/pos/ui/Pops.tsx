@@ -123,7 +123,7 @@ function ItemDiscWin({ lines, cur, dec = 2, area, onClose, onLineDone, sets = []
   // a typed amount can't be more than the picked item, a % not more than 100
   const cap = lines.length ? Math.min(...lines.map(e => e.price * nOf(e))) : 0, vOk = +v > 0 && (pct ? +v <= 100 : +v <= cap + 1e-9), vTip = +v > 0 && !vOk ? (pct ? "Up to 100%" : "Not more than " + cur(cap)) : "";
   return (
-    <Panel area={area} box={520} drop icon={RiPercentLine} title={<span className="flex min-w-0 items-center gap-2">Discount · <span className="truncate text-blue-700 dark:text-blue-400">{one ? one.name : lines.length + " items"}</span></span>} onClose={onClose}
+    <Panel area={area} box={1000} drop icon={RiPercentLine} title={<span className="flex min-w-0 items-center gap-2">Discount · <span className="truncate text-blue-700 dark:text-blue-400">{one ? one.name : lines.length + " items"}</span></span>} onClose={onClose}
       action={<>{lines.some(l => l.disc) ? <Button variant="destructive" onClick={() => onLineDone(lines.map(l => ({ idx: l.idx })))} className="h-12 shrink-0 gap-2 px-6 text-base">Remove</Button> : null}
         <Button disabled={!res || !(off > 0)} onClick={() => res && onLineDone(res)} className="h-12 shrink-0 gap-2 px-6 text-base">Apply</Button></>}>
       <div className="flex h-full gap-6">
@@ -191,7 +191,7 @@ function DiscWin({ sym, cur, dec = 2, sub, init, initSet, initList, sets: all = 
   // a typed amount can't be more than the order, a % not more than 100
   const vOk = +v > 0 && (pct ? +v <= 100 : +v <= sub + 1e-9), vTip = +v > 0 && !vOk ? (pct ? "Up to 100%" : "Not more than " + cur(sub)) : "";
   return (
-    <Panel area={area} box={520} drop icon={RiPercentLine} title={<span className="flex items-center gap-2">Discount · <span className="text-blue-700 dark:text-blue-400">Whole order</span></span>} onClose={() => onDone(undefined)}
+    <Panel area={area} box={1000} drop icon={RiPercentLine} title={<span className="flex items-center gap-2">Discount · <span className="text-blue-700 dark:text-blue-400">Whole order</span></span>} onClose={() => onDone(undefined)}
       action={<>{was ? <Button variant="destructive" onClick={() => onDone(null)} className="h-12 shrink-0 gap-2 px-6 text-base">Remove</Button> : null}
         <Button disabled={!ok} onClick={() => onDone({ type: "amt", value: save, list: picked })} className="h-12 shrink-0 gap-2 px-6 text-base">Apply</Button></>}>
       <div className="flex h-full gap-6">

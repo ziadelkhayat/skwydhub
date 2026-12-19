@@ -36,16 +36,16 @@ export function Panel({ area, title, sub, onClose: close0, action, head, childre
   const headAct = inHead ? flat(action).filter(c => !(isValidElement(c) && (c.props as { children?: ReactNode }).children === "Cancel")) : null;
   const T = box ? DialogTitle : DrawerTitle, D = box ? DialogDescription : DrawerDescription;
   const headEl = (
-    <div className={cx("grid grid-cols-[1fr_auto_1fr] items-center gap-x-3 border-b border-gray-200 bg-gray-50 px-3 py-2 dark:border-gray-900 dark:bg-gray-900/60", box ? "rounded-t-lg" : "-mx-6 -mt-6 mb-1 rounded-t-lg")}>
-      <div className="flex min-w-0 items-center">
+    <div className={cx("grid grid-cols-[minmax(0,1fr)_minmax(0,auto)_minmax(0,1fr)] items-center gap-x-3 border-b border-gray-200 bg-gray-50 px-3 py-2 dark:border-gray-900 dark:bg-gray-900/60", box ? "rounded-t-lg" : "-mx-6 -mt-6 mb-1 rounded-t-lg")}>
+      <div className="flex min-w-max items-center">
         {bar ? null : <Button variant="ghost" onClick={onClose} className="h-11 gap-1 px-3 text-base font-medium text-blue-600 hover:bg-transparent dark:text-blue-500 hover:dark:bg-transparent">
           {back ? <><RiArrowLeftSLine className="-ms-1 size-5" aria-hidden="true" />{back}</> : "Cancel"}</Button>}
       </div>
       <div className="flex min-w-0 flex-col items-center">
-        <T className="flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-gray-50"><TitleIcon name={titleIcon(title, icon)} /><span className="truncate">{title}</span></T>
+        <T className="flex min-w-0 max-w-full items-center gap-2 text-base font-semibold text-gray-900 dark:text-gray-50"><TitleIcon name={titleIcon(title, icon)} /><span className="truncate">{title}</span></T>
         {sub ? <D className="truncate text-xs text-gray-500 dark:text-gray-400">{sub}</D> : null}
       </div>
-      <div className={cx("flex min-w-0 items-center justify-end gap-1", inHead && HEAD_ACT)}>{head}{headAct}</div>{/* head: controls beside the title (e.g. the Orders page's dates) */}
+      <div className={cx("flex min-w-max items-center justify-end gap-1", inHead && HEAD_ACT)}>{head}{headAct}</div>{/* head: controls beside the title (e.g. the Orders page's dates) */}
     </div>);
   // box: a window of its own in the middle of a dimmed screen (as Foodics), so many pixels wide (true: 560);
   // drop: just under the button that opened it (dropAt), kept on the screen

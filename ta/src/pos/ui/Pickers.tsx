@@ -334,7 +334,7 @@ export function LineExtras({ name, unit, qty, note, disc, discPct, money, dec = 
     <PadBubble key={kind} onKey={key} dot={kind === "amt"}><div className="flex h-12 items-center justify-between rounded-md border border-gray-300 px-3 dark:border-gray-800"><span className="text-sm text-gray-500 dark:text-gray-400">Item discount</span><span className="text-lg font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v || "0"}{kind === "pct" ? " %" : ""}</span></div></PadBubble></>;
   if (area) return (
     // in the menu's place like Discount: the quantity, the item's note on the keyboard, and Remove
-    <Panel area={area} box={600} icon={RiRestaurantLine} title={name} onClose={() => onDone(null)} className="flex flex-col p-0"
+    <Panel area={area} box={720} icon={RiRestaurantLine} title={name} onClose={() => onDone(null)} className="flex flex-col p-0"
       action={<>{!part && !minQty ? <Button variant="destructive" className="h-14 shrink-0 gap-2 rounded-md px-5 text-base" onClick={() => onDone({ note: n.trim(), remove: true })}><RiDeleteBinLine className="size-5" aria-hidden="true" />Remove item</Button> : null}
         <Button className="h-14 shrink-0 rounded-md px-7 text-base" disabled={q === qty && n.trim() === (note || "").trim() && (noDisc || part === "note" || (+v || 0) === (discPct || disc || 0))} onClick={save}>Save · {money(full - d)}</Button></>}>
       {part !== "disc" ? <NoteQtyBar note={n} setNote={f => setN(f)} qty={q} setQty={f => setQ(f)} minQty={Math.max(1, minQty)} noQty /> : null}
