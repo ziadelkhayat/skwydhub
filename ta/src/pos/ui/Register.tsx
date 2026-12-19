@@ -111,12 +111,24 @@ export function Register() {
   // the kitchen ticket lists the items course by course
   const [course, setCourse] = useState(1);
   const cNow = () => (otype === "dinein" ? course : 1);
+  // a course after the first is held: its items wait (not printed, not on the kitchen screen) until the waiter fires it (Fire on its heading)
+  const firedC = (n: number, c: Line[] = cart) => n <= 1 || c.some(l => (l.course || 1) === n && !l.held);
+  const heldNew = () => otype === "dinein" && cNow() > 1 && !firedC(cNow());
+  // Fire: the course's items go to the kitchen now (its ticket prints, the kitchen screen shows them); on a saved order it is saved at once
+  const fire = async (n: number) => {
+    const c2 = cart.map(l => ((l.course || 1) === n && l.held ? (({ held: _h, ...z }) => z)(l) : l)), fired = cart.filter(l => (l.course || 1) === n && l.held);
+    setCart(c2); if (!live_eo) return done("Course " + n + " fired: it goes to the kitchen with the order");
+    const upd = { items: c2.map(({ saved: _s, uid: _u, ...i }) => i), updatedAt: new Date().toISOString() }; write("orders", live_eo.id, upd);
+    const its = fired.filter(l => l.saved).map(({ saved, uid: _u, held: _h, ...l }) => ({ ...l, qty: saved || l.qty }));
+    const o: any = { ...live_eo, items: its };
+    const r = its.length ? await printJob(device!, "kitchen", pr => { const l = its.filter((i: any) => printerHas(S, pr, i)); return l.length ? kitchenText({ ...o, items: l }, S, branch?.brandId) : null; }) : null;
+    done("Course " + n + " fired" + (r && r.bad.length ? " · printing failed" : "")); };
   const add = async (p: any): Promise<void> => {
     if (preview) unpreview();   // a past order shown in the cart: adding an item clears it and starts the new order
     if (ro) reset();   // a done order shown in the cart: adding an item clears it and starts a new order
     else if (live_eo?.status === "pending") return say("Accept the order first");
     if (prodOos(x, p)) return say(p.name + " is out of stock");
-    if (isCombo(p)) { const l = await comboLine(p); if (l) setCart(c => [...c, { ...l, course: cNow() }]); return; }   // a combo is always its own line
+    if (isCombo(p)) { const l = await comboLine(p); if (l) setCart(c => [...c, { ...l, course: cNow(), ...(heldNew() ? { held: true } : {}) }]); return; }   // a combo is always its own line
     const kids = kidsOf(x, p);
     if (kids.length) {
       const id = await ask<string | null>(done => <VariantPicker name={p.name} setName={(p.variants || []).find((v: any) => v.group)?.group} money={cur}
@@ -134,7 +146,7 @@ export function Register() {
       // the same item (same options, same price) joins its line, as on the Android POS; a line with a note or a discount, or already sent, stays as it is
       const k = lineKey(p.id, pk.options), i = pk.note ? -1 : c.findIndex(l => (l.course || 1) === cNow() && !l.note && !l.saved && !(+(l.disc || 0) > 0) && !l.discPct && !(l.discs || []).length && lineKey(l.productId, l.options) === k && l.price === pk.unitPrice);
       if (i >= 0) return c.map((l, j) => (j === i ? { ...l, qty: l.qty + (pk.qty || 1) } : l));
-      return [...c, { productId: p.id, name: p.name, price: pk.unitPrice, qty: pk.qty || 1, course: cNow(), ...(pk.options.length ? { options: pk.options } : {}), ...(pk.note ? { note: pk.note } : {}), ...(pk.options.length || pk.note ? { mods: modLabel(pk.mods, pk.note) } : {}) }];
+      return [...c, { productId: p.id, name: p.name, price: pk.unitPrice, qty: pk.qty || 1, course: cNow(), ...(heldNew() ? { held: true } : {}), ...(pk.options.length ? { options: pk.options } : {}), ...(pk.note ? { note: pk.note } : {}), ...(pk.options.length || pk.note ? { mods: modLabel(pk.mods, pk.note) } : {}) }];
     });
   };
   // a combo (Catalog → Combos), as on the Android POS: its choices, then the modifiers of each item picked that has them; each pick is kept on the line as an
@@ -191,7 +203,7 @@ export function Register() {
     // a saved discount (or several) comes back as it was picked; a promotion is worked out again on the cart
     setGuests(+o.guests || 0); setDisc(orderDisc(o)); setCart((o.items || []).map((i: any) => ({ ...i, saved: +i.qty || 1 }))); setCourse(Math.max(1, ...(o.items || []).map((i: any) => +i.course || 1))); setTable(String(o.table || "")); setOtype(o.type === "pickup" ? "takeaway" : o.type === "delivery" ? "delivery" : "dinein"); };
   // an existing order keeps its customer, address, source and channel
-  const fields = () => { const f: any = orderFields(x, cart, t, { table, guests, customerName: cust.name, phone: cust.phone, disc, receiptNotes: notes.receipt, notes: notes.kitchen });
+  const fields = (paid = false) => { const f: any = orderFields(x, paid ? cart.map(l => (l.held ? (({ held: _h, ...z }) => z)(l) : l)) : cart, t, { table, guests, customerName: cust.name, phone: cust.phone, disc, receiptNotes: notes.receipt, notes: notes.kitchen });
     if (otype !== "dinein") { f.address = otype === "delivery" ? addrJoin(cust.addr) : ""; if (cust.source) f.source = cust.source; }
     if (live_eo) { delete f.customerName; delete f.phone; delete f.address; delete f.source; } return f; };
   // back: opened from Pickup & Delivery, its Back button returns there
@@ -313,7 +325,7 @@ export function Register() {
         paid.push(r.giftCode ? { ...r, giftRef: oid + "-" + (i + 1) } : r);   // giftRef: the key the gift card was charged under (a void or return gives it back)
         if (r.type === "cash" && i < parts.length - 1) await ask<void>(done => <ChangeShown amount={r.change} title={`Part ${i + 1} paid`} money={cur} onClose={() => done()} />);
       }
-      const f0 = fields(), grp = newId("spl"), T = total || 1, all = paid.length === parts.length; no ||= await takeNo();
+      const f0 = fields(true), grp = newId("spl"), T = total || 1, all = paid.length === parts.length; no ||= await takeNo();
       const share = (amount: number) => { const f = amount / T, sc = (v: any) => rd((+v || 0) * f, dec);
         return { ...f0, items: f0.items.map((it: any) => ({ ...it, qty: +((+it.qty || 1) * f).toFixed(3), ...(+it.disc ? { disc: sc(it.disc) } : {}) })), subtotal: sc(f0.subtotal), discount: sc(f0.discount),
           charges: (f0.charges || []).map((c: any) => ({ ...c, amount: sc(c.amount) })), chargesTotal: sc(f0.chargesTotal), tax: sc(f0.tax), total: rd(amount, dec) }; };
@@ -333,8 +345,8 @@ export function Register() {
     }
     const rw = loyaltyRewardOf(disc);   // a loyalty reward used as the discount: the server marks it used by this sale
     const payment = { ...p, ...(p.giftCode ? { giftRef: oid } : {}), ...(t.rnd ? { rounding: t.rnd } : {}), ...(rw ? { loyalty: { rewardId: rw } } : {}) }; no ||= await takeNo();
-    if (live_eo) write("orders", live_eo.id, { ...fields(), ...(live_eo.no ? {} : { no }), shiftId: openShift(x)?.id || null, handledBy: who(), status: "closed", updatedAt: now, closedAt: now, payment });   // billing an open order: it keeps its number and channel
-    else write("orders", oid, { ...base(no), ...fields(), status: "closed", createdAt: now, updatedAt: now, closedAt: now, payment }, "set");
+    if (live_eo) write("orders", live_eo.id, { ...fields(true), ...(live_eo.no ? {} : { no }), shiftId: openShift(x)?.id || null, handledBy: who(), status: "closed", updatedAt: now, closedAt: now, payment });   // billing an open order: it keeps its number and channel
+    else write("orders", oid, { ...base(no), ...fields(true), status: "closed", createdAt: now, updatedAt: now, closedAt: now, payment }, "set");
     saveTags(oid);
     reset(); setCdsDone({ total, change: p.type === "cash" ? +(p as any).change || 0 : 0 });
     if (p.type === "cash") await ask<void>(done => <ChangeShown amount={p.change} title={"Sale complete · " + money(S, total)} money={cur} second={CUR2(S) ? CUR2(S)!.code + " " + num2(chg2(S, p.change), CUR2(S)!.dec) : ""} onClose={() => done()} />);
@@ -384,7 +396,8 @@ export function Register() {
     if (!cart.length && !live_eo) return say("Nothing to print");
     if (kind === "receipt" && !can(S, cashier, live_eo?.status === "closed" ? "pos_reprint" : "pos_print_check")) return say("Your role doesn't allow printing this.");
     const now = new Date().toISOString(), o: any = live_eo && ro ? live_eo : { ...(live_eo || { no: "", createdAt: now }), ...(no ? { no } : {}), ...fields(), ...(live_eo ? { customerName: live_eo.customerName, phone: live_eo.phone } : {}), rounding: t.rnd };
-    const items = kind === "kitchen" && live_eo && !ro ? cart.filter(l => l.qty > (l.saved || 0)).map(({ saved, uid: _u, ...l }) => ({ ...l, qty: +(l.qty - (saved || 0)).toFixed(3) })) : o.items;
+    const items = (kind === "kitchen" && live_eo && !ro ? cart.filter(l => l.qty > (l.saved || 0)).map(({ saved, uid: _u, ...l }) => ({ ...l, qty: +(l.qty - (saved || 0)).toFixed(3) })) : o.items)
+      .filter((i: any) => kind !== "kitchen" || !i.held);   // a held course goes to the kitchen when it's fired
     const r = await printJob(device!, kind, pr => { if (kind === "receipt") return receiptText(S, branch, o); const its = items.filter((i: any) => printerHas(S, pr, i)); return its.length ? kitchenText({ ...o, items: its }, S, branch?.brandId) : null; });
     if (r.preview != null) return setDlg(<Sheet title={kind === "receipt" ? "Receipt (preview)" : "Kitchen ticket (preview)"} width={440} onClose={() => setDlg(null)}><pre className="whitespace-pre-wrap font-mono text-xs text-gray-900 dark:text-gray-50">{r.preview}</pre></Sheet>);
     if (r.bad.length) setDlg(<Sheet title="Printing failed" width={460} onClose={() => setDlg(null)}><p className="whitespace-pre-line text-sm text-red-600 dark:text-red-500">{r.bad.join("\n")}</p></Sheet>);
@@ -622,11 +635,16 @@ export function Register() {
           {(() => { const dine = otype === "dinein", maxC = Math.max(course, ...cart.map(l => l.course || 1)), heads = dine && maxC > 1;
             const order = cart.map((_, i) => i).sort((a, b) => (cart[a].course || 1) - (cart[b].course || 1) || a - b);
             const head = (n: number) => <Button key={"c" + n} type="button" variant="ghost" disabled={ro || !!preview} onClick={() => setCourse(n)}
-              className={cx("flex h-10 w-full justify-start rounded-none border-b border-gray-100 px-4 text-sm font-bold uppercase tracking-wide disabled:text-gray-500 dark:border-gray-900", n === course ? "bg-gray-100 text-gray-900 dark:bg-gray-900 dark:text-gray-50" : "bg-gray-50 text-gray-500 dark:bg-gray-950 dark:text-gray-400")}>
-              Course {n}{n === course && !ro && !preview ? <span className="ms-auto text-xs font-medium normal-case tracking-normal text-blue-600 dark:text-blue-500">New items go here</span> : null}</Button>;
+              className={cx("flex h-10 w-full justify-start rounded-none border-b border-gray-100 px-4 text-sm font-bold uppercase tracking-wide disabled:text-gray-500 dark:border-gray-900", cart.some(l => (l.course || 1) === n && l.held) && "pe-20", n === course ? "bg-gray-100 text-gray-900 dark:bg-gray-900 dark:text-gray-50" : "bg-gray-50 text-gray-500 dark:bg-gray-950 dark:text-gray-400")}>
+              Course {n}{cart.some(l => (l.course || 1) === n && l.held) ? <Badge variant="warning" className="ms-2 normal-case tracking-normal">Held</Badge> : null}
+              {n === course && !ro && !preview ? <span className="ms-auto text-xs font-medium normal-case tracking-normal text-blue-600 dark:text-blue-500">New items go here</span> : null}</Button>;
+            // a held course: Fire beside its heading sends it to the kitchen
+            const fireB = (n: number) => cart.some(l => (l.course || 1) === n && l.held) && !ro && !preview
+              ? <Button key={"f" + n} type="button" onClick={() => { void fire(n); }} className="absolute end-3 top-1.5 h-7 px-3 text-xs font-bold uppercase tracking-wide">Fire</Button> : null;
             const out: React.ReactNode[] = []; let last = 0;
-            order.forEach(i => { const l = cart[i], c = l.course || 1; if (heads) while (last < c) { last++; out.push(head(last)); } out.push(row(l, i)); });
-            if (heads) while (last < maxC) { last++; out.push(head(last)); }
+            const headF = (n: number) => <div key={"h" + n} className="relative">{head(n)}{fireB(n)}</div>;
+            order.forEach(i => { const l = cart[i], c = l.course || 1; if (heads) while (last < c) { last++; out.push(headF(last)); } out.push(row(l, i)); });
+            if (heads) while (last < maxC) { last++; out.push(headF(last)); }
             if (dine && !ro && !preview && cart.length) out.push(<Button key="addc" type="button" variant="ghost" onClick={() => { setCourse(maxC + (cart.some(l => (l.course || 1) === maxC) ? 1 : 0)); }}
               className="flex h-11 w-full justify-start rounded-none border-b border-gray-100 bg-gray-50 px-4 text-sm font-semibold text-gray-600 dark:border-gray-900 dark:bg-gray-950 dark:text-gray-400">Add Course</Button>);
             return out; })()}
