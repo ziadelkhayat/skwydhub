@@ -1,8 +1,9 @@
 // order.skwydhub.com opens online ordering (/track/<link>: delivery tracking), dev.pos.skwydhub.com the POS web app (pos.html), admin.skwydhub.com the Skwyd Hub admin (React, ta/src/skwyd/admin), portal.skwydhub.com the back office (React).
 // Each business's ordering page has its own address: order.skwydhub.com/<brand address> (set in Web Ordering).
 // dev.pos.skwydhub.com is the test copy of the POS: it shows the dev build (branch foodics-look), whatever the live sites run.
-// (Custom addresses on this project serve the production branch; this sends that one address to the dev build's own address.)
-const DEV_BUILD = "https://foodics-look.skwydhub.pages.dev";
+// The dev build is served without a login at dev.portal.skwydhub.com (its pages.dev address asks for a Cloudflare Access login),
+// so dev.pos takes its files from there: /pos is the POS page (pos.html), the rest (/assets/…) the same files.
+const DEV_BUILD = "https://dev.portal.skwydhub.com";
 export async function onRequest(ctx) {
   if (new URL(ctx.request.url).hostname === "dev.pos.skwydhub.com" && !ctx.request.url.startsWith(DEV_BUILD)) {
     const u = new URL(ctx.request.url), isFile = /\.[a-z0-9]+$/i.test(u.pathname);
