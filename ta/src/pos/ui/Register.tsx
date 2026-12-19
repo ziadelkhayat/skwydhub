@@ -107,12 +107,16 @@ export function Register() {
   const cur = (n: number) => money(S, n);
 
   // variant first, then open price, then modifiers and the item note; the same item again joins its line
+  // courses (dine in, as Foodics): every new item goes into the course picked in the cart (Course 1 at first; Add Course starts the next);
+  // the kitchen ticket lists the items course by course
+  const [course, setCourse] = useState(1);
+  const cNow = () => (otype === "dinein" ? course : 1);
   const add = async (p: any): Promise<void> => {
     if (preview) unpreview();   // a past order shown in the cart: adding an item clears it and starts the new order
     if (ro) reset();   // a done order shown in the cart: adding an item clears it and starts a new order
     else if (live_eo?.status === "pending") return say("Accept the order first");
     if (prodOos(x, p)) return say(p.name + " is out of stock");
-    if (isCombo(p)) { const l = await comboLine(p); if (l) setCart(c => [...c, l]); return; }   // a combo is always its own line
+    if (isCombo(p)) { const l = await comboLine(p); if (l) setCart(c => [...c, { ...l, course: cNow() }]); return; }   // a combo is always its own line
     const kids = kidsOf(x, p);
     if (kids.length) {
       const id = await ask<string | null>(done => <VariantPicker name={p.name} setName={(p.variants || []).find((v: any) => v.group)?.group} money={cur}
@@ -128,9 +132,9 @@ export function Register() {
     const pk = r;
     setCart(c => {
       // the same item (same options, same price) joins its line, as on the Android POS; a line with a note or a discount, or already sent, stays as it is
-      const k = lineKey(p.id, pk.options), i = pk.note ? -1 : c.findIndex(l => !l.note && !l.saved && !(+(l.disc || 0) > 0) && !l.discPct && !(l.discs || []).length && lineKey(l.productId, l.options) === k && l.price === pk.unitPrice);
+      const k = lineKey(p.id, pk.options), i = pk.note ? -1 : c.findIndex(l => (l.course || 1) === cNow() && !l.note && !l.saved && !(+(l.disc || 0) > 0) && !l.discPct && !(l.discs || []).length && lineKey(l.productId, l.options) === k && l.price === pk.unitPrice);
       if (i >= 0) return c.map((l, j) => (j === i ? { ...l, qty: l.qty + (pk.qty || 1) } : l));
-      return [...c, { productId: p.id, name: p.name, price: pk.unitPrice, qty: pk.qty || 1, ...(pk.options.length ? { options: pk.options } : {}), ...(pk.note ? { note: pk.note } : {}), ...(pk.options.length || pk.note ? { mods: modLabel(pk.mods, pk.note) } : {}) }];
+      return [...c, { productId: p.id, name: p.name, price: pk.unitPrice, qty: pk.qty || 1, course: cNow(), ...(pk.options.length ? { options: pk.options } : {}), ...(pk.note ? { note: pk.note } : {}), ...(pk.options.length || pk.note ? { mods: modLabel(pk.mods, pk.note) } : {}) }];
     });
   };
   // a combo (Catalog → Combos), as on the Android POS: its choices, then the modifiers of each item picked that has them; each pick is kept on the line as an
@@ -169,7 +173,7 @@ export function Register() {
     if (r) setCart(c => [...c, { productId: "gift:" + r.type.id, name: r.type.name + " · " + r.code, price: r.amount, qty: 1, giftCard: { id: r.type.id, code: r.code } }]);
   };
   const takeNo = () => takeOrderNo(x);   // the store's next call number (Alert.tsx: one at a time, kept on the tablet)
-  const reset = () => { setOtype(types[0] || "dinein"); setCart([]); setTable(""); setQ(""); setEo(null); setCust(CART0); setDisc(null); setPicked([]); setOpenCh({}); setNotes({ receipt: "", kitchen: "" }); setTags(null); setGuests(0);
+  const reset = () => { setCourse(1); setOtype(types[0] || "dinein"); setCart([]); setTable(""); setQ(""); setEo(null); setCust(CART0); setDisc(null); setPicked([]); setOpenCh({}); setNotes({ receipt: "", kitchen: "" }); setTags(null); setGuests(0);
     before.current = null; setPreview(false); setPvO(null); custWas.current = null; };   // a past order shown from the customer window is dropped too
   // an order from Orders: its lines (already sent ones marked), type and table
   // an open order changed without new items (discount, charges, notes, table, guests or tags): Save shows, as for new items.
@@ -185,7 +189,7 @@ export function Register() {
   const openOrder = (o: Row, keep = false) => { if (!keep) setDlg(null);   // keep: the Orders page stays open while the order shows in the cart
     setEo(o); setNotes({ receipt: o.receiptNotes || "", kitchen: o.notes || "" }); setPicked((o.charges || []).map((c: any) => c.id)); setOpenCh(Object.fromEntries((o.charges || []).filter((c: any) => c.type === "open").map((c: any) => [c.id, +c.amount])));
     // a saved discount (or several) comes back as it was picked; a promotion is worked out again on the cart
-    setGuests(+o.guests || 0); setDisc(orderDisc(o)); setCart((o.items || []).map((i: any) => ({ ...i, saved: +i.qty || 1 }))); setTable(String(o.table || "")); setOtype(o.type === "pickup" ? "takeaway" : o.type === "delivery" ? "delivery" : "dinein"); };
+    setGuests(+o.guests || 0); setDisc(orderDisc(o)); setCart((o.items || []).map((i: any) => ({ ...i, saved: +i.qty || 1 }))); setCourse(Math.max(1, ...(o.items || []).map((i: any) => +i.course || 1))); setTable(String(o.table || "")); setOtype(o.type === "pickup" ? "takeaway" : o.type === "delivery" ? "delivery" : "dinein"); };
   // an existing order keeps its customer, address, source and channel
   const fields = () => { const f: any = orderFields(x, cart, t, { table, guests, customerName: cust.name, phone: cust.phone, disc, receiptNotes: notes.receipt, notes: notes.kitchen });
     if (otype !== "dinein") { f.address = otype === "delivery" ? addrJoin(cust.addr) : ""; if (cust.source) f.source = cust.source; }
@@ -528,6 +532,40 @@ export function Register() {
   const STL: Record<string, [string, "success" | "error" | "warning" | "default"]> = { active: ["Active", "default"], closed: ["Done", "success"], void: ["Void", "error"], returned: ["Returned", "error"], refund: ["Returned", "error"], declined: ["Declined", "error"], merged: ["Merged", "warning"], pending: ["Waiting for you", "warning"] };
   const tg = (tags ?? (live_eo ? tagDoc(S).on?.order?.[live_eo.id] : null) ?? []).map((id: string) => orderTags(S).find(z => z.id === id)?.name).filter(Boolean) as string[];
 
+  // one cart line (Register's cart: grouped by course on a dine-in order)
+  const row = (l: Line, i: number) => { const sent = !!l.saved && l.qty <= (l.saved || 0);
+            const gone = st === "void";   // only voided items are struck out (they leave the check); returned ones stay as they were (the return is its own check)
+            const tag = live_eo ? (st === "void" ? ["Void", "text-red-600"] : st === "returned" || st === "refund" ? ["Returned", "text-red-600"] : sent && ["active", "pending"].includes(st) ? ["Sent", "text-emerald-600"] : null) : null;
+            const left = l.qty - (l.saved || 0);
+            // an unsent line: − n + beside the price, as in the Call Center (the bin at 1); otherwise "n×" before the name
+            const step = false;   // − / + are in the top bar once the line is picked (as Foodics), not on the line
+            // swipe an unsent line left to delete it; − stops at 1
+            return <SwipeRow key={l.uid || i} enabled={!ro && !sent && !preview} onDelete={() => dropLine(l.uid)} onPlus={() => qty(i, 1)} onTap={() => preview ? undefined : pop === "VR" ? pickVr(i) : tapLine(i)} menu={false} onMenu={() => {}} actions={undefined} className={cx("flex min-h-[64px] flex-wrap items-center gap-x-3 gap-y-1 border-b border-s-4 border-b-gray-100 py-2.5 pe-4 ps-3 dark:border-b-gray-900",
+                /* a red mark down the side of an item not sent to the kitchen yet (as Foodics) */ !sent && !ro && !preview ? "border-s-red-500" : "border-s-transparent",
+                /* the selected item: light blue with a blue outline, as a picked tile */ lineOn === i || lineBar === i || (pop === "Discount" && discLines.includes(i)) || (pop === "VR" && vrSel[i]) ? "bg-blue-50 ring-2 ring-inset ring-blue-500 dark:bg-blue-500/10" : "bg-white dark:bg-[#090E1A]")}>
+              {/* the quantity before the item (3×); tap the item to change it */}
+              {step ? null : <span className={cx("shrink-0 text-base tabular-nums", gone ? "text-gray-500 dark:text-gray-400 line-through" : "text-gray-700 dark:text-gray-300")}>{l.qty} x</span>}
+              <Button type="button" variant="ghost" aria-label={l.name} className="block min-w-0 flex-1 h-auto whitespace-normal rounded-none border-0 p-0 text-left text-[length:inherit] font-normal text-inherit shadow-none transition-none hover:bg-transparent dark:text-inherit dark:hover:bg-transparent">
+                <span className="line-clamp-2 text-base font-normal text-gray-900 dark:text-gray-50"><span className={gone ? "text-gray-500 dark:text-gray-400 line-through" : ""}>{l.name}</span>{tag ? <Tag t={tag} /> : null}</span>
+                {/* the modifiers one under the other, each with its price on the right */}
+                {(l.options || []).length ? optRows(l.options!).map((o, k) => <span key={k} className="flex gap-2 ps-3 text-xs text-gray-500 dark:text-gray-400"><span className="flex-1 truncate">{"+ " + (o.n > 1 ? o.n + " x " : "") + o.name}</span>{o.price ? <span>+{money(S, o.price)}</span> : null}</span>)
+                  : l.mods && !l.note ? <span className="block ps-3 text-xs text-gray-500 dark:text-gray-400">{l.mods}</span> : null}
+                {/* the item's note is the last line under the item */}
+                {l.note ? <span className="block text-xs italic text-gray-500 dark:text-gray-400">Note: {l.note}</span> : null}
+              </Button>
+              {step ? <div className="flex shrink-0 items-center gap-2" onClick={e => e.stopPropagation()} onPointerDown={e => e.stopPropagation()}>
+                <Button type="button" variant="secondary" aria-label={l.qty <= 1 ? "Remove " + l.name : "One less"} onClick={() => qty(i, l.qty <= 1 ? -left : -1)} className={cx(STEP_BTN, l.qty <= 1 && "bg-red-50 text-red-600 hover:bg-red-100 dark:bg-red-500/10 dark:text-red-500 hover:dark:bg-red-500/20")}>{l.qty <= 1 ? <RiDeleteBinLine className="size-6" aria-hidden="true" /> : <RiSubtractLine className="size-6" aria-hidden="true" />}</Button>
+                <span className="min-w-10 text-center text-xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{l.qty}</span>
+                <Button type="button" variant="secondary" aria-label="One more" onClick={() => qty(i, 1)} className={STEP_BTN}><RiAddLine className="size-6" aria-hidden="true" /></Button></div> : null}
+              <span className={cx("w-20 text-right text-base font-normal tabular-nums",  gone ? "text-gray-500 dark:text-gray-400 line-through" : "text-gray-900 dark:text-gray-50")}>{money(S, +(l.disc || 0) && !gone ? (+l.price || 0) * (+l.qty || 0) : lineNet(l))}</span>
+              {/* the item's discounts, each on its own line across the row (name left, amount right), then the item's total */}
+              {(() => { const f = (+l.price || 0) * (+l.qty || 0);
+                const rows = l.discs?.length ? l.discs.map(d => [d.name + (d.pct || d.rate ? ` (${d.pct || d.rate}%)` : ""), d.pct ? f * d.pct / 100 : +(d.amt || 0)] as [string, number]) : l.disc ? [["Discount" + (l.discPct ? ` (${l.discPct}%)` : ""), +(l.disc || 0)] as [string, number]] : [];
+                if (!rows.length || gone) return null;
+                return <div className="basis-full space-y-0.5 ps-1">{rows.map(([n, a], k) => <div key={k} className="flex justify-between gap-2 text-xs text-emerald-600"><span className="truncate">{n}</span><span className="shrink-0 tabular-nums">−{money(S, a)}</span></div>)}
+                  <div className="flex justify-between gap-2 text-sm font-semibold text-gray-900 dark:text-gray-50"><span>Total</span><span className="tabular-nums">{money(S, lineNet(l))}</span></div></div>; })()}
+            </SwipeRow>;
+  };
   fnRef.current = fnPage;
   return (
     <AreaCtx.Provider value={area}>
@@ -581,38 +619,18 @@ export function Register() {
           {(() => { const sm = live_eo!.editRequest?.summary || {}; return sm.voidAll ? <p>{sm.cancel ? "Cancel the order" : "Void whole order"}{sm.reason ? ": " + sm.reason : ""}</p> : <>{(sm.added || []).map((i: any, k: number) => <p key={"a" + k}>+ {i.qty} × {i.name}</p>)}{(sm.voided || []).map((i: any, k: number) => <p key={"v" + k}>Void {i.qty} × {i.name}</p>)}{(sm.changes || []).map((c: string, k: number) => <p key={"c" + k}>{c}</p>)}</>; })()}
         </Callout> : null}
         <div data-cart className="peer min-h-0 flex-1 overflow-y-auto empty:hidden">
-          {cart.map((l, i) => { const sent = !!l.saved && l.qty <= (l.saved || 0);
-            const gone = st === "void";   // only voided items are struck out (they leave the check); returned ones stay as they were (the return is its own check)
-            const tag = live_eo ? (st === "void" ? ["Void", "text-red-600"] : st === "returned" || st === "refund" ? ["Returned", "text-red-600"] : sent && ["active", "pending"].includes(st) ? ["Sent", "text-emerald-600"] : null) : null;
-            const left = l.qty - (l.saved || 0);
-            // an unsent line: − n + beside the price, as in the Call Center (the bin at 1); otherwise "n×" before the name
-            const step = false;   // − / + are in the top bar once the line is picked (as Foodics), not on the line
-            // swipe an unsent line left to delete it; − stops at 1
-            return <SwipeRow key={l.uid || i} enabled={!ro && !sent && !preview} onDelete={() => dropLine(l.uid)} onPlus={() => qty(i, 1)} onTap={() => preview ? undefined : pop === "VR" ? pickVr(i) : tapLine(i)} menu={false} onMenu={() => {}} actions={undefined} className={cx("flex min-h-[64px] flex-wrap items-center gap-x-3 gap-y-1 border-b border-s-4 border-b-gray-100 py-2.5 pe-4 ps-3 dark:border-b-gray-900",
-                /* a red mark down the side of an item not sent to the kitchen yet (as Foodics) */ !sent && !ro && !preview ? "border-s-red-500" : "border-s-transparent",
-                /* the selected item: light blue with a blue outline, as a picked tile */ lineOn === i || lineBar === i || (pop === "Discount" && discLines.includes(i)) || (pop === "VR" && vrSel[i]) ? "bg-blue-50 ring-2 ring-inset ring-blue-500 dark:bg-blue-500/10" : "bg-white dark:bg-[#090E1A]")}>
-              {/* the quantity before the item (3×); tap the item to change it */}
-              {step ? null : <span className={cx("shrink-0 text-base tabular-nums", gone ? "text-gray-500 dark:text-gray-400 line-through" : "text-gray-700 dark:text-gray-300")}>{l.qty} x</span>}
-              <Button type="button" variant="ghost" aria-label={l.name} className="block min-w-0 flex-1 h-auto whitespace-normal rounded-none border-0 p-0 text-left text-[length:inherit] font-normal text-inherit shadow-none transition-none hover:bg-transparent dark:text-inherit dark:hover:bg-transparent">
-                <span className="line-clamp-2 text-base font-normal text-gray-900 dark:text-gray-50"><span className={gone ? "text-gray-500 dark:text-gray-400 line-through" : ""}>{l.name}</span>{tag ? <Tag t={tag} /> : null}</span>
-                {/* the modifiers one under the other, each with its price on the right */}
-                {(l.options || []).length ? optRows(l.options!).map((o, k) => <span key={k} className="flex gap-2 ps-3 text-xs text-gray-500 dark:text-gray-400"><span className="flex-1 truncate">{"+ " + (o.n > 1 ? o.n + " x " : "") + o.name}</span>{o.price ? <span>+{money(S, o.price)}</span> : null}</span>)
-                  : l.mods && !l.note ? <span className="block ps-3 text-xs text-gray-500 dark:text-gray-400">{l.mods}</span> : null}
-                {/* the item's note is the last line under the item */}
-                {l.note ? <span className="block text-xs italic text-gray-500 dark:text-gray-400">Note: {l.note}</span> : null}
-              </Button>
-              {step ? <div className="flex shrink-0 items-center gap-2" onClick={e => e.stopPropagation()} onPointerDown={e => e.stopPropagation()}>
-                <Button type="button" variant="secondary" aria-label={l.qty <= 1 ? "Remove " + l.name : "One less"} onClick={() => qty(i, l.qty <= 1 ? -left : -1)} className={cx(STEP_BTN, l.qty <= 1 && "bg-red-50 text-red-600 hover:bg-red-100 dark:bg-red-500/10 dark:text-red-500 hover:dark:bg-red-500/20")}>{l.qty <= 1 ? <RiDeleteBinLine className="size-6" aria-hidden="true" /> : <RiSubtractLine className="size-6" aria-hidden="true" />}</Button>
-                <span className="min-w-10 text-center text-xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{l.qty}</span>
-                <Button type="button" variant="secondary" aria-label="One more" onClick={() => qty(i, 1)} className={STEP_BTN}><RiAddLine className="size-6" aria-hidden="true" /></Button></div> : null}
-              <span className={cx("w-20 text-right text-base font-normal tabular-nums",  gone ? "text-gray-500 dark:text-gray-400 line-through" : "text-gray-900 dark:text-gray-50")}>{money(S, +(l.disc || 0) && !gone ? (+l.price || 0) * (+l.qty || 0) : lineNet(l))}</span>
-              {/* the item's discounts, each on its own line across the row (name left, amount right), then the item's total */}
-              {(() => { const f = (+l.price || 0) * (+l.qty || 0);
-                const rows = l.discs?.length ? l.discs.map(d => [d.name + (d.pct || d.rate ? ` (${d.pct || d.rate}%)` : ""), d.pct ? f * d.pct / 100 : +(d.amt || 0)] as [string, number]) : l.disc ? [["Discount" + (l.discPct ? ` (${l.discPct}%)` : ""), +(l.disc || 0)] as [string, number]] : [];
-                if (!rows.length || gone) return null;
-                return <div className="basis-full space-y-0.5 ps-1">{rows.map(([n, a], k) => <div key={k} className="flex justify-between gap-2 text-xs text-emerald-600"><span className="truncate">{n}</span><span className="shrink-0 tabular-nums">−{money(S, a)}</span></div>)}
-                  <div className="flex justify-between gap-2 text-sm font-semibold text-gray-900 dark:text-gray-50"><span>Total</span><span className="tabular-nums">{money(S, lineNet(l))}</span></div></div>; })()}
-            </SwipeRow>; })}
+          {(() => { const dine = otype === "dinein", maxC = Math.max(course, ...cart.map(l => l.course || 1)), heads = dine && maxC > 1;
+            const order = cart.map((_, i) => i).sort((a, b) => (cart[a].course || 1) - (cart[b].course || 1) || a - b);
+            const head = (n: number) => <Button key={"c" + n} type="button" variant="ghost" disabled={ro || !!preview} onClick={() => setCourse(n)}
+              className={cx("flex h-10 w-full justify-start rounded-none border-b border-gray-100 px-4 text-sm font-bold uppercase tracking-wide disabled:text-gray-500 dark:border-gray-900", n === course ? "bg-gray-100 text-gray-900 dark:bg-gray-900 dark:text-gray-50" : "bg-gray-50 text-gray-500 dark:bg-gray-950 dark:text-gray-400")}>
+              Course {n}{n === course && !ro && !preview ? <span className="ms-auto text-xs font-medium normal-case tracking-normal text-blue-600 dark:text-blue-500">New items go here</span> : null}</Button>;
+            const out: React.ReactNode[] = []; let last = 0;
+            order.forEach(i => { const l = cart[i], c = l.course || 1; if (heads) while (last < c) { last++; out.push(head(last)); } out.push(row(l, i)); });
+            if (heads) while (last < maxC) { last++; out.push(head(last)); }
+            if (dine && !ro && !preview && cart.length) out.push(<Button key="addc" type="button" variant="ghost" onClick={() => { setCourse(maxC + (cart.some(l => (l.course || 1) === maxC) ? 1 : 0)); }}
+              className="flex h-11 w-full justify-start rounded-none border-b border-gray-100 bg-gray-50 px-4 text-sm font-semibold text-gray-600 dark:border-gray-900 dark:bg-gray-950 dark:text-gray-400">Add Course</Button>);
+            return out; })()}
+          
           {/* items voided from this order: struck out under the others */}
           {live_eo && st !== "void" ? (live_eo.voidedItems || []).map((l: any, k: number) => <div key={"v" + k} className="flex min-h-[60px] items-center gap-3 border-b border-gray-100 bg-white px-4 py-2.5 dark:border-gray-900 dark:bg-gray-950">
             <span className="min-w-9 text-base font-semibold tabular-nums text-gray-500 dark:text-gray-400 line-through">{l.qty}×</span>

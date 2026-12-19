@@ -82,7 +82,9 @@ function TicketCard({ t, now, onLine, onBump }: { t: Ticket; now: number; onLine
       </div>
       {o.scheduledAt ? <div className="border-b border-gray-100 px-3 py-1.5 text-xs font-medium text-blue-700 dark:border-gray-800 dark:text-blue-400">For {new Date(o.scheduledAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</div> : null}
       <ul className="divide-y divide-gray-100 dark:divide-gray-800">
-        {t.lines.map(l => { const off = l.left === 0; return <li key={l.key}>
+        {/* courses (dine in): the lines course by course, each course under its own heading */}
+        {(() => { const crs = t.lines.some(l => (l.course || 1) > 1); return [...t.lines].sort((a, b) => crs ? (a.course || 1) - (b.course || 1) : 0); })().map((l, n, all) => { const off = l.left === 0, crs = all.some(z => (z.course || 1) > 1), first = crs && (n === 0 || (all[n - 1].course || 1) !== (l.course || 1)); return <li key={l.key}>
+          {first ? <p className="bg-gray-50 px-3 py-1 text-xs font-bold uppercase tracking-wide text-gray-600 dark:bg-gray-800/60 dark:text-gray-300">Course {l.course || 1}</p> : null}
           <button type="button" onClick={() => onLine(l.key)} className="flex w-full items-start gap-3 px-3 py-2.5 text-left active:bg-gray-50 dark:active:bg-gray-800/60">
             <span className={cx("min-w-8 text-base font-bold tabular-nums", off ? "text-gray-400 dark:text-gray-600" : "text-gray-900 dark:text-gray-50")}>{l.left > 0 && l.left < l.qty ? l.left + "/" + l.qty : l.qty}×</span>
             <span className="min-w-0 flex-1"><span className={cx("block text-base font-semibold", off ? "text-gray-400 line-through dark:text-gray-600" : "text-gray-900 dark:text-gray-50")}>{l.name}</span>
