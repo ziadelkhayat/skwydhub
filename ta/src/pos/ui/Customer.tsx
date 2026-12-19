@@ -179,7 +179,7 @@ export function CustomerDialog({ type, types, init, onDone, area, back, onReorde
     </>);
   // on the register it opens in the menu's place like Discount (the cart stays on the left)
   return area
-    ? <Panel area={area} cartOpen={!!goRef} back={back} title="Customer Details" onClose={() => onDone(null)} action={view ? undefined : <Button disabled={need} onClick={go} className="h-12 shrink-0 gap-2 px-6 text-base">Save</Button>}>{view ? <div className="[&_input]:pointer-events-none [&_input]:opacity-60 [&_select]:pointer-events-none [&_select]:opacity-60 [&_[aria-haspopup]]:pointer-events-none">{body}</div> : body}</Panel>
+    ? <Panel area={area} cartOpen={!!goRef} box={goRef ? undefined : 620} top back={back} title="Customer Details" onClose={() => onDone(null)} action={view ? undefined : <Button disabled={need} onClick={go} className="h-12 shrink-0 gap-2 px-6 text-base">Save</Button>}>{view ? <div className="[&_input]:pointer-events-none [&_input]:opacity-60 [&_select]:pointer-events-none [&_select]:opacity-60 [&_[aria-haspopup]]:pointer-events-none">{body}</div> : body}</Panel>
     : <Sheet title="Customer Details" width={1000} onClose={() => onDone(null)} footer={<>
       <span className="flex-1 text-sm text-red-600 dark:text-red-500">{err}</span>
       <Button variant="secondary" className="h-11 min-w-28" onClick={() => onDone(null)}>Cancel</Button><Button className="h-11 min-w-36" onClick={go}>Continue</Button></>}>{body}</Sheet>;

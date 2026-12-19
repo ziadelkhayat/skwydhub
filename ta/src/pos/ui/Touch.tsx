@@ -5,12 +5,13 @@
 import { RiArrowLeftSLine, RiArrowUpLine, RiCheckLine, RiCloseLine, RiDeleteBack2Line, RiDeleteBinLine } from "@remixicon/react";
 import { Button } from "@/components/tremor/Button";
 import { Card } from "@/components/tremor/Card";
-import { Drawer, DrawerBody, DrawerClose, DrawerContent, DrawerDescription, DrawerFooter, DrawerTitle } from "@/components/tremor/Drawer";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/tremor/Dialog";
+import { Drawer, DrawerBody, DrawerContent, DrawerDescription, DrawerFooter, DrawerTitle } from "@/components/tremor/Drawer";
 import { Tabs, TabsList, TabsTrigger } from "@/components/tremor/Tabs";
 import { cx } from "@/components/tremor/utils";
 import { useWinKeys } from "@/lib/win-keys";
 import { SkwydMark } from "@/components/shared/skwyd-logo";
-import { useContext, useMemo, useRef, useState, type ReactNode } from "react";
+import { Children, Fragment, isValidElement, useContext, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { FnBack, menuDrawer, type TIcon, titleIcon, touchUI } from "./touch-lib";
 
@@ -20,33 +21,53 @@ function TitleIcon({ name: N }: { name?: TIcon }) {
     : <N className="size-6 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" />;
 }
 
-export function Panel({ area, title, sub, onClose: close0, action, head, children, className, cartOpen, back: back0, icon }: { area: { cartW: string; top?: number; bottom?: number; bg?: string }; title: ReactNode; sub?: ReactNode; onClose: () => void; action?: ReactNode; head?: ReactNode; children: ReactNode; className?: string; cartOpen?: boolean; back?: string; icon?: TIcon }) {
+export function Panel({ area, title, sub, onClose: close0, action, head, children, className, cartOpen, back: back0, icon, box, top }: { area: { cartW: string; top?: number; bottom?: number; bg?: string }; title: ReactNode; sub?: ReactNode; onClose: () => void; action?: ReactNode; head?: ReactNode; children: ReactNode; className?: string; cartOpen?: boolean; back?: string; icon?: TIcon; box?: number | boolean; top?: boolean }) {
   const fb = useContext(FnBack), back = back0 || (fb ? "Back" : undefined), onClose = !back0 && fb ? fb : close0;
   const d = menuDrawer(area, cartOpen, onClose);
   // one page replacing another (the old one is still on screen while this one is first drawn): the frame stays put and only the content fades in, no flash of the menu
   // focus moves in, Tab stays inside, focus goes back when it closes (Escape: the Drawer). The Drawer's content is drawn a render later, so the hook gets it once it is there
   const [winEl, setWinEl] = useState<HTMLDivElement | null>(null), win = useMemo(() => ({ current: winEl }), [winEl]); useWinKeys(win, onClose);
+  // the head (after the Foodics Cashier app): Cancel (or ‹ Back) on the left in blue, the title in the middle, and on the right its own
+  // controls, or (box / top) the window's Save / Apply / Done as blue text (a red one for Remove / Delete)
+  const inHead = !!(box || top) && !!action;
+  // in the head, Cancel is already on the left: a window's own Cancel button is left out there
+  const flat = (n: ReactNode): ReactNode[] => Children.toArray(n).flatMap(c => isValidElement(c) && c.type === Fragment ? flat((c.props as { children?: ReactNode }).children) : [c]);
+  const headAct = inHead ? flat(action).filter(c => !(isValidElement(c) && (c.props as { children?: ReactNode }).children === "Cancel")) : null;
+  const T = box ? DialogTitle : DrawerTitle, D = box ? DialogDescription : DrawerDescription;
+  const headEl = (
+    <div className={cx("grid grid-cols-[1fr_auto_1fr] items-center gap-x-3 border-b border-gray-200 bg-gray-50 px-3 py-2 dark:border-gray-900 dark:bg-gray-900/60", box ? "rounded-t-lg" : "-mx-6 -mt-6 mb-1 rounded-t-lg")}>
+      <div className="flex min-w-0 items-center">
+        <Button variant="ghost" onClick={onClose} className="h-11 gap-1 px-3 text-base font-medium text-blue-600 hover:bg-transparent dark:text-blue-500 hover:dark:bg-transparent">
+          {back ? <><RiArrowLeftSLine className="-ms-1 size-5" aria-hidden="true" />{back}</> : "Cancel"}</Button>
+      </div>
+      <div className="flex min-w-0 flex-col items-center">
+        <T className="flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-gray-50"><TitleIcon name={titleIcon(title, icon)} /><span className="truncate">{title}</span></T>
+        {sub ? <D className="truncate text-xs text-gray-500 dark:text-gray-400">{sub}</D> : null}
+      </div>
+      <div className={cx("flex min-w-0 items-center justify-end gap-1", inHead && HEAD_ACT)}>{head}{headAct}</div>{/* head: controls beside the title (e.g. the Orders page's dates) */}
+    </div>);
+  // box: a window of its own in the middle of a dimmed screen (as Foodics), so many pixels wide (true: 560)
+  if (box) return (
+    <Dialog open onOpenChange={o => { if (!o) onClose(); }}>
+      <DialogContent ref={setWinEl} data-win tabIndex={-1} aria-describedby={undefined} onOpenAutoFocus={e => e.preventDefault()}
+        className="flex max-h-[88dvh] flex-col gap-0 overflow-hidden p-0 focus-visible:outline-0" style={{ maxWidth: typeof box === "number" ? box : 560, width: "92vw" }}>
+        {headEl}
+        <div data-panel-body className={cx("min-h-0 flex-1 overflow-y-auto p-5", className)}>{children}</div>
+        {action && !inHead ? <div className="flex items-center justify-end gap-3 border-t border-gray-200 p-4 dark:border-gray-900">{action}</div> : null}
+      </DialogContent>
+    </Dialog>);
   // a Tremor Drawer over the menu's place, no overlay: the cart stays in view (menuDrawer: a tap on it closes the window and still does what it touched)
   return (
     <Drawer {...d.root}>
       <DrawerContent {...d.content} ref={setWinEl} data-win tabIndex={-1} aria-describedby={undefined}>
-        {/* the head (after the Foodics Cashier app): Cancel (or ‹ Back) on the left in blue, the title in the middle, its own controls on the right */}
-        <div className="-mx-6 -mt-6 mb-1 grid grid-cols-[1fr_auto_1fr] items-center gap-x-3 rounded-t-lg border-b border-gray-200 bg-gray-50 px-3 py-2 dark:border-gray-900 dark:bg-gray-900/60">
-          <div className="flex min-w-0 items-center">
-            <DrawerClose asChild><Button variant="ghost" className="h-11 gap-1 px-3 text-base font-medium text-blue-600 hover:bg-transparent dark:text-blue-500 hover:dark:bg-transparent">
-              {back ? <><RiArrowLeftSLine className="-ms-1 size-5" aria-hidden="true" />{back}</> : "Cancel"}</Button></DrawerClose>
-          </div>
-          <div className="flex min-w-0 flex-col items-center">
-            <DrawerTitle className="flex items-center gap-2 text-base font-semibold"><TitleIcon name={titleIcon(title, icon)} /><span className="truncate">{title}</span></DrawerTitle>
-            {sub ? <DrawerDescription className="truncate text-xs">{sub}</DrawerDescription> : null}
-          </div>
-          <div className="flex min-w-0 items-center justify-end gap-2">{head}</div>{/* head: controls beside the title (e.g. the Orders page's dates) */}
-        </div>
+        {headEl}
         <DrawerBody data-panel-body className={cx("min-h-0 overflow-y-auto", className)}>{children}</DrawerBody>
-        {action ? <DrawerFooter className="items-center gap-3 [&>button]:h-14 [&>button]:min-w-36 [&>button]:px-7 [&>button]:text-base">{action}</DrawerFooter> : null}
+        {action && !inHead ? <DrawerFooter className="items-center gap-3 [&>button]:h-14 [&>button]:min-w-36 [&>button]:px-7 [&>button]:text-base">{action}</DrawerFooter> : null}
       </DrawerContent>
     </Drawer>);
 }
+// a window's buttons in its head: blue text (red for a destructive one), faded when they can't be used
+const HEAD_ACT = "[&_button]:h-11 [&_button]:min-w-0 [&_button]:border-0 [&_button]:bg-transparent [&_button]:px-3 [&_button]:text-base [&_button]:font-bold [&_button]:text-blue-600 [&_button]:shadow-none [&_button:hover]:bg-blue-50 [&_button:disabled]:bg-transparent [&_button:disabled]:text-gray-400 dark:[&_button]:text-blue-500 dark:[&_button:hover]:bg-blue-500/10 [&_button[class*=bg-red]]:text-red-600 [&_button_svg]:hidden";
 
 /** the main button of a window or page: 56px, rounded */
 // every choice tile (discounts, charges, tags, reasons, theme…) the same fixed size: columns of one width, rows of one height,

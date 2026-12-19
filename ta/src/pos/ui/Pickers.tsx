@@ -21,7 +21,7 @@ export function Sheet({ title, onClose, width = 680, children, footer, back }: {
   const area = useContext(AreaCtx);
   // on the register: in the menu's place (a Tremor Drawer, the cart in view), its buttons in the Drawer's footer
   if (area) return (
-    <Panel area={area} title={title} onClose={onClose} back={back} className="flex flex-col" action={footer}>
+    <Panel area={area} box={Math.max(width, 460)} title={title} onClose={onClose} back={back} className="flex flex-col" action={footer}>
       <div className="mx-auto w-full" style={{ maxWidth: Math.max(width, 420) }}>{children}</div>
     </Panel>);
   return (
@@ -135,7 +135,7 @@ export function ModPicker({ name, basePrice, data, money, onDone, edit, area, on
     </section>); });
   if (area) return (
     // the options open in the menu's place, in the same rounded window as Discount; the cart stays in view
-    <Panel area={area} icon={RiRestaurantLine} title={name} onClose={() => onDone(null)} className="flex flex-col p-0"
+    <Panel area={area} box={680} icon={RiRestaurantLine} title={name} onClose={() => onDone(null)} className="flex flex-col p-0"
       action={<>{onRemove ? <Button variant="destructive" className="h-14 shrink-0 gap-2 rounded-md px-5 text-base" onClick={onRemove}><RiDeleteBinLine className="size-5" aria-hidden="true" />Remove item</Button> : null}
         <Button className="h-14 shrink-0 rounded-md px-7 text-base" disabled={same || missing >= 0} onClick={ok}>{missing >= 0 ? "Pick " + missName + (step ? "" : " · " + money(price() * qty)) : okLbl}</Button></>}>
       {err ? <p className="px-5 pt-3 text-sm text-red-600 dark:text-red-500">{err}</p> : null}
@@ -182,7 +182,7 @@ export function ComboPicker({ name, basePrice, groups, money, onDone, area, edit
     onDone({ picks, qty, note: note.trim() }); };
   const RB = "size-10 shrink-0 rounded-full border-0 p-0";   // a round Tremor Button in the tile's stepper
   return (
-    <Panel area={area} icon={RiRestaurantLine} title={name} sub={"Combo · " + money(basePrice)} onClose={() => onDone(null)} className="flex flex-col p-0"
+    <Panel area={area} box={680} icon={RiRestaurantLine} title={name} sub={"Combo · " + money(basePrice)} onClose={() => onDone(null)} className="flex flex-col p-0"
       action={<>{onRemove ? <Button variant="destructive" className="h-14 shrink-0 gap-2 rounded-md px-5 text-base" onClick={onRemove}><RiDeleteBinLine className="size-5" aria-hidden="true" />Remove item</Button> : null}
         <Button className="h-14 shrink-0 rounded-md px-7 text-base" disabled={missing >= 0} onClick={ok}>{missing >= 0 ? "Pick " + groups[missing].name : (more ? "Next · " : edit ? "Save · " : "Add · ") + money((basePrice + extra()) * qty)}</Button></>}>
       <div className="min-h-0 flex-1 overflow-y-auto p-5">
@@ -302,7 +302,7 @@ export function NumberAsk({ title, initial = "", money, onDone, back }: { title:
   const area = useContext(AreaCtx), ok = v !== "" && !isNaN(+v);
   // on the register: the Discount window's layout (the number and the keypad on the left), Save at the top right
   if (area) return (
-    <Panel area={area} title={title} onClose={() => onDone(null)} back={back} action={<Button disabled={!ok} onClick={() => onDone(+v)} className="h-12 shrink-0 gap-2 px-6 text-base">Save</Button>}>
+    <Panel area={area} box={460} title={title} onClose={() => onDone(null)} back={back} action={<Button disabled={!ok} onClick={() => onDone(+v)} className="h-12 shrink-0 gap-2 px-6 text-base">Save</Button>}>
       <div className="w-[330px] space-y-2.5">
         <PadBubble onKey={key} dot={!!money}><div className="flex h-20 items-center justify-end rounded-lg border-2 border-blue-600 px-5 text-4xl font-semibold tabular-nums text-gray-900 dark:border-blue-500 dark:text-gray-50">{v === "" ? (money ? money(0) : "0") : money && !v.endsWith(".") ? money(+v) : v}</div></PadBubble>
       </div>
@@ -334,7 +334,7 @@ export function LineExtras({ name, unit, qty, note, disc, discPct, money, dec = 
     <PadBubble key={kind} onKey={key} dot={kind === "amt"}><div className="flex h-12 items-center justify-between rounded-md border border-gray-300 px-3 dark:border-gray-800"><span className="text-sm text-gray-500 dark:text-gray-400">Item discount</span><span className="text-lg font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v || "0"}{kind === "pct" ? " %" : ""}</span></div></PadBubble></>;
   if (area) return (
     // in the menu's place like Discount: the quantity, the item's note on the keyboard, and Remove
-    <Panel area={area} icon={RiRestaurantLine} title={name} onClose={() => onDone(null)} className="flex flex-col p-0"
+    <Panel area={area} box={600} icon={RiRestaurantLine} title={name} onClose={() => onDone(null)} className="flex flex-col p-0"
       action={<>{!part && !minQty ? <Button variant="destructive" className="h-14 shrink-0 gap-2 rounded-md px-5 text-base" onClick={() => onDone({ note: n.trim(), remove: true })}><RiDeleteBinLine className="size-5" aria-hidden="true" />Remove item</Button> : null}
         <Button className="h-14 shrink-0 rounded-md px-7 text-base" disabled={q === qty && n.trim() === (note || "").trim() && (noDisc || part === "note" || (+v || 0) === (discPct || disc || 0))} onClick={save}>Save · {money(full - d)}</Button></>}>
       {part !== "disc" ? <NoteQtyBar note={n} setNote={f => setN(f)} qty={q} setQty={f => setQ(f)} minQty={Math.max(1, minQty)} noQty /> : null}
