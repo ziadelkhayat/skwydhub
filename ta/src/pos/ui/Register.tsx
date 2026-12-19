@@ -1,7 +1,6 @@
 "use no memo"; // the POS code relies on checks the React Compiler would skip (it treats x! as never null), so it runs without the compiler
 // The sale screen, from Tremor: the cart on the left (a third of the screen), the menu on the right (action buttons, search, 6×3 tiles),
 // the bottom bar: Functions, Orders, Tables, Pickup & Delivery, New. Same rules as the Android POS it replaces.
-import { SkwydMark } from "@/components/shared/skwyd-logo";
 import { ArchiveArrowUp, Clock3, LayoutGrid, Plus, BadgePercent, Ban, ChefHat, CircleDollarSign, CirclePause, Printer, StickyNote, Tags, Undo2 } from "lucide-react";
 import { RiAddLine, RiTimeLine, RiArrowDownSLine, RiArrowLeftSLine, RiBarChartBoxLine, RiCloseLine, RiComputerLine, RiDeleteBinLine, RiEBike2Line, RiLogoutBoxRLine, RiMoonLine, RiPriceTag3Line, RiRefreshLine, RiRestaurant2Line, RiRouteLine, RiGiftLine, RiSafe2Line, RiShoppingBasket2Line, RiShoppingBagLine, RiStickyNoteLine, RiStore2Line, RiSubtractLine, RiSunLine, RiUserLine, RiVolumeMuteLine, RiVolumeUpLine } from "@remixicon/react";
 import { Badge } from "@/components/tremor/Badge";
@@ -726,8 +725,8 @@ const NavB = ({ icon: Ic, label, onClick, n, pre }: { icon: React.ComponentType<
   <Button type="button" variant="ghost" onClick={() => { pre?.(); onClick(); }} className="relative h-full flex-auto gap-2.5 px-2 text-sm font-bold uppercase tracking-wide text-gray-800 dark:text-gray-200">
     <Ic className="size-6 shrink-0 text-blue-600 dark:text-blue-500" strokeWidth={2.25} aria-hidden="true" />{label}
     {n ? <Badge variant="error" className="absolute right-3 top-1.5 min-w-6 justify-center tabular-nums">{n}</Badge> : null}</Button>);
-// Home: the skwyd mark, as Foodics puts its own logo there
-const HomeMark = ({ className }: { className?: string }) => <span className={cx("[--sk-mark:var(--color-blue-600)] dark:[--sk-mark:var(--color-blue-500)]", className)}><SkwydMark markClass="size-full" /></span>;
+// Home: a bold blue "S" for skwyd, where the Foodics Cashier app puts its own mark
+const HomeMark = ({ className }: { className?: string }) => <span aria-hidden="true" className={cx("flex items-center justify-center text-[26px] font-bold leading-none text-blue-600 dark:text-blue-500", className)}>S</span>;
 
 // a menu tile: a Tremor card with the photo across its top (cropped to fit), the name on up to 3 lines and the price in blue;
 // without a photo: a small tinted initial, the name larger and the price under it (same size, so the grid and motion stay put)
