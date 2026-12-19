@@ -241,10 +241,11 @@ export function VariantPicker({ name, setName, list, money, onDone }: { name: st
 /** a keypad of Tremor buttons */
 export function NumPad({ onKey, dot }: { onKey: (k: string) => void; dot?: boolean }) {
   const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", dot ? "." : "c", "0", "b"];
-  // finger-sized square keys, Tremor blue with white numbers; the same pad everywhere (POS and Call Center), as wide as its column so it lines up with the buttons under it
-  return <div className="mx-auto grid w-full max-w-[min(330px,40dvh)] grid-cols-3 gap-2.5">{/* shrinks with a short screen so the window never scrolls */}{keys.map(k => <Button type="button" key={k} variant={k === "c" || k === "b" ? "ghost" : "primary"} aria-label={k === "c" ? "Clear" : k === "b" ? "Delete" : k} onClick={() => onKey(k)}
-    className={cx("aspect-square h-auto w-full rounded-lg p-0 text-2xl font-semibold", (k === "c" || k === "b") && "text-gray-700 dark:text-gray-300")}>
-    {k === "b" ? <RiDeleteBack2Line className="size-7" aria-hidden="true" /> : k === "c" ? <span className="text-base font-medium">Clear</span> : k}</Button>)}</div>;
+  // finger-sized square keys, white with light numbers (after the Foodics Cashier app); the same pad everywhere (POS and Call Center),
+  // as wide as its column so it lines up with the buttons under it
+  return <div className="mx-auto grid w-full max-w-[min(330px,40dvh)] grid-cols-3 gap-2.5">{/* shrinks with a short screen so the window never scrolls */}{keys.map(k => <Button type="button" key={k} variant="secondary" aria-label={k === "c" ? "Clear" : k === "b" ? "Delete" : k} onClick={() => onKey(k)}
+    className="aspect-square h-auto w-full rounded-lg border-gray-200 p-0 text-2xl font-normal text-gray-700 shadow-xs active:bg-gray-100 dark:border-gray-800 dark:text-gray-200 dark:active:bg-gray-900">
+    {k === "b" ? <RiDeleteBack2Line className="size-7" aria-hidden="true" /> : k === "c" ? <span className="text-xl">C</span> : k}</Button>)}</div>;
 }
 
 // a number box with its keypad in a bubble just under it (not a keypad fixed on the screen):

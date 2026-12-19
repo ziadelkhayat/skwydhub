@@ -18,9 +18,9 @@ export function Keypad({ onKey, disabled, round }: { onKey: (k: string) => void;
   return (
     <div className="grid w-[min(330px,40dvh)] grid-cols-3 gap-2.5">
       {keys.map(k => (
-        <Button key={k} type="button" variant={k === "c" || k === "b" ? "ghost" : "primary"} disabled={disabled} onClick={() => onKey(k)} aria-label={k === "c" ? "Clear" : k === "b" ? "Delete" : k}
-          className="aspect-square h-auto w-full rounded-lg text-2xl font-semibold">
-          {k === "b" ? <RiDeleteBack2Line className="size-6" aria-hidden="true" /> : k === "c" ? <span className="text-base font-medium">Clear</span> : k}
+        <Button key={k} type="button" variant="secondary" disabled={disabled} onClick={() => onKey(k)} aria-label={k === "c" ? "Clear" : k === "b" ? "Delete" : k}
+          className="aspect-square h-auto w-full rounded-lg border-gray-200 text-2xl font-normal text-gray-700 shadow-xs active:bg-gray-100 dark:border-gray-800 dark:text-gray-200 dark:active:bg-gray-900">
+          {k === "b" ? <RiDeleteBack2Line className="size-6" aria-hidden="true" /> : k === "c" ? <span className="text-xl">C</span> : k}
         </Button>))}
     </div>
   );

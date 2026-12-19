@@ -30,14 +30,17 @@ export function Panel({ area, title, sub, onClose: close0, action, head, childre
   return (
     <Drawer {...d.root}>
       <DrawerContent {...d.content} ref={setWinEl} data-win tabIndex={-1} aria-describedby={undefined}>
-        <div className="flex items-start justify-between gap-x-4 border-b border-gray-200 pb-4 dark:border-gray-900">
-          <div className="mt-1 flex min-w-0 flex-col gap-y-1">
-            {back ? <Button variant="ghost" className="-ms-3 h-12 w-fit gap-1.5 px-3 text-base" onClick={onClose}><RiArrowLeftSLine className="size-5" aria-hidden="true" />{back}</Button> : null}
-            <DrawerTitle className="flex items-center gap-2 text-xl"><TitleIcon name={titleIcon(title, icon)} /><span className="truncate">{title}</span></DrawerTitle>
-            {sub ? <DrawerDescription className="truncate text-sm">{sub}</DrawerDescription> : null}
+        {/* the head (after the Foodics Cashier app): Cancel (or ‹ Back) on the left in blue, the title in the middle, its own controls on the right */}
+        <div className="-mx-6 -mt-6 mb-1 grid grid-cols-[1fr_auto_1fr] items-center gap-x-3 rounded-t-lg border-b border-gray-200 bg-gray-50 px-3 py-2 dark:border-gray-900 dark:bg-gray-900/60">
+          <div className="flex min-w-0 items-center">
+            <DrawerClose asChild><Button variant="ghost" className="h-11 gap-1 px-3 text-base font-medium text-blue-600 hover:bg-transparent dark:text-blue-500 hover:dark:bg-transparent">
+              {back ? <><RiArrowLeftSLine className="-ms-1 size-5" aria-hidden="true" />{back}</> : "Cancel"}</Button></DrawerClose>
           </div>
-          {head ? <div className="ms-auto flex shrink-0 items-center gap-2">{head}</div> : null}{/* head: controls beside the title (e.g. the Orders page's dates) */}
-          <DrawerClose asChild><Button variant="ghost" aria-label="Close" className="size-12 shrink-0 p-0"><RiCloseLine className="size-6" aria-hidden="true" /></Button></DrawerClose>
+          <div className="flex min-w-0 flex-col items-center">
+            <DrawerTitle className="flex items-center gap-2 text-base font-semibold"><TitleIcon name={titleIcon(title, icon)} /><span className="truncate">{title}</span></DrawerTitle>
+            {sub ? <DrawerDescription className="truncate text-xs">{sub}</DrawerDescription> : null}
+          </div>
+          <div className="flex min-w-0 items-center justify-end gap-2">{head}</div>{/* head: controls beside the title (e.g. the Orders page's dates) */}
         </div>
         <DrawerBody data-panel-body className={cx("min-h-0 overflow-y-auto", className)}>{children}</DrawerBody>
         {action ? <DrawerFooter className="items-center gap-3 [&>button]:h-14 [&>button]:min-w-36 [&>button]:px-7 [&>button]:text-base">{action}</DrawerFooter> : null}
