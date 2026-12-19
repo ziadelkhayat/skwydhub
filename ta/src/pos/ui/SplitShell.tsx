@@ -4,25 +4,18 @@ import { SkwydLogo } from "@/components/shared/skwyd-logo";
 import { useEffect, useState, type ReactNode } from "react";
 
 export function SplitShell({ store, foot, children }: { store?: string; foot?: string; children: ReactNode }) {
+  // the sign-in and activation screens, after the Foodics Cashier app: one column in the middle of a light grey screen (the logo, then
+  // the screen's own content), the account, brand and store small in the bottom corner, the time in the top corner
   const [now, setNow] = useState(() => new Date());
   useEffect(() => { const t = setInterval(() => setNow(new Date()), 30000); return () => clearInterval(t); }, []);
-  const h = now.getHours(), hi = h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
   const time = now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true });
   return (
-    <div className="flex h-full overflow-hidden bg-white text-gray-900 dark:bg-gray-950 dark:text-gray-50">
-      <aside className="flex w-[42%] shrink-0 flex-col justify-between bg-blue-600 p-10 text-white">
-        <span />
-        {/* the logo, large, in the middle of the panel with the greeting and the clock under it */}
-        <div className="flex flex-col items-center text-center">
-          <SkwydLogo white label="pos" markClass="h-20 w-[72px]" wordClass="h-[72px] w-auto" />
-          <div className="mt-12">
-          <p className="text-3xl font-semibold leading-tight">{hi}</p>
-          {store ? <p className="mt-1 text-lg text-white/80">{store}</p> : null}
-          <p className="mt-6 text-5xl font-semibold leading-none tabular-nums">{time}</p>
-        </div>
-        </div>
-        <p className="text-center text-sm text-white/70">{foot || ""}</p>
-      </aside>
-      <main className="flex min-w-0 flex-1 flex-col items-center justify-center gap-3 overflow-hidden p-6">{children}</main>
+    <div className="relative flex h-full flex-col items-center justify-center gap-3 overflow-hidden bg-gray-100 p-6 text-gray-900 dark:bg-gray-950 dark:text-gray-50">
+      <p className="absolute end-6 top-5 text-sm tabular-nums text-gray-500 dark:text-gray-400">{time}</p>
+      <SkwydLogo label="pos" markClass="h-14 w-[50px]" wordClass="h-[50px] w-auto" />
+      <div className="mt-4 flex flex-col items-center gap-3">{children}</div>
+      <div className="absolute bottom-5 start-6 text-xs leading-5 text-gray-500 dark:text-gray-400">
+        {(foot || "").split(" · ").concat(store ? store.split(" · ") : []).filter(Boolean).map(l => <p key={l}>{l}</p>)}
+      </div>
     </div>);
 }

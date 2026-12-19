@@ -24,13 +24,13 @@ export function Lock() {
     }
   };
   return (
-    <SplitShell store={[brand?.name, branch?.name].filter(Boolean).join(" · ")} foot={[(device as any)?.name, acct ? "Account " + acct : ""].filter(Boolean).join(" · ")}>
-      <h1 className="text-2xl font-semibold">Enter Your PIN</h1>
+    <SplitShell foot={[acct ? "Account " + acct : "", brand?.name, branch?.name, (device as any)?.name].filter(Boolean).join(" · ")}>
+      <h1 className="text-base font-medium text-gray-500 dark:text-gray-400">Enter your login PIN</h1>
       <Dots n={pin.length} navy />
       <p className="min-h-5 text-sm text-red-600 dark:text-red-500" aria-live="polite">{err}</p>{/* a wrong PIN: it says so */}
       <Keypad onKey={press} round />
-      <Button variant="light" disabled={syncing} onClick={() => { setSyncing(true); reload(); setTimeout(() => setSyncing(false), 1500); }}
-        className="mt-1 h-12 gap-1.5 px-4 text-base">
+      <Button variant="secondary" disabled={syncing} onClick={() => { setSyncing(true); reload(); setTimeout(() => setSyncing(false), 1500); }}
+        className="mt-1 h-14 w-[min(300px,38dvh)] gap-1.5 rounded-lg border-0 bg-white px-4 text-base font-normal text-gray-700 shadow-xs active:bg-gray-200 dark:bg-gray-900 dark:text-gray-200">
         <RiRefreshLine aria-hidden="true" className={cx("size-4", syncing && "animate-spin")} />{syncing ? "Syncing…" : "Sync Users"}</Button>
     </SplitShell>
   );

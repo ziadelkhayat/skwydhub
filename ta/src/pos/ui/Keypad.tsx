@@ -6,14 +6,14 @@ import { cx } from "@/components/tremor/utils";
 
 export function Keypad({ onKey, disabled, round }: { onKey: (k: string) => void; disabled?: boolean; round?: boolean }) {
   const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "c", "0", "b"];
-  // round: the sign-in and activation screens: Tremor blue keys with white numbers. Clear and ⌫ are grey text
+  // round: the sign-in and activation screens (after Foodics): white square keys on the grey screen, light numbers; Clear and ⌫ the same keys
   if (round) return (
-    <div className="grid w-[min(330px,40dvh)] grid-cols-3 gap-2.5">{/* square keys; sign-in and activation use this same pad, shrinking on a short screen so neither scrolls;, the same size as the keypads in the windows (Discount…) */}
-      {keys.map(k => { const fn = k === "c" || k === "b"; return (
-        <Button key={k} type="button" variant={fn ? "ghost" : "primary"} disabled={disabled} onClick={() => onKey(k)} aria-label={k === "c" ? "Clear" : k === "b" ? "Delete" : k}
-          className={cx("aspect-square h-auto w-full rounded-lg p-0", fn ? "text-base font-medium text-gray-700 dark:text-gray-300" : "text-2xl font-medium")}>
-          {k === "b" ? <RiDeleteBack2Line className="size-7" aria-hidden="true" /> : k === "c" ? "Clear" : k}
-        </Button>); })}
+    <div className="grid w-[min(300px,38dvh)] grid-cols-3 gap-3">
+      {keys.map(k => (
+        <Button key={k} type="button" variant="secondary" disabled={disabled} onClick={() => onKey(k)} aria-label={k === "c" ? "Clear" : k === "b" ? "Delete" : k}
+          className={cx("aspect-square h-auto w-full rounded-lg border-0 bg-white p-0 font-normal text-gray-700 shadow-xs active:bg-gray-200 dark:bg-gray-900 dark:text-gray-200 dark:active:bg-gray-800", k === "c" ? "text-xl" : "text-2xl")}>
+          {k === "b" ? <RiDeleteBack2Line className="size-6" aria-hidden="true" /> : k === "c" ? "C" : k}
+        </Button>))}
     </div>);
   return (
     <div className="grid w-[min(330px,40dvh)] grid-cols-3 gap-2.5">
