@@ -25,7 +25,7 @@ import { cx } from "@/portal/dashboard/src/lib/utils";
 import { bizToday } from "@/skwyd/ui/date-lib";
 import { count, cutFor, daysBetween, iso, money, useBiz, useSummary, type Summary as S } from "../lib";
 
-type Metric = { title: string; type: "currency" | "unit"; of: (s: S) => number; at?: (p: Record<string, number>) => number; to: string };
+type Metric = { title: string; type: "currency" | "unit"; of: (s: S) => number; at?: (p: Record<string, number>) => number; to: string; /** a line under the figure */ sub?: (s: any) => string };
 const METRICS: Metric[] = [
   { title: "Orders", type: "unit", of: s => +s.orders || 0, at: p => +p.n || 0, to: "/orders" },
   { title: "Net Sales", type: "currency", of: s => +s.net || 0, at: p => +p.net || 0, to: "/reports/sales-reports/sales" },
@@ -35,6 +35,8 @@ const METRICS: Metric[] = [
   { title: "Return Amount", type: "currency", of: s => +s.refunds?.v || 0, at: p => +p.ret || 0, to: "/reports/business-reports/voids" },
   { title: "Void Amount", type: "currency", of: s => (+s.voids?.v || 0) + (+(s as any).voidItems || 0), to: "/reports/business-reports/voids" },
   { title: "Discount Amount", type: "currency", of: s => +s.discount || 0, at: p => +p.disc || 0, to: "/reports/sales-reports/discounts" },
+  { title: "Active Orders", type: "unit", of: s => +s.open || 0, to: "/orders", sub: s => s.activeTotal == null ? "" : "Total " + money(s.activeTotal) },
+  { title: "Tax Amount", type: "currency", of: s => +s.tax || 0, to: "/reports/business-reports/taxes" },
 ];
 const VIEWS: [string, string][] = [["general", "General"], ["stores", "Stores"], ["inventory", "Inventory"], ["callcenter", "Call center"], ["kitchen", "Kitchen"]];
 const fmt = (m: Metric, v: number) => m.type === "currency" ? money(v) : count(v);
@@ -57,6 +59,7 @@ export default function Summary() {
   const oneDay = from === to;
   const chA = useCharges(from, to, ids, tz, cut, ready), chB = useCharges(cmp?.[0] || "", cmp?.[1] || "", ids, tz, cut, ready && !!cmp);
   const chg = { cur: chA, old: chB };
+  const actA = useOpenTotal(from, to, ids, tz, cut, ready), actB = useOpenTotal(cmp?.[0] || "", cmp?.[1] || "", ids, tz, cut, ready && !!cmp);
 
   // one point per day (per hour when one day is picked), the comparison lined up by position
   const series = useMemo(() => {
@@ -87,7 +90,7 @@ export default function Summary() {
         {cur.error && <p className="mt-6 text-sm text-red-600 dark:text-red-500">{cur.error}</p>}
         {view === "general" && <dl className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2">
           {METRICS.map(m => {
-            const C0 = S0 ? { ...S0, charges: chg.cur } : null, C1 = old.data ? { ...old.data, charges: chg.old } : null;
+            const C0 = S0 ? { ...S0, charges: chg.cur, activeTotal: actA } : null, C1 = old.data ? { ...old.data, charges: chg.old, activeTotal: actB } : null;
             const v = C0 ? m.of(C0 as S) : 0, pv = C1 ? m.of(C1 as S) : 0, ev = pv ? ((v - pv) / Math.abs(pv)) * 100 : 0;
             const data = series && m.at ? series.labels.map((l, i) => ({ date: l, [m.title]: m.at!(series.a[i]), ...(cmp ? { Previous: m.at!(series.b[i] || {}) } : {}) })) : [];
             return (
@@ -97,6 +100,7 @@ export default function Summary() {
                   <Link to={m.to} className="shrink-0 text-sm text-blue-600 hover:underline dark:text-blue-500">View report</Link>
                 </div>
                 <dd className="mt-2 text-2xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{S0 && (m.title !== "Charges" || chg.cur != null) ? fmt(m, v) : "—"}</dd>
+                {m.sub && C0 && m.sub(C0) && <p className="text-sm text-gray-500">{m.sub(C0)}</p>}
                 {cmp && C1 && <p className="text-sm text-gray-500">from {fmt(m, pv)}</p>}
                 {data.length > 0 && <LineChart className="mt-4 h-24" data={data} index="date" colors={["blue", "gray"]} startEndOnly valueFormatter={x => fmt(m, x as number)}
                   showYAxis={false} showLegend={false} categories={cmp ? [m.title, "Previous"] : [m.title]} autoMinValue />}
@@ -223,6 +227,20 @@ function useCharges(from: string, to: string, ids: string[] | null, tz: string, 
           if (ids) q = q.in("branch_id", ids.length ? ids : ["-"]);
           const { data, error } = await q; if (error) throw error; t += (data || []).reduce((a: number, o: any) => a + (+o.charges_total || 0), 0); if ((data || []).length < 1000) break; }
         if (!off) setRes({ key, v: t }); } catch { if (!off) setRes({ key, v: null }); } })();
+    return () => { off = true; }; }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  return res.key === key ? res.v : null;
+}
+
+/** the period's orders not closed yet (pending or active): their total, for the Active Orders card */
+function useOpenTotal(from: string, to: string, ids: string[] | null, tz: string, cut: number, on: boolean) {
+  const key = on && from ? JSON.stringify(["open", from, to, ids, tz, cut]) : "";
+  const [res, setRes] = useState<{ key: string; v: number | null }>({ key: "", v: null });
+  useEffect(() => { if (!key) return; let off = false;
+    void (async () => { try { const A = dayStart(from, tz, cut).toISOString(), B = dayStart(addDay(to, 1), tz, cut).toISOString();
+        let q: any = sb.from("orders").select("total").in("status", ["pending", "active"]).gte("created_at", A).lt("created_at", B).limit(5000);
+        if (ids) q = q.in("branch_id", ids.length ? ids : ["-"]);
+        const { data, error } = await q; if (error) throw error;
+        if (!off) setRes({ key, v: (data || []).reduce((a: number, o: any) => a + (+o.total || 0), 0) }); } catch { if (!off) setRes({ key, v: null }); } })();
     return () => { off = true; }; }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
   return res.key === key ? res.v : null;
 }

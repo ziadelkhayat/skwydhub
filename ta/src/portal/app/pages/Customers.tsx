@@ -70,7 +70,7 @@ export default function Customers() {
         <DelButton on={tab === "deleted"} n={gone?.length || 0} err={rErr} set={v => { setTab(v ? "deleted" : "all"); setPage(1); }} />
       </div>
       <div className="mt-4 space-y-3 sm:mt-6 lg:mt-10">
-        <div className="flex w-full flex-col gap-2 sm:w-fit sm:flex-row sm:items-center">
+        <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center">
           {tab !== "deleted" && <Select value={tab} onValueChange={v => { setTab(v); setPage(1); }}><SelectTrigger className="w-full py-1.5 sm:w-48"><SelectValue /></SelectTrigger>
             <SelectContent>{TABS.map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent></Select>}
           {tab !== "deleted" && <FilterPanel values={pv} onApply={v => { setPv(v); setPage(1); }} fields={CUST_FILTERS} />}

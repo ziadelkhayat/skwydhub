@@ -75,15 +75,15 @@ export function ListTable<T>({ columns, data, search, searchPlaceholder = "Searc
       <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-x-6">
         <div className="flex w-full flex-col gap-2 sm:w-fit sm:flex-row sm:items-center">
           {toolbar}
-          {(fields.length > 0 || bs?.many.brands || (bsScope !== "brand" && bs?.many.stores)) && <FilterPanel fields={fields} values={pv} onApply={setPv} bs={bs} scope={bsScope} />}
           {search && <Searchbar type="search" placeholder={searchPlaceholder} value={term} onChange={e => { setTerm(e.target.value); setSearch(e.target.value); }} className="w-full sm:max-w-[250px] sm:[&>input]:h-[30px]" />}
           {isFiltered && <Button variant="ghost" onClick={() => { table.resetColumnFilters(); setTerm(""); }} className="border border-gray-200 px-2 font-semibold text-blue-600 sm:border-none sm:py-1 dark:border-gray-800 dark:text-blue-500">Clear filters</Button>}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex w-full items-center justify-end gap-2 sm:w-auto">
           {io && !io.exportOnly && <Button variant="secondary" onClick={() => setImp(true)} className="gap-x-2 px-2 py-1.5 text-sm sm:text-xs"><RiUploadLine className="size-4 shrink-0" aria-hidden="true" />Import</Button>}
           {(exportName || io) && <Button variant="secondary" onClick={exportCsv} className="gap-x-2 px-2 py-1.5 text-sm sm:text-xs"><RiDownloadLine className="size-4 shrink-0" aria-hidden="true" />Export</Button>}
           {imp && io && <ImportDialog io={io} onClose={() => setImp(false)} />}
           <ViewOptions table={table} />
+          {(fields.length > 0 || bs?.many.brands || (bsScope !== "brand" && bs?.many.stores)) && <FilterPanel fields={fields} values={pv} onApply={setPv} bs={bs} scope={bsScope} />}
         </div>
       </div>
       <div className="relative overflow-hidden overflow-x-auto">

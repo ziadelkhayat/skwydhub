@@ -22,7 +22,7 @@ export function FilterPanel<T>({ fields, values, onApply, bs, scope = "both", al
   const set = (k: string, v: string | string[]) => setD(x => ({ ...x, [k]: v }));
   return (
     <Drawer open={open} onOpenChange={show}>
-      <Button variant="secondary" className="gap-2 py-1.5" onClick={() => show(true)}><RiFilter3Line className="-ml-0.5 size-4" aria-hidden="true" />Filter{n > 0 && <Badge variant="default">{n}</Badge>}</Button>
+      <Button variant="secondary" className="order-last ms-auto shrink-0 gap-2 py-1.5" onClick={() => show(true)}>{/* at the right edge of its row, everywhere */}<RiFilter3Line className="-ml-0.5 size-4" aria-hidden="true" />Filter{n > 0 && <Badge variant="default">{n}</Badge>}</Button>
       <DrawerContent className="sm:max-w-md">
         <DrawerHeader><DrawerTitle>Filter</DrawerTitle></DrawerHeader>
         <DrawerBody className="-mx-6 space-y-5 overflow-y-auto px-6">
