@@ -1,7 +1,8 @@
 "use no memo"; // the POS code relies on checks the React Compiler would skip (it treats x! as never null), so it runs without the compiler
 // The sale screen, from Tremor: the cart on the left (a third of the screen), the menu on the right (action buttons, search, 6×3 tiles),
 // the bottom bar: Functions, Orders, Tables, Pickup & Delivery, New. Same rules as the Android POS it replaces.
-import { RiAddLine, RiTimeLine, RiArrowDownSLine, RiArrowGoBackLine, RiArrowLeftSLine, RiBarChartBoxLine, RiCloseLine, RiComputerLine, RiDeleteBinLine, RiEBike2Line, RiFileListLine, RiForbidLine, RiHome5Line, RiLogoutBoxRLine, RiMoneyDollarCircleLine, RiMoonLine, RiPauseCircleLine, RiPercentLine, RiPriceTag3Line, RiPrinterLine, RiRefreshLine, RiRestaurant2Line, RiRouteLine, RiGiftLine, RiSafe2Line, RiShoppingBasket2Line, RiShoppingBagLine, RiStickyNoteLine, RiStore2Line, RiSubtractLine, RiSunLine, RiTableLine, RiUserLine, RiVolumeMuteLine, RiVolumeUpLine, type RemixiconComponentType } from "@remixicon/react";
+import { ArchiveArrowUp, BadgePercent, Ban, ChefHat, CircleDollarSign, CirclePause, Printer, StickyNote, Tags, Undo2 } from "lucide-react";
+import { RiAddLine, RiTimeLine, RiArrowDownSLine, RiArrowLeftSLine, RiBarChartBoxLine, RiCloseLine, RiComputerLine, RiDeleteBinLine, RiEBike2Line, RiFileListLine, RiHome5Line, RiLogoutBoxRLine, RiMoonLine, RiPriceTag3Line, RiRefreshLine, RiRestaurant2Line, RiRouteLine, RiGiftLine, RiSafe2Line, RiShoppingBasket2Line, RiShoppingBagLine, RiStickyNoteLine, RiStore2Line, RiSubtractLine, RiSunLine, RiTableLine, RiUserLine, RiVolumeMuteLine, RiVolumeUpLine, type RemixiconComponentType } from "@remixicon/react";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
 import { RadioCardGroup, RadioCardIndicator, RadioCardItem } from "@/components/tremor/RadioCardGroup";
@@ -496,7 +497,8 @@ export function Register() {
 
   // the top buttons follow the order: new, saved (open), done, or returned / voided
   const st = live_eo?.status, unsent = cart.some(l => l.qty > (l.saved || 0)), noTable = otype === "dinein" && !table.trim();
-  const BTN: Record<string, RemixiconComponentType> = { Print: RiPrinterLine, Kitchen: RiRestaurant2Line, Hold: RiPauseCircleLine, Retrieve: RiArrowGoBackLine, Discount: RiPercentLine, Charges: RiMoneyDollarCircleLine, Notes: RiStickyNoteLine, Tags: RiPriceTag3Line, Void: RiForbidLine, Return: RiArrowGoBackLine };
+  // the top buttons' icons: thin-line icons (lucide) as on the Foodics Cashier app, which Remix doesn't have (a chef's hat, two tags)
+  const BTN: Record<string, React.ComponentType<{ className?: string; strokeWidth?: number; "aria-hidden"?: boolean | "true" }>> = { Print: Printer, Kitchen: ChefHat, Hold: CirclePause, Retrieve: ArchiveArrowUp, Discount: BadgePercent, Charges: CircleDollarSign, Notes: StickyNote, Tags: Tags, Void: Ban, Return: Undo2 };
   const allowPct = can(S, cashier, "pos_disc_pct") || can(S, cashier, "pos_discount"), allowAmt = can(S, cashier, "pos_disc_amount") || can(S, cashier, "pos_discount");
   // Discount shows only when it can be used: the role allows it, a discount is set for this store and order type, and there are items (or one is already on)
   const canDisc = (allowPct || allowAmt) && (cart.length > 0 || !!disc);   // a custom % / amount is always there for a role that allows it, as on the Android POS
@@ -660,8 +662,8 @@ export function Register() {
         {/* the top buttons (after the Foodics Cashier app, in Tremor blue): solid squares across the menu, always in the same places,
             faded when they can't be used now */}
         <div className="grid grid-cols-9 gap-2">
-          {MAIN.map(a => <Button key={a} variant="primary" className={cx("relative aspect-square h-auto w-full flex-col gap-1.5 rounded-lg p-0 text-sm font-medium disabled:opacity-40", pop === a && "ring-[3px] ring-blue-300 dark:ring-blue-700")} disabled={!actOn(a)} onClick={() => { setDlg(null); setFromFn(false); void action(a); }}>
-            {(() => { const BI = BTN[a]; return <BI aria-hidden="true" className="size-7" />; })()}{a}
+          {MAIN.map(a => <Button key={a} variant="primary" className={cx("relative aspect-square h-auto w-full flex-col gap-1 rounded-lg p-0 text-sm font-bold disabled:opacity-40", pop === a && "ring-[3px] ring-blue-300 dark:ring-blue-700")} disabled={!actOn(a)} onClick={() => { setDlg(null); setFromFn(false); void action(a); }}>
+            {(() => { const BI = BTN[a]; return <BI aria-hidden="true" strokeWidth={1.5} className="size-9" />; })()}{a}
             {a === "Retrieve" && heldN ? <Badge variant="error" className="absolute -right-1.5 -top-1.5 min-w-6 justify-center tabular-nums">{heldN}</Badge> : null}</Button>)}
         </div>
         {/* search: a tap opens the keyboard under it; Close hides it */}
