@@ -6,6 +6,7 @@ import "../index.css";
 import { StoreProvider } from "./lib/store";
 import { PosApp } from "./ui/PosApp";
 import { applyTheme } from "./lib/theme";
+import "@fontsource-variable/quicksand";   // the font of the whole system (Quicksand), kept with the app so it also works offline
 
 applyTheme();   // Light, Dark or System, as set in Home
 

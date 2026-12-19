@@ -3,6 +3,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "../index.css";
 import Track from "./Track";
+import "@fontsource-variable/quicksand";   // the font of the whole system (Quicksand), kept with the app so it also works offline
 
 const mq = matchMedia("(prefers-color-scheme: dark)");
 mq.addEventListener("change", e => document.documentElement.classList.toggle("dark", e.matches));

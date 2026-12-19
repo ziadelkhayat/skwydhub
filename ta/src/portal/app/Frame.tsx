@@ -58,8 +58,8 @@ function NavList({ mobile, wrap }: { mobile?: boolean; wrap?: (el: ReactNode) =>
               const on = isOn(pathname, it);
               const link = (
                 <Link to={it.href} aria-current={on ? "page" : undefined}
-                  className={cx(on ? "text-blue-600 dark:text-blue-400" : "text-gray-700 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-50",
-                    "flex items-center gap-x-2.5 rounded-md px-2 py-1.5 font-medium transition hover:bg-gray-100 dark:hover:bg-gray-900", mobile ? "text-base sm:text-sm" : "text-sm", focusRing)}>
+                  className={cx(on ? "bg-gray-200/80 font-semibold text-gray-900 dark:bg-gray-800 dark:text-gray-50" : "font-medium text-gray-700 hover:bg-gray-200/50 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-900 dark:hover:text-gray-50",
+                    "flex items-center gap-x-2.5 rounded-md px-2 py-1.5 transition", mobile ? "text-base sm:text-sm" : "text-sm", focusRing)}>
                   <it.icon className={cx("shrink-0", mobile ? "size-5" : "size-4")} aria-hidden="true" />{it.name}
                 </Link>
               );
@@ -135,7 +135,7 @@ export default function Frame() {
       <div className="mx-auto max-w-(--breakpoint-2xl)">
         {/* sidebar: always shown and fixed on the left, at every screen size (as Foodics) */}
         <nav className="fixed inset-y-0 z-50 flex w-40 flex-col sm:w-56 lg:w-72">
-          <aside className="flex grow flex-col gap-y-5 overflow-y-auto border-r border-gray-200 bg-white p-2 sm:p-4 dark:border-gray-800 dark:bg-gray-950">
+          <aside className="flex grow flex-col gap-y-5 overflow-y-auto border-r border-gray-200 bg-gray-100 p-2 sm:p-4 dark:border-gray-800 dark:bg-gray-925">{/* grey, as Foodics; the open page on a darker grey */}
             <Business />
             <NavList />
             <div className="mt-auto"><Me /></div>

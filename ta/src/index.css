@@ -28,7 +28,7 @@ layer(base);
   --animate-drawer-slide-out-left: drawerSlideOutLeft 150ms ease-in forwards;
 
   /* Tremor: Inter on Tailwind's default theme (Tajawal for Arabic) */
-  --font-sans: Inter, Tajawal, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Quicksand Variable", Tajawal, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 
   /* Tremor Raw animations (tailwind.config keyframes moved to v4 @theme) */
   --animate-hide: hide 150ms cubic-bezier(0.16, 1, 0.3, 1);
@@ -169,7 +169,7 @@ layer(base);
 [dir="rtl"] select:not([multiple]):not([size]) { background-position: left 0.5rem center; }
 
 /* the POS look (after the Foodics Cashier app, in Tremor blue): a thin rounded font, a light grey floor, white panels that float on it */
-html.pos, html.pos body, html.pos :is(button, input, textarea, select) { font-family: Quicksand, Tajawal, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+html.pos :is(button, input, textarea, select) { font-family: inherit; }
 
 /* the POS: toasts sit bottom right, above the bottom bar, so they never cover a window's Save / Apply / Complete Sale */
 .pos [role="region"] > ol { top: auto; bottom: 76px; }
@@ -215,7 +215,7 @@ html.dark { color-scheme: dark; }
   --color-blue-800: color-mix(in oklab, var(--acc) 56%, black);
   --color-blue-900: color-mix(in oklab, var(--acc) 42%, black);
   --color-blue-950: color-mix(in oklab, var(--acc) 28%, black);
-  font-family: Inter, "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
+  font-family: "Quicksand Variable", "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
   -webkit-tap-highlight-color: transparent;
 }
 .order-app.warm {

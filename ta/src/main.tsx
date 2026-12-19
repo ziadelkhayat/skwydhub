@@ -1,5 +1,6 @@
 import { lazy, StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
+import "@fontsource-variable/quicksand";   // the font of the whole system (Quicksand), kept with the app so it also works offline
 
 // admin.skwydhub.com (and dev.admin) opens the Skwyd Hub admin; ?admin=1 opens it on any address, ?admin=0 goes back to the portal
 (() => { const p = new URLSearchParams(location.search).get("admin"); try { if (p === "1") localStorage.setItem("skwydAdmin", "1"); else if (p === "0") localStorage.removeItem("skwydAdmin"); } catch { /* private mode */ } })();
