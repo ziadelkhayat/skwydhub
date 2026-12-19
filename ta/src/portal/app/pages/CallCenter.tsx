@@ -2,6 +2,8 @@
 // pickup and delivery orders) in columns: Drafts, Pending, Active, Done, Declined. Live, filtered by store, business date
 // and user, as the old board. New order opens the cart (the customer is picked there); an order opens in the call center order screen,
 // on the order screen (CcOrder).
+import { FilterPanel } from "../ui/FilterPanel";
+import type { PanelValues } from "../ui/filter-lib";
 import { Info } from "../ui/Info";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
@@ -16,7 +18,6 @@ import { bizDayAt } from "@/skwyd/pages/orders-lib";
 import { Badge } from "@/portal/dashboard/src/components/Badge";
 import { Button } from "@/portal/dashboard/src/components/Button";
 import { Card } from "@/portal/dashboard/src/components/Card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/portal/dashboard/src/components/Select";
 import { cx } from "@/portal/dashboard/src/lib/utils";
 import { DateField } from "../ui/Form";
 import { Err } from "../ui/Sections";
@@ -31,9 +32,11 @@ const camel = (r: any) => { const o: any = {}; for (const [k, v] of Object.entri
 export default function CallCenter() {
   const stores = useCol("branches") || [], brands = useCol("brands") || [], sets = useCol("settings") || [], users = useCol("users") || [], roles = useCol("roles") || [], closes = useCol("day_closes") || [];
   const { staff } = useAuth(), nowT = useNow(), nav = useNavigate();
-  const [store, setStore] = useState("all"), [date, setDate] = useState(""), [user, setUser] = useState("all"), [rows, setRows] = useState<any[]>([]), [tick, setTick] = useState(0), [err, setErr] = useState("");
+  const [pv, setPv] = useState<PanelValues>({}), [date, setDate] = useState(""), [rows, setRows] = useState<any[]>([]), [tick, setTick] = useState(0), [err, setErr] = useState("");
   // the business day: a store's day starts at its day start (or the company's day end); a store that ended its day early starts the next one then
   const tz = tzOf(sets.find(x => x.id === "company"));
+  // the Filter button: users, brands, stores (several of each)
+  const fUsers = (pv.users as string[]) || [], fBrands = (pv.brands as string[]) || [], fStores = (pv.stores as string[]) || [], store = fStores.length === 1 ? fStores[0] : "all";
   const cut = (bid?: string) => cutOf(stores.find(b => b.id === bid)?.settings?.dayStart || (sets.find(x => x.id === "company") as any)?.dayEnd);
   const bizDate = (t: any, bid?: string) => bizDayAt(+new Date(t), bid, tz, cut(bid), closes);
   const day = date || bizDate(new Date(nowT), store === "all" ? undefined : store);
@@ -53,7 +56,7 @@ export default function CallCenter() {
   const route = (bid: string) => (sets.find(x => x.id === "brand_" + bid) as any)?.webOrderRoute || (sets.find(x => x.id === "company") as any)?.webOrderRoute || "branch";
   const ccWeb = (o: any) => o.channel === "callcenter" || (o.channel === "pos" && ["pickup", "delivery"].includes(o.type)) || o.status === "review" || route(o.brandId) === "callcenter";
   const byUser = (o: any, n: string) => o.agent === n || o.agent === String(n).split(/\s+/)[0];
-  const list = rows.filter(o => ccWeb(o) && bizDate(o.createdAt, o.branchId) === (date || bizDate(new Date(nowT), o.branchId)) && (store === "all" || o.branchId === store) && (user === "all" || byUser(o, user)));
+  const list = rows.filter(o => ccWeb(o) && bizDate(o.createdAt, o.branchId) === (date || bizDate(new Date(nowT), o.branchId)) && (!fStores.length || fStores.includes(o.branchId)) && (!fBrands.length || fBrands.includes(o.brandId || stores.find(b => b.id === o.branchId)?.brandId)) && (!fUsers.length || fUsers.some(u => byUser(o, u))));
   const colOf = (k: string) => list.filter(o => k === "active" ? o.status === "active" : k === "pending" ? ["pending", "review"].includes(o.status) : o.status === k);
   // the store answered a change sent from the call center (an edit or void of an accepted order): shown until closed
   const [seen, setSeen] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem("skwyd_er_seen") || "[]"); } catch { return []; } });
@@ -75,11 +78,11 @@ export default function CallCenter() {
         <Button className="gap-2" onClick={goNew}><RiCustomerService2Line className="-ml-1 size-4" aria-hidden="true" />New order</Button>
       </div>
       <div className="mt-6 flex flex-wrap items-center gap-2">
-        <Select value={store} onValueChange={setStore}><SelectTrigger className="w-full sm:w-52" aria-label="Store"><SelectValue /></SelectTrigger>
-          <SelectContent><SelectItem value="all">All stores</SelectItem>{stores.filter(b => live(b) && b.active !== false).map(b => <SelectItem key={b.id} value={b.id}>{String(b.name)}</SelectItem>)}</SelectContent></Select>
         <div className="w-full sm:w-48"><DateField value={date || today} onChange={x => setDate(x && x !== today ? x : "")} /></div>
-        <Select value={user} onValueChange={setUser}><SelectTrigger className="w-full sm:w-52" aria-label="User"><SelectValue /></SelectTrigger>
-          <SelectContent><SelectItem value="all">All users</SelectItem>{agents.map(n => <SelectItem key={n} value={n}>{n}</SelectItem>)}</SelectContent></Select>
+        <FilterPanel values={pv} onApply={setPv} fields={[
+          { id: "users", label: "Users", type: "choice", options: agents.map(n => [n, n] as [string, string]), get: () => "" },
+          { id: "brands", label: "Brands", type: "choice", options: brands.filter(live).map(b => [b.id, String(b.name)] as [string, string]), get: () => "" },
+          { id: "stores", label: "Stores", type: "choice", options: stores.filter(b => live(b) && b.active !== false && (!fBrands.length || fBrands.includes(b.brandId))).map(b => [b.id, String(b.name)] as [string, string]), get: () => "" }]} />
         {date && <Button variant="ghost" onClick={() => setDate("")}>Back to today</Button>}
       </div>
       <Err t={err} />
