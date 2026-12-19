@@ -29,14 +29,14 @@ type Metric = { title: string; type: "currency" | "unit"; of: (s: S) => number; 
 const METRICS: Metric[] = [
   { title: "Orders", type: "unit", of: s => +s.orders || 0, at: p => +p.n || 0, to: "/orders" },
   { title: "Net Sales", type: "currency", of: s => +s.net || 0, at: p => +p.net || 0, to: "/reports/sales-reports/sales" },
+  { title: "Taxes", type: "currency", of: s => +s.tax || 0, at: p => +p.tax || 0, to: "/reports/business-reports/taxes" },
   { title: "Net Payments", type: "currency", of: s => +s.payments || 0, at: p => +p.pay || 0, to: "/reports/sales-reports/payments" },
   { title: "Average Check", type: "currency", of: s => (+s.orders ? (+s.net || 0) / +s.orders : 0), at: p => (+p.n ? (+p.net || 0) / +p.n : 0), to: "/reports/sales-reports/sales" },
-  { title: "Charges", type: "currency", of: s => +(s as any).charges || 0, to: "/reports/sales-reports/sales" },
+  { title: "Active Orders", type: "unit", of: s => +s.open || 0, at: p => +p.act || 0, to: "/orders", sub: s => s.activeTotal == null ? "" : "Total " + money(s.activeTotal) },
+  { title: "Charges", type: "currency", of: s => +(s as any).charges || 0, at: p => +p.chg || 0, to: "/reports/sales-reports/sales" },
+  { title: "Discounts", type: "currency", of: s => +s.discount || 0, at: p => +p.disc || 0, to: "/reports/sales-reports/discounts" },
   { title: "Return Amount", type: "currency", of: s => +s.refunds?.v || 0, at: p => +p.ret || 0, to: "/reports/business-reports/voids" },
-  { title: "Void Amount", type: "currency", of: s => (+s.voids?.v || 0) + (+(s as any).voidItems || 0), to: "/reports/business-reports/voids" },
-  { title: "Discount Amount", type: "currency", of: s => +s.discount || 0, at: p => +p.disc || 0, to: "/reports/sales-reports/discounts" },
-  { title: "Active Orders", type: "unit", of: s => +s.open || 0, to: "/orders", sub: s => s.activeTotal == null ? "" : "Total " + money(s.activeTotal) },
-  { title: "Tax Amount", type: "currency", of: s => +s.tax || 0, to: "/reports/business-reports/taxes" },
+  { title: "Voids", type: "currency", of: s => (+s.voids?.v || 0) + (+(s as any).voidItems || 0), at: p => +p.vd || 0, to: "/reports/business-reports/voids" },
 ];
 const VIEWS: [string, string][] = [["general", "General"], ["stores", "Stores"], ["inventory", "Inventory"], ["callcenter", "Call center"], ["kitchen", "Kitchen"]];
 const fmt = (m: Metric, v: number) => m.type === "currency" ? money(v) : count(v);
@@ -61,14 +61,18 @@ export default function Summary() {
   const chg = { cur: chA, old: chB };
   const actA = useOpenTotal(from, to, ids, tz, cut, ready), actB = useOpenTotal(cmp?.[0] || "", cmp?.[1] || "", ids, tz, cut, ready && !!cmp);
 
+  // tax, charges, voids and active orders per hour / day (the summary has no points for them), from the orders
+  const xA = useOrderPts(from, to, ids, tz, cut, ready), xB = useOrderPts(cmp?.[0] || "", cmp?.[1] || "", ids, tz, cut, ready && !!cmp);
+
   // one point per day (per hour when one day is picked), the comparison lined up by position
   const series = useMemo(() => {
     if (!cur.data || !from || !to) return null;
-    const pts = (s: S | null, keys: (string | number)[], hours: boolean) => keys.map(k => (hours ? s?.hours?.find(x => +x.h === k) : s?.days?.find(x => String(x.d).slice(0, 10) === k)) as Record<string, number> | undefined || {});
-    if (oneDay) { const H = Array.from({ length: 24 }, (_, h) => h); return { labels: H.map(h => `${String(h).padStart(2, "0")}:00`), a: pts(cur.data, H, true), b: pts(old.data, H, true) }; }
+    const pts = (s: S | null, x: Map<string, Record<string, number>> | null, keys: (string | number)[], hours: boolean) => keys.map(k => ({
+      ...((hours ? s?.hours?.find(y => +y.h === k) : s?.days?.find(y => String(y.d).slice(0, 10) === k)) as Record<string, number> | undefined || {}), ...(x?.get(String(k)) || {}) }));
+    if (oneDay) { const H = Array.from({ length: 24 }, (_, h) => h); return { labels: H.map(h => `${String(h).padStart(2, "0")}:00`), a: pts(cur.data, xA, H, true), b: pts(old.data, xB, H, true) }; }
     const A = daysBetween(from, to), B = cmp ? daysBetween(cmp[0], cmp[1]) : [];
-    return { labels: A.map(label), a: pts(cur.data, A, false), b: pts(old.data, B, false) };
-  }, [cur.data, old.data, from, to, oneDay, cmp?.[0], cmp?.[1]]); // eslint-disable-line react-hooks/exhaustive-deps
+    return { labels: A.map(label), a: pts(cur.data, xA, A, false), b: pts(old.data, xB, B, false) };
+  }, [cur.data, old.data, xA, xB, from, to, oneDay, cmp?.[0], cmp?.[1]]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const S0 = cur.data;
   const storeName = (id: string) => String(stores.find(s => String(s.id) === String(id))?.name || "Store");
@@ -96,11 +100,12 @@ export default function Summary() {
             return (
               <Card key={m.title} className={cx("p-4 transition", !S0 && "animate-pulse")}>
                 <div className="flex items-center justify-between gap-2">
-                  <dt className="flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-50">{m.title}{cmp && S0 && <Badge variant={getBadgeType(ev)}>{pct(ev)}</Badge>}</dt>
-                  <Link to={m.to} className="shrink-0 text-sm text-blue-600 hover:underline dark:text-blue-500">View report</Link>
+                  <dt className="flex min-w-0 items-center gap-2 whitespace-nowrap text-sm font-semibold text-gray-900 dark:text-gray-50"><span className="truncate">{m.title}</span>{cmp && S0 && <Badge variant={getBadgeType(ev)}>{pct(ev)}</Badge>}</dt>
+                  <Link to={m.to} className="shrink-0 text-xs text-blue-600 sm:text-sm hover:underline dark:text-blue-500">View report</Link>
                 </div>
                 <dd className="mt-2 text-2xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{S0 && (m.title !== "Charges" || chg.cur != null) ? fmt(m, v) : "—"}</dd>
-                {m.sub && C0 && m.sub(C0) && <p className="text-sm text-gray-500">{m.sub(C0)}</p>}
+                {/* every card keeps the line under the figure, so they all line up */}
+                <p className="min-h-5 text-sm text-gray-500">{m.sub && C0 ? m.sub(C0) : ""}</p>
                 {cmp && C1 && <p className="text-sm text-gray-500">from {fmt(m, pv)}</p>}
                 {data.length > 0 && <LineChart className="mt-4 h-24" data={data} index="date" colors={["blue", "gray"]} startEndOnly valueFormatter={x => fmt(m, x as number)}
                   showYAxis={false} showLegend={false} categories={cmp ? [m.title, "Previous"] : [m.title]} autoMinValue />}
@@ -227,6 +232,31 @@ function useCharges(from: string, to: string, ids: string[] | null, tz: string, 
           if (ids) q = q.in("branch_id", ids.length ? ids : ["-"]);
           const { data, error } = await q; if (error) throw error; t += (data || []).reduce((a: number, o: any) => a + (+o.charges_total || 0), 0); if ((data || []).length < 1000) break; }
         if (!off) setRes({ key, v: t }); } catch { if (!off) setRes({ key, v: null }); } })();
+    return () => { off = true; }; }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  return res.key === key ? res.v : null;
+}
+
+/** points for the cards the summary has none for: tax and charges of closed sales (by when they closed), voided orders and orders
+ *  still pending or active (by when they were opened). Keyed by the hour ("0"–"23") when one day is picked, otherwise by business day */
+function useOrderPts(from: string, to: string, ids: string[] | null, tz: string, cut: number, on: boolean) {
+  const key = on && from ? JSON.stringify(["pts", from, to, ids, tz, cut]) : "";
+  const [res, setRes] = useState<{ key: string; v: Map<string, Record<string, number>> | null }>({ key: "", v: null });
+  useEffect(() => { if (!key) return; let off = false;
+    void (async () => { try {
+      const days = daysBetween(from, to), starts = days.map(d => +dayStart(d, tz, cut)), A = new Date(starts[0]).toISOString(), B = dayStart(addDay(to, 1), tz, cut).toISOString(), end = +new Date(B);
+      const hr = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: tz || undefined });
+      const at = (t: string) => { const n = +new Date(t); if (!(n >= starts[0] && n < end)) return null; if (from === to) return String(+hr.format(n));
+        let i = 0; while (i + 1 < starts.length && starts[i + 1] <= n) i++; return days[i]; };
+      const m = new Map<string, Record<string, number>>(), add = (k: string | null, f: string, v: number) => { if (k == null || !v) return; const r = m.get(k) || {}; r[f] = (r[f] || 0) + v; m.set(k, r); };
+      const sel = "status,tax,total,charges_total,created_at,closed_at";
+      for (const [col, sts] of [["closed_at", ["closed"]], ["created_at", ["void", "pending", "active"]]] as [string, string[]][]) {
+        for (let i = 0; i < 20; i++) { let q: any = sb.from("orders").select(sel).in("status", sts).gte(col, A).lt(col, B).range(i * 1000, i * 1000 + 999);
+          if (ids) q = q.in("branch_id", ids.length ? ids : ["-"]);
+          const { data, error } = await q; if (error) throw error;
+          for (const o of data || []) { if (o.status === "closed") { const k = at(o.closed_at); add(k, "tax", +o.tax || 0); add(k, "chg", +o.charges_total || 0); }
+            else if (o.status === "void") add(at(o.created_at), "vd", +o.total || 0); else add(at(o.created_at), "act", 1); }
+          if ((data || []).length < 1000) break; } }
+      if (!off) setRes({ key, v: m }); } catch { if (!off) setRes({ key, v: new Map() }); } })();
     return () => { off = true; }; }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
   return res.key === key ? res.v : null;
 }
