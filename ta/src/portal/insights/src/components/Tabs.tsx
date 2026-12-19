@@ -101,7 +101,8 @@ const TabsTrigger = React.forwardRef<
   return (
     <TabsPrimitives.Trigger
       ref={forwardedRef}
-      className={cx(getVariantStyles(variant), focusRing, className)}
+      // portal: the focus outline stays inside the tab (it overlapped the next one) and isn't drawn after a tap on touch screens
+      className={cx(getVariantStyles(variant), focusRing, "outline-offset-[-2px] [@media(hover:none)]:focus-visible:outline-0", className)}
       {...props}
     >
       {children}
