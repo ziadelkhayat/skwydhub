@@ -119,6 +119,12 @@ export function Register() {
     const n0 = Math.max(guests || 0, ...cart.map(z => z.seat || 0));
     const v = await ask<number | null>(done => <SeatPick n={n0} cur={l.seat || 0} onDone={done} />); if (v == null) return;
     setCart(c => c.map((y, j) => (j !== i ? y : v ? { ...y, seat: v } : (({ seat: _s, ...z }) => z)(y)))); };
+  // a timed hold on an item (as Foodics): it goes to the kitchen so many minutes from now (the ticket prints then on the tablet that
+  // took the order, and the kitchen screen shows it then); 0 takes the hold off
+  const holdFor = async (i: number) => { const l = cart[i]; if (!l) return;
+    const left = l.holdUntil ? Math.max(0, Math.ceil((+new Date(l.holdUntil) - Date.now()) / 60000)) : 0;
+    const v = await ask<number | null>(done => <NumberAsk title={"Hold " + l.name + " (minutes)"} initial={left ? String(left) : ""} onDone={done} />); if (v == null) return;
+    setCart(c => c.map((y, j) => (j !== i ? y : v > 0 ? { ...y, holdUntil: new Date(Date.now() + Math.round(v) * 60000).toISOString() } : (({ holdUntil: _h, ...z }) => z)(y)))); };
   // Fire: the course's items go to the kitchen now (its ticket prints, the kitchen screen shows them); on a saved order it is saved at once
   const fire = async (n: number) => {
     const c2 = cart.map(l => ((l.course || 1) === n && l.held ? (({ held: _h, ...z }) => z)(l) : l)), fired = cart.filter(l => (l.course || 1) === n && l.held);
@@ -402,7 +408,7 @@ export function Register() {
     if (kind === "receipt" && !can(S, cashier, live_eo?.status === "closed" ? "pos_reprint" : "pos_print_check")) return say("Your role doesn't allow printing this.");
     const now = new Date().toISOString(), o: any = live_eo && ro ? live_eo : { ...(live_eo || { no: "", createdAt: now }), ...(no ? { no } : {}), ...fields(), ...(live_eo ? { customerName: live_eo.customerName, phone: live_eo.phone } : {}), rounding: t.rnd };
     const items = (kind === "kitchen" && live_eo && !ro ? cart.filter(l => l.qty > (l.saved || 0)).map(({ saved, uid: _u, ...l }) => ({ ...l, qty: +(l.qty - (saved || 0)).toFixed(3) })) : o.items)
-      .filter((i: any) => kind !== "kitchen" || !i.held);   // a held course goes to the kitchen when it's fired
+      .filter((i: any) => kind !== "kitchen" || (!i.held && !(i.holdUntil && +new Date(i.holdUntil) > Date.now())));   // a held course goes to the kitchen when it's fired, a timed hold when its time comes
     const r = await printJob(device!, kind, pr => { if (kind === "receipt") return receiptText(S, branch, o); const its = items.filter((i: any) => printerHas(S, pr, i)); return its.length ? kitchenText({ ...o, items: its }, S, branch?.brandId) : null; });
     if (r.preview != null) return setDlg(<Sheet title={kind === "receipt" ? "Receipt (preview)" : "Kitchen ticket (preview)"} width={440} onClose={() => setDlg(null)}><pre className="whitespace-pre-wrap font-mono text-xs text-gray-900 dark:text-gray-50">{r.preview}</pre></Sheet>);
     if (r.bad.length) setDlg(<Sheet title="Printing failed" width={460} onClose={() => setDlg(null)}><p className="whitespace-pre-line text-sm text-red-600 dark:text-red-500">{r.bad.join("\n")}</p></Sheet>);
@@ -533,7 +539,7 @@ export function Register() {
       { k: "Notes", on: !l.saved, go: async () => { closePop(); setLineOn(i); try { await lineExtras(i); } finally { setLineOn(null); } } },
       { k: "Delete", on: !sentL, go: () => { off(); dropLine(l.uid); } },
       { k: "Seat", on: otype === "dinein", go: () => { void seatFor(i); } },
-      { k: "Spacer2", on: false, go: () => {} },
+      { k: "Hold", on: !sentL, go: () => { void holdFor(i); } },
       { k: "−", big: true, on: intQ && (l.qty > 1 || !sentL), go: () => { if (l.qty <= 1 && !l.saved) off(); void qty(i, -1); } },
       { k: "+", big: true, on: intQ && !l.giftCard, go: () => qty(i, 1) },
     ]; })();
@@ -566,6 +572,7 @@ export function Register() {
               <Button type="button" variant="ghost" aria-label={l.name} className="block min-w-0 flex-1 h-auto whitespace-normal rounded-none border-0 p-0 text-left text-[length:inherit] font-normal text-inherit shadow-none transition-none hover:bg-transparent dark:text-inherit dark:hover:bg-transparent">
                 <span className="line-clamp-2 text-base font-normal text-gray-900 dark:text-gray-50"><span className={gone ? "text-gray-500 dark:text-gray-400 line-through" : ""}>{l.name}</span>{tag ? <Tag t={tag} /> : null}</span>
                 {otype === "dinein" && (l.seat || cart.some(z => z.seat)) ? <span className="mt-0.5 block"><span className="rounded bg-gray-200 px-1.5 py-0.5 text-xs font-medium text-gray-700 dark:bg-gray-800 dark:text-gray-300">{l.seat ? "Seat " + l.seat : "Table"}</span></span> : null}
+                {l.holdUntil && +new Date(l.holdUntil) > Date.now() ? <span className="mt-0.5 block"><span className="rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-500/15 dark:text-amber-400">On hold until {new Date(l.holdUntil).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span></span> : null}
                 {/* the modifiers one under the other, each with its price on the right */}
                 {(l.options || []).length ? optRows(l.options!).map((o, k) => <span key={k} className="flex gap-2 ps-3 text-xs text-gray-500 dark:text-gray-400"><span className="flex-1 truncate">{"+ " + (o.n > 1 ? o.n + " x " : "") + o.name}</span>{o.price ? <span>+{money(S, o.price)}</span> : null}</span>)
                   : l.mods && !l.note ? <span className="block ps-3 text-xs text-gray-500 dark:text-gray-400">{l.mods}</span> : null}
@@ -585,6 +592,14 @@ export function Register() {
                   <div className="flex justify-between gap-2 text-sm font-semibold text-gray-900 dark:text-gray-50"><span>Total</span><span className="tabular-nums">{money(S, lineNet(l))}</span></div></div>; })()}
             </SwipeRow>;
   };
+  // timed holds: every 20 seconds, the items of this tablet's open orders whose hold time has come print in the kitchen and lose the hold
+  useEffect(() => { const t0 = setInterval(() => { const now = Date.now();
+    for (const o of S.orders) { if (o.deviceId !== device!.id || o.status !== "active" || o.deleted) continue;
+      const due = (o.items || []).filter((i: any) => i.holdUntil && +new Date(i.holdUntil) <= now); if (!due.length) continue;
+      write("orders", o.id, { items: (o.items || []).map((i: any) => (i.holdUntil && +new Date(i.holdUntil) <= now ? (({ holdUntil: _h, ...z }) => z)(i) : i)), updatedAt: new Date().toISOString() });
+      const its = due.filter((i: any) => !i.held).map(({ holdUntil: _h, ...i }: any) => i);
+      if (its.length) void printJob(device!, "kitchen", pr => { const l = its.filter((i: any) => printerHas(S, pr, i)); return l.length ? kitchenText({ ...o, items: l }, S, branch?.brandId) : null; }); }
+  }, 20000); return () => clearInterval(t0); }, [S, device, branch, write]);
   fnRef.current = fnPage;
   return (
     <AreaCtx.Provider value={area}>

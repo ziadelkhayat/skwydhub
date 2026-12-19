@@ -36,7 +36,7 @@ export function tickets(S: Data, device: Row, st: Station | null, now: number) {
     if (!start || now - start > HOURS * 3600000) continue;
     if (o.scheduledAt && +new Date(o.scheduledAt) - now > 30 * 60000) { later++; continue; }   // a later order comes up 30 minutes before its time
     const k: StKds = o.kds?.[stKey] || {}, dn = k.done || {};
-    const its = (Array.isArray(o.items) ? o.items : []).filter((i: any) => !i.held && takes(S, st, i));   // a course held until the waiter fires it isn't in the kitchen yet
+    const its = (Array.isArray(o.items) ? o.items : []).filter((i: any) => !i.held && !(i.holdUntil && +new Date(i.holdUntil) > now) && takes(S, st, i));   // an item on a timed hold comes up when its time is reached   // a course held until the waiter fires it isn't in the kitchen yet
     const voided = o.status === "void", group = (l: any[]) => { const out: Line[] = [];
       for (const i of l) { const key = lineKey(i), z = out.find(y => y.key === key); if (z) z.qty += +i.qty || 1; else out.push({ key, ...label(i), left: 0 }); }
       out.forEach(z => { z.left = Math.max(0, z.qty - (+dn[z.key] || 0)); }); return out; };
