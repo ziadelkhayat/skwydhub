@@ -1,8 +1,9 @@
 "use no memo"; // the POS code relies on checks the React Compiler would skip (it treats x! as never null), so it runs without the compiler
 // The sale screen, from Tremor: the cart on the left (a third of the screen), the menu on the right (action buttons, search, 6×3 tiles),
 // the bottom bar: Functions, Orders, Tables, Pickup & Delivery, New. Same rules as the Android POS it replaces.
-import { ArchiveArrowUp, BadgePercent, Ban, ChefHat, CircleDollarSign, CirclePause, Printer, StickyNote, Tags, Undo2 } from "lucide-react";
-import { RiAddLine, RiTimeLine, RiArrowDownSLine, RiArrowLeftSLine, RiBarChartBoxLine, RiCloseLine, RiComputerLine, RiDeleteBinLine, RiEBike2Line, RiFileListLine, RiHome5Line, RiLogoutBoxRLine, RiMoonLine, RiPriceTag3Line, RiRefreshLine, RiRestaurant2Line, RiRouteLine, RiGiftLine, RiSafe2Line, RiShoppingBasket2Line, RiShoppingBagLine, RiStickyNoteLine, RiStore2Line, RiSubtractLine, RiSunLine, RiTableLine, RiUserLine, RiVolumeMuteLine, RiVolumeUpLine, type RemixiconComponentType } from "@remixicon/react";
+import { SkwydMark } from "@/components/shared/skwyd-logo";
+import { ArchiveArrowUp, Clock3, LayoutGrid, Plus, BadgePercent, Ban, ChefHat, CircleDollarSign, CirclePause, Printer, StickyNote, Tags, Undo2 } from "lucide-react";
+import { RiAddLine, RiTimeLine, RiArrowDownSLine, RiArrowLeftSLine, RiBarChartBoxLine, RiCloseLine, RiComputerLine, RiDeleteBinLine, RiEBike2Line, RiLogoutBoxRLine, RiMoonLine, RiPriceTag3Line, RiRefreshLine, RiRestaurant2Line, RiRouteLine, RiGiftLine, RiSafe2Line, RiShoppingBasket2Line, RiShoppingBagLine, RiStickyNoteLine, RiStore2Line, RiSubtractLine, RiSunLine, RiUserLine, RiVolumeMuteLine, RiVolumeUpLine } from "@remixicon/react";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
 import { RadioCardGroup, RadioCardIndicator, RadioCardItem } from "@/components/tremor/RadioCardGroup";
@@ -503,7 +504,7 @@ export function Register() {
   // the top buttons follow the order: new, saved (open), done, or returned / voided
   const st = live_eo?.status, unsent = cart.some(l => l.qty > (l.saved || 0)), noTable = otype === "dinein" && !table.trim();
   // the top buttons' icons: thin-line icons (lucide) as on the Foodics Cashier app, which Remix doesn't have (a chef's hat, two tags)
-  const BTN: Record<string, React.ComponentType<{ className?: string; strokeWidth?: number; "aria-hidden"?: boolean | "true" }>> = { Print: Printer, Kitchen: ChefHat, Hold: CirclePause, Retrieve: ArchiveArrowUp, Discount: BadgePercent, Charges: CircleDollarSign, Notes: StickyNote, Tags: Tags, Void: Ban, Return: Undo2 };
+  const BTN: Record<string, React.ComponentType<{ className?: string; strokeWidth?: number | string; "aria-hidden"?: boolean | "true" | "false" }>> = { Print: Printer, Kitchen: ChefHat, Hold: CirclePause, Retrieve: ArchiveArrowUp, Discount: BadgePercent, Charges: CircleDollarSign, Notes: StickyNote, Tags: Tags, Void: Ban, Return: Undo2 };
   const allowPct = can(S, cashier, "pos_disc_pct") || can(S, cashier, "pos_discount"), allowAmt = can(S, cashier, "pos_disc_amount") || can(S, cashier, "pos_discount");
   // Discount shows only when it can be used: the role allows it, a discount is set for this store and order type, and there are items (or one is already on)
   const canDisc = (allowPct || allowAmt) && (cart.length > 0 || !!disc);   // a custom % / amount is always there for a role that allows it, as on the Android POS
@@ -693,12 +694,12 @@ export function Register() {
               : <Tile key={it.id + k} name={it.name} img={it.imageUrl} oos={prodOos(x, it)} snap={k % (COLS * rows) < COLS} sub={it.pricingMethod === "open" ? "Open price" : (kidsOf(x, it).length ? "From " : "") + money(S, tilePrice(x, it))} onClick={() => add(it)} />)}
           </div>
         </div>
-        <Card asChild className="mb-4 box-border flex h-[60px] shrink-0 gap-1.5 overflow-hidden p-1"><nav ref={navRef} data-bottom-bar>
-          <NavB pre={closePop} icon={RiHome5Line} label="Home" onClick={fnPage} />
-          <NavB pre={closePop} icon={RiFileListLine} label="Orders" onClick={() => setDlg(<OrdersList x={x} area={area} onOpen={o => openFrom(o, true)} onClose={() => setDlg(null)} />)} />
-          <NavB pre={closePop} icon={RiTableLine} label="Tables" onClick={tablesPage} />
+        <Card asChild className="mb-2 box-border flex h-[60px] shrink-0 gap-1.5 overflow-hidden rounded-lg border-0 p-1 shadow-xs dark:ring-1 dark:ring-gray-900"><nav ref={navRef} data-bottom-bar>
+          <NavB pre={closePop} icon={HomeMark} label="Home" onClick={fnPage} />
+          <NavB pre={closePop} icon={Clock3} label="Orders" onClick={() => setDlg(<OrdersList x={x} area={area} onOpen={o => openFrom(o, true)} onClose={() => setDlg(null)} />)} />
+          <NavB pre={closePop} icon={LayoutGrid} label="Tables" onClick={tablesPage} />
           <NavB pre={closePop} icon={RiRouteLine} label="Pickup & Delivery" onClick={pdBoard} n={pdN} />
-          <NavB pre={closePop} icon={RiAddLine} label="New" onClick={() => { setDlg(null); setFromFn(false); setKb(false); setCat(""); reset(); }} />{/* New: every page closes, back to the menu */}
+          <NavB pre={closePop} icon={Plus} label="New" onClick={() => { setDlg(null); setFromFn(false); setKb(false); setCat(""); reset(); }} />{/* New: every page closes, back to the menu */}
         </nav></Card>
       </main>
       {pop === "Tags" ? <TagsPop S={S} init={tagInit} area={area} onDone={tagsDone} />
@@ -720,10 +721,13 @@ export function Register() {
 
 const Sum = ({ l, r }: { l: string; r: string }) => <div className="flex justify-between"><span>{l}</span><span className="tabular-nums">{r}</span></div>;
 // a button of the bottom bar: the icon over its label, 68px high
-const NavB = ({ icon: Ic, label, onClick, n, pre }: { icon: RemixiconComponentType; label: string; onClick: () => void; n?: number; pre?: () => void }) => (
-  <Button type="button" variant="ghost" onClick={() => { pre?.(); onClick(); }} className="h-full flex-auto gap-2 px-2 text-gray-700 dark:text-gray-300">
-    <Ic className="size-6 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" />{label}
+// a bottom bar button (after the Foodics Cashier app): the icon in Tremor blue, the label in small bold capitals
+const NavB = ({ icon: Ic, label, onClick, n, pre }: { icon: React.ComponentType<{ className?: string; strokeWidth?: number | string; "aria-hidden"?: boolean | "true" | "false" }>; label: string; onClick: () => void; n?: number; pre?: () => void }) => (
+  <Button type="button" variant="ghost" onClick={() => { pre?.(); onClick(); }} className="relative h-full flex-auto gap-2.5 px-2 text-sm font-bold uppercase tracking-wide text-gray-800 dark:text-gray-200">
+    <Ic className="size-6 shrink-0 text-blue-600 dark:text-blue-500" strokeWidth={2.25} aria-hidden="true" />{label}
     {n ? <Badge variant="error" className="absolute right-3 top-1.5 min-w-6 justify-center tabular-nums">{n}</Badge> : null}</Button>);
+// Home: the skwyd mark, as Foodics puts its own logo there
+const HomeMark = ({ className }: { className?: string }) => <span className={cx("[--sk-mark:var(--color-blue-600)] dark:[--sk-mark:var(--color-blue-500)]", className)}><SkwydMark markClass="size-full" /></span>;
 
 // a menu tile: a Tremor card with the photo across its top (cropped to fit), the name on up to 3 lines and the price in blue;
 // without a photo: a small tinted initial, the name larger and the price under it (same size, so the grid and motion stay put)
