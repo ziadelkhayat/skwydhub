@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { RiArchive2Line, RiArrowLeftLine, RiCloseLine, RiDeleteBinLine, RiEBike2Line, RiFileList3Line, RiForbidLine, RiMoneyDollarCircleLine, RiPercentLine, RiPriceTag3Line,
-  RiRestaurant2Line, RiStickyNoteLine, RiUserLine } from "@remixicon/react";
+  RiArrowLeftSLine, RiRestaurant2Line, RiStickyNoteLine, RiUserLine } from "@remixicon/react";
 import { sb } from "@/lib/supabase";
 import { coSet, money } from "@/lib/util";
 import { chName, srcName } from "@/lib/channel";
@@ -156,14 +156,16 @@ function Menu({ C }: { C: C }) {
       <div className="flex flex-col gap-3 border-b border-gray-200 p-4 dark:border-gray-800">
         <div className="flex gap-2"><Searchbar type="search" placeholder="Search items..." aria-label="Search items" value={C.q} onChange={e => C.setQ(e.target.value)} className="w-full" />
           {C.q && <Button variant="ghost" className="gap-1" onClick={() => C.setQ("")}><RiCloseLine className="size-4" aria-hidden="true" />Clear</Button>}</div>
-        {!C.q.trim() && <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1" role="tablist" aria-label="Categories">
-          {[{ id: "", name: "All items" }, ...C.cats].map(c => <button key={c.id || "all"} type="button" role="tab" aria-selected={C.cat === c.id} onClick={() => C.setCat(c.id)}
-            className={cx("shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-sm font-medium transition", C.cat === c.id ? "border-blue-500 bg-blue-50 text-blue-700 dark:border-blue-500 dark:bg-blue-500/10 dark:text-blue-400" : "border-gray-200 text-gray-700 hover:bg-gray-50 dark:border-gray-800 dark:text-gray-300 dark:hover:bg-gray-900")}>
-            {c.id ? nm(c as any) : c.name}</button>)}
-        </div>}
       </div>
       <div className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5">
-        {C.shown.map(p => { const oos = D.oosOf(p), many = (p.variants || []).length > 0;
+        {/* as the POS: the categories as tiles; a category opens its items, with a Back tile first */}
+        {!C.q.trim() && !C.cat ? C.cats.map(c => <Card key={c.id} asChild className="flex min-h-32 flex-col overflow-hidden p-0 text-left transition hover:border-blue-500 hover:shadow-sm dark:hover:border-blue-500">
+          <button type="button" onClick={() => C.setCat(c.id)}>
+            {(c as any).imageUrl ? <span className="flex aspect-[4/3] w-full bg-gray-50 dark:bg-gray-900"><img src={(c as any).imageUrl} alt="" className="size-full object-cover" /></span> : null}
+            <span className="flex flex-1 items-center justify-center p-3 text-center text-sm font-medium text-gray-900 dark:text-gray-50">{nm(c as any)}</span></button></Card>) : null}
+        {!C.q.trim() && C.cat ? <Card asChild className="flex min-h-32 flex-col items-center justify-center gap-1 p-0 transition hover:border-blue-500 dark:hover:border-blue-500">
+          <button type="button" onClick={() => C.setCat("")}><RiArrowLeftSLine className="size-6 text-gray-700 dark:text-gray-300" aria-hidden="true" /><span className="text-sm font-medium text-gray-900 dark:text-gray-50">Back</span></button></Card> : null}
+        {(C.q.trim() || C.cat ? C.shown : []).map(p => { const oos = D.oosOf(p), many = (p.variants || []).length > 0;
           return (
             <Card key={p.id} asChild className="flex flex-col overflow-hidden p-0 text-left transition hover:border-blue-500 hover:shadow-sm disabled:cursor-not-allowed disabled:opacity-50 dark:hover:border-blue-500">
               <button type="button" disabled={oos} onClick={() => { void C.addProduct(p); }} aria-label={nm(p) + ", " + (oos ? "out of stock" : many ? "choose a variant" : money(D.price(p)))}>
@@ -174,7 +176,7 @@ function Menu({ C }: { C: C }) {
                 </span>
               </button>
             </Card>); })}
-        {!C.shown.length && <p className="col-span-full py-12 text-center text-sm text-gray-500">{C.q ? "No items match." : C.cats.length ? "No items here." : "This store's call center menu is empty. Add categories and items under Sales channels."}</p>}
+        {(C.q.trim() || C.cat ? !C.shown.length : !C.cats.length) && <p className="col-span-full py-12 text-center text-sm text-gray-500">{C.q ? "No items match." : C.cats.length ? "No items here." : "This store's call center menu is empty. Add categories and items under Sales channels."}</p>}
       </div>
     </Card>
   );
