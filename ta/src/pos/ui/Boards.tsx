@@ -4,9 +4,9 @@
 // - Orders: every order as a Tremor table with tabs, a search and a date range picker; a row opens the order in the cart
 import { RiCloseLine, RiComputerLine, RiCustomerService2Line, RiEBike2Line, RiLoader2Fill, RiRefreshLine, RiSearchLine, RiShoppingBagLine, RiSteering2Line, RiTableLine, RiTimeLine, RiUserLine, type RemixiconComponentType, RiFilter3Line } from "@remixicon/react";
 import { Badge } from "@/components/tremor/Badge";
+import { Calendar } from "@/components/tremor/Calendar";
 import { Button } from "@/components/tremor/Button";
 import { Card } from "@/components/tremor/Card";
-import { DateRangePicker } from "@/components/tremor/DatePicker";
 import { Input } from "@/components/tremor/Input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/tremor/Tabs";
 import { Table, TableBody, TableCell, TableRow } from "@/components/tremor/Table";
@@ -130,16 +130,20 @@ export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (
   const FKEYS: [string, string, (o: Row) => string][] = [["status", "Order status", o => stOf(o).label], ["type", "Order type", o => TYPE[o.type] || String(o.type || "")],
     ["source", "Order source", o => srcName(o) || chName(o)], ["creator", "Creator", o => String(o.agent || "")],
     ["driver", "Driver", o => (o.driverId ? (x.S.users || []).find((u: any) => u.id === o.driverId)?.name || "Driver" : "")]];
-  const [filt, setFilt] = useState<Record<string, string>>({}), [fOpen, setFOpen] = useState<string | null>(null), dateRef = useRef<HTMLSpanElement>(null);
-  const fOk = (o: Row) => FKEYS.every(([k, , f]) => !filt[k] || f(o) === filt[k]), fN = Object.values(filt).filter(Boolean).length;
+  const [filt, setFilt] = useState<Record<string, string>>({}), [fOpen, setFOpen] = useState<string | null>(null);
+  const fOk = (o: Row) => FKEYS.every(([k, , f]) => !filt[k] || f(o) === filt[k]), fN = Object.values(filt).filter(Boolean).length + (rng ? 1 : 0);   // a business date counts as a filter too
   const list = all.filter(TABS.find(t => t[0] === tab)![2]).filter(fOk).filter(o => !s || [ordRef(o), o.ref, o.customerName, o.phone, o.table, o.invoiceNo].some(v => String(v || "").toLowerCase().includes(s)));
   const [srch, setSrch] = useState(false);
   const n = (k: string) => all.filter(TABS.find(z => z[0] === k)![2]).filter(fOk).length;   // the tab counts follow the filters
   // one day picked: ‹ › step to the day before / after (not past today)
-  // no dates in the head (as Foodics): the picker is hidden next to Filter and opens from Filter → Business date
-  const dates = <span className="pointer-events-none absolute right-0 top-0 h-11 w-64 opacity-0" aria-hidden="true">
-      <DateRangePicker className="w-64 [&>button]:h-11" placeholder="All dates" toDate={new Date()} value={rng ? { from: toD(rng.from), to: toD(rng.to) } : undefined}
-        onChange={r => setRng(r?.from ? { from: isoD(r.from), to: isoD(r.to || r.from) } : null)} /></span>;
+  // Filter → Business date: a page with a calendar (one day, or a first and last day), All dates to clear (no dates in the head, as Foodics)
+  const [dPick, setDPick] = useState<{ from?: Date; to?: Date } | undefined>(undefined);
+  const datePage = fOpen === "date" ? <Panel area={area} onClose={() => setFOpen(null)} back="Back" title="Business date" top className="flex flex-col items-center gap-4 pt-10"
+    action={<><Button variant="secondary" onClick={() => { setRng(null); setFOpen(null); }}>All dates</Button>
+      <Button disabled={!dPick?.from} onClick={() => { if (dPick?.from) setRng({ from: isoD(dPick.from), to: isoD(dPick.to || dPick.from) }); setFOpen(null); }}>Save</Button></>}>
+    <Calendar mode="range" numberOfMonths={2} selected={dPick as any} onSelect={(r: any) => setDPick(r)} toDate={new Date()} defaultMonth={dPick?.from || new Date(Date.now() - 30 * 864e5)} className="origin-top scale-[1.35]" />
+    <p className="mt-24 text-base text-gray-500 dark:text-gray-400">{dPick?.from ? (isoD(dPick.from).split("-").reverse().join("-") + (dPick.to && isoD(dPick.to) !== isoD(dPick.from) ? " – " + isoD(dPick.to).split("-").reverse().join("-") : "")) : "Tap a day, or a first and a last day."}</p>
+  </Panel> : null;
   const body = <>
     {/* the search (after the Foodics Cashier app: a white bar, the icon on the right; a tap opens the keyboard under it), then the status tabs */}
     <div className="flex shrink-0 flex-col gap-2.5 px-4 pt-4">
@@ -181,14 +185,14 @@ export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (
     </div></>;
   // on the register: a window in the menu's place, framed like Tables and the other windows
   const filterB = <Button variant="ghost" onClick={e => { dropEl.current = e.currentTarget; setFOpen("main"); }} className="h-11 shrink-0 gap-1.5 px-3 text-base font-bold text-blue-600 dark:text-blue-500">
-    <RiFilter3Line className="size-5" aria-hidden="true" />Filter{fN ? <Badge className="min-w-6 justify-center tabular-nums">{fN}</Badge> : null}</Button>;
+    <RiFilter3Line className="size-5" aria-hidden="true" />Filter{fN ? <span className="ms-1 rounded-full bg-white px-1.5 text-xs font-bold tabular-nums text-blue-600">{fN}</span> : null}</Button>;
   const fMenu = fOpen === "main" ? <DropMenu title="Order Filters" width={340} onClose={() => setFOpen(null)} items={[
       ...FKEYS.map(([k, t]) => ({ label: t, value: filt[k] || "All", more: true, go: () => setFOpen(k) })),
-      { label: "Business date", value: rng ? (rng.from === rng.to ? rng.from : rng.from + " – " + rng.to) : "All", more: true, go: () => { setFOpen(null); setTimeout(() => dateRef.current?.querySelector(".w-64 button, .w-64")?.dispatchEvent(new MouseEvent("click", { bubbles: true })), 50); } },
+      { label: "Business date", value: rng ? (rng.from === rng.to ? rng.from : rng.from + " – " + rng.to) : "All", more: true, go: () => { setDPick(rng ? { from: toD(rng.from), to: toD(rng.to) } : undefined); setFOpen("date"); } },
       ...(fN ? [{ label: "Clear filters", red: true, go: () => { setFilt({}); setFOpen(null); } }] : [])]} />
-    : fOpen ? (() => { const fk = FKEYS.find(z => z[0] === fOpen)!, vals = [...new Set(all.map(fk[2]).filter(Boolean))].sort();
+    : fOpen && fOpen !== "date" ? (() => { const fk = FKEYS.find(z => z[0] === fOpen)!, vals = [...new Set(all.map(fk[2]).filter(Boolean))].sort();
       return <DropMenu title={<span className="flex items-center justify-center gap-1">{fk[1]}</span>} width={340} onClose={() => setFOpen(null)} items={[
         { label: "‹ Back", go: () => setFOpen("main") },
         ...["", ...vals].map(v => ({ label: v || "All", value: (filt[fk[0]] || "") === v ? "✓" : undefined, go: () => { setFilt(f => ({ ...f, [fk[0]]: v })); setFOpen("main"); } }))]} />; })() : null;
-  return <Panel area={area} onClose={onClose} back="Back" title="Orders" head={<span ref={dateRef} className="relative flex items-center">{dates}{filterB}</span>} className="flex flex-col overflow-hidden p-0">{body}{fMenu}</Panel>;
+  return <Panel area={area} onClose={onClose} back="Back" title="Orders" head={filterB} className="flex flex-col overflow-hidden p-0">{body}{fMenu}{datePage}</Panel>;
 }

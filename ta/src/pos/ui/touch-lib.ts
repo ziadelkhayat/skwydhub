@@ -40,7 +40,7 @@ export function menuDrawer(area: { cartW: string; bottom?: number }, cartOpen: b
       // the window itself takes focus when it opens: no ring around the whole window (the buttons inside show theirs)
       // full: the whole menu side, top to bottom over the bottom bar; the cart stays in view (Orders, Tables, Pickup & Delivery, as Foodics)
       className: cx("w-auto max-w-none sm:max-w-none focus-visible:outline-0", full && "rounded-none border-0"),
-      style: full ? { [rtl ? "right" : "left"]: area.cartW, [rtl ? "left" : "right"]: 0, top: 0, bottom: 0, zIndex: 60 } : { [rtl ? "right" : "left"]: `calc(${area.cartW} + 0.5rem)`, [rtl ? "left" : "right"]: "0.5rem", top: "0.5rem", bottom: area.bottom != null ? area.bottom : "0.5rem" },
+      style: full ? { [rtl ? "right" : "left"]: area.cartW, [rtl ? "left" : "right"]: 0, top: 0, bottom: 0 } : { [rtl ? "right" : "left"]: `calc(${area.cartW} + 0.5rem)`, [rtl ? "left" : "right"]: "0.5rem", top: "0.5rem", bottom: area.bottom != null ? area.bottom : "0.5rem" },
       onPointerDownOutside: (e: CustomEvent<{ originalEvent: PointerEvent }>) => { if (cartOpen || !inCart(e.detail.originalEvent.clientX)) e.preventDefault(); },
       onFocusOutside: (e: Event) => e.preventDefault(),
       // no focus ring on the first button when a window opens by touch (a box with autoFocus still gets the focus)
