@@ -456,7 +456,7 @@ export function Register() {
     const gift = () => { setDlg(null); void sellGift(); };
     const printers = () => { if (!can(S, cashier, "pos_settings")) return say("Your role doesn't allow device settings."); setDlg(<PrintersDialog x={x} onClose={() => setDlg(null)} />); };
     setDlg(<HomeMenu at={homeAt.current} title="Home" who={[[(S.brands || []).find((b: any) => b.id === branch?.brandId)?.name || "Brand", branch?.name || "—"], ["Device", device!.name], ["User", cashier?.name || "—"], ["Till", openShift(x) ? "Open" : "Closed"]]} onClose={close} groups={[
-      { title: "Shift", items: [...(pinsOn(S) && cashier ? [{ icon: RiTimeLine, label: tcOpen(S, cashier.id) ? "Clock Out" : "Clock In", onClick: () => { close(); void clock(); } }] : []), { icon: RiSafe2Line, label: openShift(x) ? "Close Till" : "Open Till", onClick: go(till) }, { icon: RiMoonLine, label: "End of Day (" + openDay(x).split("-").reverse().join("-") + ")", onClick: go(endDay) }, ...(giftTypes(S).length ? [{ icon: RiGiftLine, label: "Sell Gift Card", onClick: gift }] : []), ...(types.includes("delivery") ? [{ icon: RiEBike2Line, label: "Drivers", onClick: go(() => setDlg(<DriversDialog x={x} area={area} onOpen={openFrom} onClose={fnPage} />)) }] : [])] },
+      { title: "Shift", items: [...(pinsOn(S) && cashier ? [{ icon: RiTimeLine, label: tcOpen(S, cashier.id) ? "Clock Out" : "Clock In", onClick: () => { close(); void clock(); } }] : []), { icon: RiSafe2Line, label: openShift(x) ? "Close Till" : "Open Till", onClick: go(till) }, { icon: RiMoonLine, label: "End of Day (" + openDay(x).split("-").reverse().join("-") + ")", onClick: go(endDay) }, ...(giftTypes(S).length ? [{ icon: RiGiftLine, label: "Sell Gift Card", onClick: gift }] : []), ] },
       { title: "Device", items: [{ icon: RiListCheck3, label: "Items Availability", onClick: go(avail) }, { icon: RiBarChartBoxLine, label: "Reports", onClick: go(reports) }, { icon: RiComputerLine, label: "Printers & Devices", onClick: go(printers) },
         { icon: sound ? RiVolumeUpLine : RiVolumeMuteLine, label: sound ? "Sound On" : "Sound Off", onClick: () => { const v = !sound; setSound(v); void kv.setItem("skwyd_sound", v ? "on" : "off").then(() => window.dispatchEvent(new Event("skwyd-sound")));   /* a ring already playing stops or starts at once */ setTimeout(() => fnRef.current()); }   /* Home stays open, its tile shows the new setting */ },
         { icon: RiRefreshLine, label: "Sync Now", onClick: () => { reload(); close(); say(online ? "Syncing…" : "No connection"); } },
@@ -778,7 +778,7 @@ export function Register() {
         : pop === "Retrieve" || pop === "Hold" ? <HeldPop held={held} cur={cur} label={heldLabel} area={area} onPick={retrieve} onDelete={delHeld} onClose={() => setPop(null)}
           {...(pop === "Hold" ? { onHold: (nm: string) => hold(nm), defName: table ? tblLbl(table) : cust.name || "" } : {})} />
         : pop === "VR" && live_eo ? <VoidReturnDialog x={x} o={live_eo} area={area} sel={vrSel} setSel={f => setVrSel(q => f(q))} onDone={msg => { setPop(null); setVrSel([]); if (msg) { done(msg); reset(); } }} />
-        : pop === "Discount" && discStep === "menu" ? <DropMenu onClose={() => { setPop(null); setDiscLines([]); }} items={[
+        : pop === "Discount" && discStep === "menu" ? <DropMenu page="Discount" onClose={() => { setPop(null); setDiscLines([]); }} items={[
             ...(allowAmt ? [{ label: "Amount", go: () => setDiscStep("amt") }] : []),
             ...(allowPct ? [{ label: "Percent", go: () => setDiscStep("pct") }] : []),
             { label: "Predefined", more: true, go: () => setDiscStep("pre") },
@@ -846,6 +846,6 @@ function SeatPick({ n, cur, onDone }: { n: number; cur: number; onDone: (v: numb
 
 // Home (as Foodics): a menu above the Home button, one row per function (icon in blue, Sign Out in red); the store, device and user on top
 function HomeMenu({ groups, onClose, at }: { title: string; who: [string, string][]; groups: { title: string; items: { icon: any; label: string; onClick: () => void; bad?: boolean }[] }[]; onClose: () => void; area?: unknown; at: HTMLElement | null }) {
-  return <DropMenu side="top" width={340} dense at={at} onClose={onClose}
+  return <DropMenu page="Home" side="top" width={340} dense at={at} onClose={onClose}
     items={groups.flatMap(g => g.items).map(it => ({ label: it.label, icon: it.icon, red: !!it.bad, go: it.onClick }))} />;
 }

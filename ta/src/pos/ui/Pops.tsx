@@ -251,7 +251,7 @@ export function NotesPop({ init, area, onDone, keys = true }: { init: { receipt:
   // on the register (as Foodics): first a small menu under Notes (Kitchen Notes, Receipt Notes), then that one note on its own with Cancel and Save
   const [step, setStep] = useState<"menu" | "edit">(keys ? "menu" : "edit");
   const short = (v: string) => (v ? (v.length > 14 ? v.slice(0, 14) + "…" : v) : "");
-  if (step === "menu") return <DropMenu onClose={() => onDone(null)} items={[
+  if (step === "menu") return <DropMenu page="Notes" onClose={() => onDone(null)} items={[
     { label: "Kitchen Notes", value: short(init.kitchen || ""), go: () => { setWhich("kitchen"); setStep("edit"); setKb(true); } },
     { label: "Receipt Notes", value: short(init.receipt || ""), go: () => { setWhich("receipt"); setStep("edit"); setKb(true); } }]} />;
   if (keys) { const ttl = which === "kitchen" ? "Kitchen Notes" : "Receipt Notes";
@@ -306,9 +306,9 @@ export function TagsPop({ S, init, area, onDone }: { S: Data; init: string[]; ar
   return (
     <Panel area={area} box={460} drop title="Tags" onClose={() => onDone(null)} action={<Button disabled={same(sel, init)} onClick={() => onDone(sel)}>Save</Button>}>
       {!l.length ? <p className="text-gray-500 dark:text-gray-400">No order tags yet. Add them in the portal under Settings → Tags (type Order).</p> :
-        <ul className="-m-5 divide-y divide-gray-200 dark:divide-gray-800">{l.map(t => { const on = sel.includes(t.id);
+        <ul className="-mx-6 -mt-4 divide-y divide-gray-200 dark:divide-gray-800">{l.map(t => { const on = sel.includes(t.id);
           return <li key={t.id}><Button type="button" variant="ghost" aria-pressed={on} onClick={() => setSel(v => (on ? v.filter(y => y !== t.id) : [...v, t.id]))}
-            className="flex h-14 w-full items-center justify-start gap-3 rounded-none px-4 text-base font-normal text-gray-800 dark:text-gray-200">
+            className="flex h-16 w-full items-center justify-start gap-4 rounded-none px-6 text-lg font-normal text-gray-900 dark:text-gray-50">
             <RiPriceTag3Line className="size-5 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" /><span className="min-w-0 flex-1 truncate text-left">{t.name}</span>
             {on ? <RiCheckLine className="size-6 shrink-0 text-blue-600 dark:text-blue-500" aria-hidden="true" /> : null}</Button></li>; })}</ul>}
     </Panel>);

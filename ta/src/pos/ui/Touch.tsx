@@ -2,7 +2,7 @@
 // Touch pieces for the 16:10 tablet: everything a finger presses is at least 52px.
 // Panel: a window over the menu (a Tremor Drawer; the cart stays in view on the left) with its title, a big ✕ and its buttons at the bottom.
 // Pick: a big tile that toggles, with a tick when on. Buttons are plain Tremor Buttons with touch sizes (h-12, text-base).
-import { RiArrowLeftSLine, RiArrowUpLine, RiCheckLine, RiCloseLine, RiDeleteBack2Line, RiDeleteBinLine } from "@remixicon/react";
+import { RiArrowUpLine, RiCheckLine, RiCloseLine, RiDeleteBack2Line, RiDeleteBinLine } from "@remixicon/react";
 import { Button } from "@/components/tremor/Button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/tremor/Dialog";
 import { Drawer, DrawerBody, DrawerContent, DrawerDescription, DrawerFooter, DrawerTitle } from "@/components/tremor/Drawer";
@@ -18,7 +18,8 @@ import { FnBack, menuDrawer, type TIcon, touchUI } from "./touch-lib";
 export function Panel({ area, title, sub, onClose: close0, action, head, children, className, cartOpen, back: back0, box, top, drop, bar, full }: { full?: boolean; area: { cartW: string; top?: number; bottom?: number; bg?: string }; title: ReactNode; sub?: ReactNode; onClose: () => void; action?: ReactNode; head?: ReactNode; children: ReactNode; className?: string; cartOpen?: boolean; back?: string; icon?: TIcon; box?: number | boolean; top?: boolean; drop?: boolean; bar?: { done: () => void; off?: boolean; label?: string } }) {
   // a page (not a small box): the whole screen, with ‹ Back (as Foodics); one that keeps the cart in view (cartOpen) stays beside it
   // every window opens over the whole menu side (the cart stays in view); only the dropdowns (drop: Discount, Charges, Tags) are bubbles
-  const pop = !!box && !!drop, page = !drop && !bar, wide = full ?? page;
+  // every window, dropdowns too, is a page over the menu side (the cart stays in view)
+  const pop = false as boolean, wide = full ?? true;
   const fb = useContext(FnBack), back = back0 || (fb || wide ? "Back" : undefined), onClose = !back0 && fb ? fb : close0;
   const d = menuDrawer(area, cartOpen, onClose, wide);
   // one page replacing another (the old one is still on screen while this one is first drawn): the frame stays put and only the content fades in, no flash of the menu
@@ -32,16 +33,15 @@ export function Panel({ area, title, sub, onClose: close0, action, head, childre
   const headAct = inHead ? flat(action).filter(c => !(isValidElement(c) && (c.props as { children?: ReactNode }).children === "Cancel")) : null;
   const T = pop ? DialogTitle : DrawerTitle, D = pop ? DialogDescription : DrawerDescription;
   const headEl = (
-    <div className={cx("grid grid-cols-[minmax(0,1fr)_minmax(0,auto)_minmax(0,1fr)] items-center gap-x-3 border-b border-gray-200 bg-gray-50 px-3 py-2 dark:border-gray-900 dark:bg-gray-900/60", pop ? "rounded-t-xl" : "-mx-6 -mt-6 mb-1 rounded-t-lg")}>
+    <div className={cx("grid grid-cols-[minmax(0,1fr)_minmax(0,auto)_minmax(0,1fr)] items-center gap-x-3 border-b border-gray-200 bg-gray-50 px-4 py-3 dark:border-gray-900 dark:bg-gray-900/60", pop ? "rounded-t-xl" : "-mx-6 -mt-6 mb-1 rounded-t-lg")}>
       <div className="flex min-w-max items-center">
-        {bar ? null : <Button variant="ghost" onClick={onClose} className="h-11 gap-1 px-3 text-base font-medium text-blue-600 hover:bg-transparent dark:text-blue-500 hover:dark:bg-transparent">
-          {back ? <><RiArrowLeftSLine className="-ms-1 size-5" aria-hidden="true" />{back}</> : "Cancel"}</Button>}
+        {bar ? null : <Button variant="primary" onClick={onClose} className={FOODICS_BTN}>{back || "Cancel"}</Button>}
       </div>
       <div className="flex min-w-0 flex-col items-center">
         <T className="flex min-w-0 max-w-full items-center gap-2 text-base font-semibold text-gray-900 dark:text-gray-50"><span className="truncate">{title}</span></T>
         {sub ? <D className="truncate text-xs text-gray-500 dark:text-gray-400">{sub}</D> : null}
       </div>
-      <div className={cx("flex min-w-max items-center justify-end gap-1", inHead && HEAD_ACT)}>{head}{headAct}</div>{/* head: controls beside the title (e.g. the Orders page's dates) */}
+      <div className={cx("flex min-w-max items-center justify-end gap-2", HEAD_ACT)}>{head}{headAct}</div>{/* head: controls beside the title (e.g. the Orders page's dates) */}
     </div>);
   // box: a window of its own in the middle of a dimmed screen (as Foodics), so many pixels wide (true: 560);
   // drop: just under the button that opened it (dropAt), kept on the screen
@@ -71,13 +71,15 @@ export function Panel({ area, title, sub, onClose: close0, action, head, childre
     <Drawer {...d.root}>
       <DrawerContent {...d.content} ref={setWinEl} data-win tabIndex={-1} aria-describedby={undefined}>
         {headEl}
-        <DrawerBody data-panel-body className={cx("min-h-0 overflow-y-auto", className)}>{box ? <div className="mx-auto w-full" style={{ maxWidth: bw }}>{children}</div> : children}</DrawerBody>
+        <DrawerBody data-panel-body className={cx("min-h-0 overflow-y-auto", className)}>{box && !drop ? <div className="mx-auto w-full" style={{ maxWidth: bw }}>{children}</div> : children}</DrawerBody>
         {action && !inHead ? <DrawerFooter className="items-center gap-3 [&>button]:h-14 [&>button]:min-w-36 [&>button]:px-7 [&>button]:text-base">{action}</DrawerFooter> : null}
       </DrawerContent>
     </Drawer>);
 }
 // a window's buttons in its head: blue text (red for a destructive one), faded when they can't be used
-const HEAD_ACT = "[&_button]:h-11 [&_button]:min-w-0 [&_button]:border-0 [&_button]:bg-transparent [&_button]:px-3 [&_button]:text-base [&_button]:font-bold [&_button]:text-blue-600 [&_button]:shadow-none [&_button:hover]:bg-blue-50 [&_button:disabled]:bg-transparent [&_button:disabled]:text-gray-400 dark:[&_button]:text-blue-500 dark:[&_button:hover]:bg-blue-500/10 [&_button[class*=bg-red]]:text-red-600 [&_button_svg]:hidden";
+// the head's buttons as Foodics draws them: solid blue, bold capitals (Back, Cancel, Save, Done, Filter, Drivers); a red one stays red
+const FOODICS_BTN = "h-12 min-w-28 rounded-lg px-6 text-sm font-bold uppercase tracking-wide";
+const HEAD_ACT = "[&_button]:h-12 [&_button]:min-w-28 [&_button]:rounded-lg [&_button]:border-0 [&_button]:bg-blue-600 [&_button]:px-6 [&_button]:text-sm [&_button]:font-bold [&_button]:uppercase [&_button]:tracking-wide [&_button]:text-white [&_button]:shadow-sm [&_button:hover]:bg-blue-700 [&_button:disabled]:bg-blue-300 [&_button:disabled]:text-white dark:[&_button]:bg-blue-500 dark:[&_button:hover]:bg-blue-600 dark:[&_button:disabled]:bg-blue-900 dark:[&_button:disabled]:text-gray-300 [&_button[class*=bg-red]]:bg-red-600 [&_button[class*=text-red]]:bg-red-600 [&_button_svg]:hidden";
 
 /** the main button of a window or page: 56px, rounded */
 // every choice tile (discounts, charges, tags, reasons, theme…) the same fixed size: columns of one width, rows of one height,
@@ -87,7 +89,7 @@ export function Pick({ on, onClick, title, sub, disabled, right, className }: { 
   // a row in a Foodics-style list: the name on the left, its value and a check on the right (no colour: the back office no longer sets one)
   return (
     <Button type="button" variant="ghost" disabled={disabled} onClick={onClick} aria-pressed={on}
-      className={cx("flex h-14 w-full items-center justify-start gap-3 rounded-none px-4 text-base font-normal text-gray-800 disabled:opacity-50 dark:text-gray-200", className)}>
+      className={cx("flex h-16 w-full items-center justify-start gap-4 rounded-none px-6 text-lg font-normal text-gray-900 disabled:opacity-50 dark:text-gray-50", className)}>
       <span className="flex min-w-0 flex-1 items-center gap-3 text-left [&_svg]:size-5 [&_svg]:shrink-0 [&_.truncate]:min-w-0">{title}</span>
       {sub ? <span className="shrink-0 text-sm tabular-nums text-gray-500 dark:text-gray-400">{sub}</span> : null}
       {right ? <span className="shrink-0">{right}</span> : null}
@@ -95,7 +97,7 @@ export function Pick({ on, onClick, title, sub, disabled, right, className }: { 
     </Button>);
 }
 /** the list the Pick rows go in, one under the other */
-export const PICK_LIST = "flex flex-col divide-y divide-gray-200 dark:divide-gray-800 -mx-5 -mt-5";
+export const PICK_LIST = "flex flex-col divide-y divide-gray-200 dark:divide-gray-800 -mx-6 -mt-4";
 
 /** a big two- or three-way switch (%, Amount; Pickup, Delivery) */
 export const Seg = <T extends string>({ value, onChange, items }: { value: T; onChange: (v: T) => void; items: [T, ReactNode][] }) => (

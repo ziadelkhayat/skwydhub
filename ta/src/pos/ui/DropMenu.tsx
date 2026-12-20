@@ -2,15 +2,33 @@
 // plain rows in a white card, an icon in Tremor blue, a value on the right (e.g. "All ›"), a red row for Clear / Exit.
 // The screen behind stays as it is (no dimming); a tap outside or Escape closes it.
 import { RiArrowRightSLine } from "@remixicon/react";
-import { useLayoutEffect, useState, type ComponentType, type ReactNode } from "react";
+import { useContext, useLayoutEffect, useState, type ComponentType, type ReactNode } from "react";
 import { Button } from "@/components/tremor/Button";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/tremor/Popover";
 import { cx } from "@/components/tremor/utils";
-import { dropEl } from "./touch-lib";
+import { AreaCtx, dropEl } from "./touch-lib";
+import { Panel } from "./Touch";
 
 export type DropItem = { label: ReactNode; icon?: ComponentType<{ className?: string; "aria-hidden"?: boolean | "true" | "false" }>; red?: boolean; value?: ReactNode; more?: boolean; off?: boolean; go: () => void };
 
-export function DropMenu({ items, onClose, side = "bottom", width = 300, title, at, dense }: { dense?: boolean; items: DropItem[]; onClose: () => void; side?: "bottom" | "top"; width?: number; title?: ReactNode; at?: HTMLElement | null }) {
+export function DropMenu(props: { page?: string; dense?: boolean; items: DropItem[]; onClose: () => void; side?: "bottom" | "top"; width?: number; title?: ReactNode; at?: HTMLElement | null }) {
+  const { items, onClose, page } = props;
+  // page: a full page over the menu side instead (Notes, Discount, Home): the same rows, larger
+  const area = useContext(AreaCtx);
+  if (page && area) return (
+    <Panel area={area} title={page} onClose={onClose} className="p-0">
+      <ul className="-mx-6 -mb-6 divide-y divide-gray-200 dark:divide-gray-800">{items.map((it, i) => { const I = it.icon;
+        return <li key={i}><Button type="button" variant="ghost" disabled={it.off} onClick={it.go}
+          className={cx("flex h-16 w-full items-center justify-start gap-4 rounded-none px-6 text-lg font-normal", it.red ? "text-red-600 dark:text-red-500" : "text-gray-900 dark:text-gray-50")}>
+          {I ? <I className={cx("size-6 shrink-0", it.red ? "text-red-600 dark:text-red-500" : "text-blue-600 dark:text-blue-500")} aria-hidden="true" /> : null}
+          <span className="min-w-0 flex-1 truncate text-left">{it.label}</span>
+          {it.value ? <span className="shrink-0 text-base text-gray-500 dark:text-gray-400">{it.value}</span> : null}
+          {it.more ? <RiArrowRightSLine className="size-6 shrink-0 text-gray-400" aria-hidden="true" /> : null}</Button></li>; })}</ul>
+    </Panel>);
+  return <DropBubble {...props} />;
+}
+
+function DropBubble({ items, onClose, side = "bottom", width = 300, title, at, dense }: { page?: string; dense?: boolean; items: DropItem[]; onClose: () => void; side?: "bottom" | "top"; width?: number; title?: ReactNode; at?: HTMLElement | null }) {
   // the anchor: the button that was tapped (the element itself, so the menu and its arrow line up with it at any zoom or scale)
   const el = at || dropEl.current;
   const virtualRef = { current: el || { getBoundingClientRect: () => new DOMRect(0, 0, 0, 0) } };
