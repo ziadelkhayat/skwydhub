@@ -4,7 +4,7 @@ import type { ComponentType, ReactNode } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router";
 import { useTheme } from "next-themes";
 import {
-  RiArchive2Line, RiCustomerService2Line, RiMegaphoneLine, RiStore2Line, RiBarChartBoxLine, RiBookOpenLine, RiComputerLine, RiGroupLine, RiHome2Line, RiLayoutGridLine, RiLogoutBoxRLine,
+  RiArchive2Line, RiCustomerService2Line, RiMegaphoneLine, RiStore2Line, RiBarChartBoxLine, RiBookOpenLine, RiComputerLine, RiGroupLine, RiHome2Line, RiLogoutBoxRLine,
   RiMoonLine, RiMore2Fill, RiSettings5Line, RiShoppingBag3Line, RiSunLine, RiGlobalLine, RiApps2Line, RiTeamLine, RiCalendarEventLine, RiUserLine, RiBankCardLine,
 } from "@remixicon/react";
 import { useAuth } from "@/lib/auth-context";
@@ -38,9 +38,6 @@ const NAV: { title?: string; items: Item[] }[] = [
     { name: "Marketing", href: "/marketing/promotions", icon: RiMegaphoneLine, match: "/marketing" },
     { name: "Settings", href: "/settings/general", icon: RiSettings5Line, match: "/settings" },
   ] },
-  { title: "Tremor templates", items: [
-    { name: "All templates", href: "/templates", icon: RiLayoutGridLine },
-  ] },
 ];
 
 const isOn = (path: string, it: Item) => it.href === "/" ? path === "/" : path === it.href || path.startsWith((it.match || it.href) + "/") || path === (it.match || it.href);
@@ -49,10 +46,9 @@ const initials = (s: string) => s.split(/\s+/).filter(Boolean).slice(0, 2).map(w
 function NavList({ mobile, wrap }: { mobile?: boolean; wrap?: (el: ReactNode) => ReactNode }) {
   const { pathname } = useLocation();
   return (
-    <nav aria-label="core navigation links" className="flex flex-1 flex-col space-y-8">
+    <nav aria-label="core navigation links" className="flex flex-1 flex-col space-y-6">
       {NAV.map((g, i) => (
         <div key={i}>
-          {g.title && <span className="text-xs font-medium leading-6 text-gray-500">{g.title}</span>}
           <ul role="list" className={mobile ? "space-y-1.5" : "space-y-0.5"}>
             {g.items.map(it => {
               const on = isOn(pathname, it);
@@ -132,9 +128,9 @@ function Me({ compact }: { compact?: boolean }) {
 export default function Frame() {
   return (
     <div className="font-inter min-h-dvh overflow-y-scroll scroll-auto antialiased selection:bg-blue-100 selection:text-blue-700 dark:bg-gray-950">
-      <div className="mx-auto max-w-(--breakpoint-2xl)">
+      <div className="w-full">
         {/* sidebar: always shown and fixed on the left, at every screen size (as Foodics) */}
-        <nav className="fixed inset-y-0 z-50 flex w-40 flex-col sm:w-56 lg:w-72">
+        <nav className="fixed inset-y-0 left-0 z-50 flex w-40 flex-col sm:w-56 lg:w-72">
           <aside className="flex grow flex-col gap-y-5 overflow-y-auto border-r border-gray-200 bg-gray-100 p-2 sm:p-4 dark:border-gray-800 dark:bg-gray-925">{/* grey, as Foodics; the open page on a darker grey */}
             <Business />
             <NavList />

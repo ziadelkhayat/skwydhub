@@ -94,7 +94,7 @@ export function PDBoard({ x: x0, onOpen, onClose, area, onDriver, onNew, onDrive
   // on the register: a window in the menu's place, framed like Tables and the other windows
   const top = <>{onDrivers ? <Button variant="secondary" className="h-14 rounded-md px-5 text-base" onClick={onDrivers}>Drivers</Button> : null}
     {onNew ? <Button className="h-14 rounded-md px-5 text-base" onClick={onNew}>+ New Order</Button> : null}</>;
-  return <Panel area={area} onClose={onClose} title="Pickup & Delivery" action={onDrivers || onNew ? <div className="flex shrink-0 items-center gap-2">{top}</div> : undefined} className="flex flex-col overflow-hidden p-0">{cols}</Panel>;
+  return <Panel area={area} onClose={onClose} back="Back" title="Pickup & Delivery" action={onDrivers || onNew ? <div className="flex shrink-0 items-center gap-2">{top}</div> : undefined} className="flex flex-col overflow-hidden p-0">{cols}</Panel>;
 }
 
 const isoD = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -136,13 +136,10 @@ export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (
   const [srch, setSrch] = useState(false);
   const n = (k: string) => all.filter(TABS.find(z => z[0] === k)![2]).filter(fOk).length;   // the tab counts follow the filters
   // one day picked: ‹ › step to the day before / after (not past today)
-  const one = !!rng && rng.from === rng.to, step = (d: number) => { if (!rng) return; const v = toD(rng.from); v.setDate(v.getDate() + d); const z = isoD(v); if (z <= todayD) setRng({ from: z, to: z }); };
-  const dates = <>
-      {one ? <Button variant="secondary" aria-label="Day before" className="h-14 w-14 rounded-md p-0 text-xl" onClick={() => step(-1)}>‹</Button> : null}
-      <DateRangePicker className="w-64 [&>button]:h-14 [&>button]:rounded-md [&>button]:text-base" placeholder="All dates" toDate={new Date()} value={rng ? { from: toD(rng.from), to: toD(rng.to) } : undefined}
-        onChange={r => setRng(r?.from ? { from: isoD(r.from), to: isoD(r.to || r.from) } : null)} />
-      {one ? <Button variant="secondary" aria-label="Day after" disabled={rng!.to >= todayD} className="h-14 w-14 rounded-md p-0 text-xl" onClick={() => step(1)}>›</Button> : null}
-      {rng ? <Button variant="ghost" onClick={() => setRng(null)}>All dates</Button> : null}</>;
+  // no dates in the head (as Foodics): the picker is hidden next to Filter and opens from Filter → Business date
+  const dates = <span className="pointer-events-none absolute right-0 top-0 h-11 w-64 opacity-0" aria-hidden="true">
+      <DateRangePicker className="w-64 [&>button]:h-11" placeholder="All dates" toDate={new Date()} value={rng ? { from: toD(rng.from), to: toD(rng.to) } : undefined}
+        onChange={r => setRng(r?.from ? { from: isoD(r.from), to: isoD(r.to || r.from) } : null)} /></span>;
   const body = <>
     {/* the search (after the Foodics Cashier app: a white bar, the icon on the right; a tap opens the keyboard under it), then the status tabs */}
     <div className="flex shrink-0 flex-col gap-2.5 px-4 pt-4">
@@ -183,7 +180,6 @@ export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (
       </Card>
     </div></>;
   // on the register: a window in the menu's place, framed like Tables and the other windows
-  const syncB = <Button variant="ghost" onClick={() => { reload(); if (needFar) void load(0); }} className="h-11 shrink-0 gap-1.5 px-3 text-base font-bold text-blue-600 dark:text-blue-500"><RiRefreshLine className="size-5" aria-hidden="true" />Sync</Button>;
   const filterB = <Button variant="ghost" onClick={e => { dropEl.current = e.currentTarget; setFOpen("main"); }} className="h-11 shrink-0 gap-1.5 px-3 text-base font-bold text-blue-600 dark:text-blue-500">
     <RiFilter3Line className="size-5" aria-hidden="true" />Filter{fN ? <Badge className="min-w-6 justify-center tabular-nums">{fN}</Badge> : null}</Button>;
   const fMenu = fOpen === "main" ? <DropMenu title="Order Filters" width={340} onClose={() => setFOpen(null)} items={[
@@ -194,5 +190,5 @@ export function OrdersList({ x: x0, onOpen, onClose, area }: { x: Ctx; onOpen: (
       return <DropMenu title={<span className="flex items-center justify-center gap-1">{fk[1]}</span>} width={340} onClose={() => setFOpen(null)} items={[
         { label: "‹ Back", go: () => setFOpen("main") },
         ...["", ...vals].map(v => ({ label: v || "All", value: (filt[fk[0]] || "") === v ? "✓" : undefined, go: () => { setFilt(f => ({ ...f, [fk[0]]: v })); setFOpen("main"); } }))]} />; })() : null;
-  return <Panel area={area} onClose={onClose} back="Back" title="Orders" head={<><span ref={dateRef} className="contents">{dates}</span>{filterB}{syncB}</>} className="flex flex-col overflow-hidden p-0">{body}{fMenu}</Panel>;
+  return <Panel area={area} onClose={onClose} back="Back" title="Orders" head={<span ref={dateRef} className="relative flex items-center">{dates}{filterB}</span>} className="flex flex-col overflow-hidden p-0">{body}{fMenu}</Panel>;
 }

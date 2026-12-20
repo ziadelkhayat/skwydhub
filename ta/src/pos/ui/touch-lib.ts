@@ -1,5 +1,6 @@
 "use no memo"; // the POS code relies on checks the React Compiler would skip (it treats x! as never null), so it runs without the compiler
 // touch-lib.ts: helpers of Touch.tsx (kept apart so that file exports only components)
+import { cx } from "@/components/tremor/utils";
 import { RiBankCardLine, RiBarChartBoxLine, RiComputerLine, RiFileListLine, RiForbidLine, RiHome5Line, RiMoneyDollarCircleLine, RiMoonLine, RiPauseCircleLine, RiPercentLine, RiPriceTag3Line, RiPrinterLine, RiRouteLine, RiSafe2Line, RiSteering2Line, RiStickyNoteLine, RiTableLine, RiUserLine, RiVolumeUpLine, type RemixiconComponentType } from "@remixicon/react";
 import { createContext, type ReactNode } from "react";
 
@@ -27,7 +28,7 @@ export const touchUI = () => typeof document !== "undefined" && document.documen
  *  A tap on the cart closes the window, and the same tap still does what it touched (a cart line, TOTAL…): one tap, not two.
  *  cartOpen: the window works with the cart (Discount picks its lines, Customer), so a tap there doesn't close it.
  *  Taps anywhere else outside (a toast, the bottom bar) leave it open, as before. */
-export function menuDrawer(area: { cartW: string; bottom?: number }, cartOpen: boolean | undefined, onClose: () => void) {
+export function menuDrawer(area: { cartW: string; bottom?: number }, cartOpen: boolean | undefined, onClose: () => void, full?: boolean) {
   // the cart is at the start: the left, or the right on a right-to-left page (the call center in Arabic)
   const rtl = document.documentElement.dir === "rtl";
   const inCart = (x: number) => { const all = document.querySelectorAll("[data-menu-drawer]"), r = all[all.length - 1]?.getBoundingClientRect(); return !!r && (rtl ? x > r.right : x < r.left); };
@@ -37,8 +38,9 @@ export function menuDrawer(area: { cartW: string; bottom?: number }, cartOpen: b
       overlay: false as const, "data-menu-drawer": "",
       // over the menu's place (and its top buttons); the bottom bar stays in view
       // the window itself takes focus when it opens: no ring around the whole window (the buttons inside show theirs)
-      className: "w-auto max-w-none sm:max-w-none focus-visible:outline-0",
-      style: { [rtl ? "right" : "left"]: `calc(${area.cartW} + 0.5rem)`, [rtl ? "left" : "right"]: "0.5rem", top: "0.5rem", bottom: area.bottom != null ? area.bottom : "0.5rem" },
+      // full: the whole screen, the cart and the bottom bar too (Orders, Pickup & Delivery, as Foodics)
+      className: cx("w-auto max-w-none sm:max-w-none focus-visible:outline-0", full && "rounded-none border-0"),
+      style: full ? { left: 0, right: 0, top: 0, bottom: 0, zIndex: 60 } : { [rtl ? "right" : "left"]: `calc(${area.cartW} + 0.5rem)`, [rtl ? "left" : "right"]: "0.5rem", top: "0.5rem", bottom: area.bottom != null ? area.bottom : "0.5rem" },
       onPointerDownOutside: (e: CustomEvent<{ originalEvent: PointerEvent }>) => { if (cartOpen || !inCart(e.detail.originalEvent.clientX)) e.preventDefault(); },
       onFocusOutside: (e: Event) => e.preventDefault(),
       // no focus ring on the first button when a window opens by touch (a box with autoFocus still gets the focus)

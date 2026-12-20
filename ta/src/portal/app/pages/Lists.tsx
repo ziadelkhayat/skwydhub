@@ -150,7 +150,7 @@ export function Tags() {
   const list = (type: string) => all.filter(t => t.type === type && !!t.deleted === del).sort((a, b) => (a.sort ?? 9999) - (b.sort ?? 9999) || a.name.localeCompare(b.name));
   const save = async (l: any[]) => { setErr(""); try { await put("settings", "tags", { list: l }); return true; } catch { setErr("Couldn't save. Only the owner or an admin can change tags."); return false; } };
   const secs = TAG_TYPES.map(([k, t, help]) => { const l = list(k); if (del && !l.length) return null;
-    return <ListCard key={k} title={t} help={del ? undefined : help} empty="No tags yet." items={l.map(x => ({ key: x.id, name: x.name, nameAr: x.nameAr, ...(k === "order" ? { color: x.color || null } : {}) }))}
+    return <ListCard key={k} title={t} help={del ? undefined : help} empty="No tags yet." items={l.map(x => ({ key: x.id, name: x.name, nameAr: x.nameAr,  }))}
       onNew={del ? undefined : () => setForm({ type: k })} onOpen={del ? undefined : it => setForm({ type: k, t: all.find(x => x.id === it.key) })} busy={busy}
       onMove={del ? undefined : keys => { const pos = new Map(keys.map((id, i) => [id, i])); void save(all.map(x => x.type === k && pos.has(x.id) ? { ...x, sort: pos.get(x.id) } : x)); }}
       onRestore={del ? it => { setBusy(it.key); void save(all.map(x => x.id === it.key ? { ...x, deleted: false } : x)).finally(() => setBusy("")); } : undefined} />; }).filter(Boolean);
@@ -159,7 +159,7 @@ export function Tags() {
     <>
       <Head title="Tags" desc="Labels to filter and group customers, stores, items, orders and more." del={del} n={all.filter(t => t.deleted).length} setDel={setDel} err={err} />
       <div className="mt-8 space-y-10">{secs.length ? secs : <p className="text-sm text-gray-500">No deleted tags.</p>}</div>
-      {f && <NameDialog title={(f.t ? "Edit " : "Add ") + tl} name={f.t?.name || ""} nameAr={f.t?.nameAr} color={f.type === "order" ? (f.t?.color || "") : false} onClose={() => setForm(null)}
+      {f && <NameDialog title={(f.t ? "Edit " : "Add ") + tl} name={f.t?.name || ""} nameAr={f.t?.nameAr} color={false} onClose={() => setForm(null)}
         onSave={async (n, ar, color) => {
           if (!f.t) { if (list(f.type).some(t => t.name.toLowerCase() === n.toLowerCase())) return "A tag with this name already exists.";
             return (await save([...all, { id: "tg_" + Date.now().toString(36), name: n, nameAr: ar || null, type: f.type, ...(f.type === "order" ? { color: color || null } : {}) }])) ? null : "Couldn't save."; }

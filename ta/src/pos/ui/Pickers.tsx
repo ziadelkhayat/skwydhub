@@ -302,8 +302,8 @@ export function NumberAsk({ title, initial = "", money, onDone, back }: { title:
   const area = useContext(AreaCtx), ok = v !== "" && !isNaN(+v);
   // on the register: the Discount window's layout (the number and the keypad on the left), Save at the top right
   if (area) return (
-    <Panel area={area} box={460} title={title} onClose={() => onDone(null)} back={back} action={<Button disabled={!ok} onClick={() => onDone(+v)} className="h-12 shrink-0 gap-2 px-6 text-base">Save</Button>}>
-      <div className="w-[330px] space-y-2.5">
+    <Panel area={area} box={420} title={title} onClose={() => onDone(null)} back={back} action={<Button disabled={!ok} onClick={() => onDone(+v)} className="h-12 shrink-0 gap-2 px-6 text-base">Save</Button>}>
+      <div className="w-full space-y-2.5">
         <PadBubble onKey={key} dot={!!money}><div className="flex h-20 items-center justify-end rounded-lg border-2 border-blue-600 px-5 text-4xl font-semibold tabular-nums text-gray-900 dark:border-blue-500 dark:text-gray-50">{v === "" ? (money ? money(0) : "0") : money && !v.endsWith(".") ? money(+v) : v}</div></PadBubble>
       </div>
     </Panel>);

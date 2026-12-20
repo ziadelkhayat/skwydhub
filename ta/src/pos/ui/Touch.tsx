@@ -4,7 +4,6 @@
 // Pick: a big tile that toggles, with a tick when on. Buttons are plain Tremor Buttons with touch sizes (h-12, text-base).
 import { RiArrowLeftSLine, RiArrowUpLine, RiCheckLine, RiCloseLine, RiDeleteBack2Line, RiDeleteBinLine } from "@remixicon/react";
 import { Button } from "@/components/tremor/Button";
-import { Card } from "@/components/tremor/Card";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/tremor/Dialog";
 import { Drawer, DrawerBody, DrawerContent, DrawerDescription, DrawerFooter, DrawerTitle } from "@/components/tremor/Drawer";
 import { Tabs, TabsList, TabsTrigger } from "@/components/tremor/Tabs";
@@ -22,9 +21,11 @@ function TitleIcon({ name: N }: { name?: TIcon }) {
     : <N className="size-6 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" />;
 }
 
-export function Panel({ area, title, sub, onClose: close0, action, head, children, className, cartOpen, back: back0, icon, box, top, drop, bar }: { area: { cartW: string; top?: number; bottom?: number; bg?: string }; title: ReactNode; sub?: ReactNode; onClose: () => void; action?: ReactNode; head?: ReactNode; children: ReactNode; className?: string; cartOpen?: boolean; back?: string; icon?: TIcon; box?: number | boolean; top?: boolean; drop?: boolean; bar?: { done: () => void; off?: boolean; label?: string } }) {
-  const fb = useContext(FnBack), back = back0 || (fb ? "Back" : undefined), onClose = !back0 && fb ? fb : close0;
-  const d = menuDrawer(area, cartOpen, onClose);
+export function Panel({ area, title, sub, onClose: close0, action, head, children, className, cartOpen, back: back0, icon, box, top, drop, bar, full }: { full?: boolean; area: { cartW: string; top?: number; bottom?: number; bg?: string }; title: ReactNode; sub?: ReactNode; onClose: () => void; action?: ReactNode; head?: ReactNode; children: ReactNode; className?: string; cartOpen?: boolean; back?: string; icon?: TIcon; box?: number | boolean; top?: boolean; drop?: boolean; bar?: { done: () => void; off?: boolean; label?: string } }) {
+  // a page (not a small box): the whole screen, with ‹ Back (as Foodics); one that keeps the cart in view (cartOpen) stays beside it
+  const page = !box && !drop && !bar, wide = full ?? (page && !cartOpen);
+  const fb = useContext(FnBack), back = back0 || (fb || wide ? "Back" : undefined), onClose = !back0 && fb ? fb : close0;
+  const d = menuDrawer(area, cartOpen, onClose, wide);
   // one page replacing another (the old one is still on screen while this one is first drawn): the frame stays put and only the content fades in, no flash of the menu
   // focus moves in, Tab stays inside, focus goes back when it closes (Escape: the Drawer). The Drawer's content is drawn a render later, so the hook gets it once it is there
   const [winEl, setWinEl] = useState<HTMLDivElement | null>(null), win = useMemo(() => ({ current: winEl }), [winEl]); useWinKeys(win, onClose);
@@ -85,19 +86,19 @@ const HEAD_ACT = "[&_button]:h-11 [&_button]:min-w-0 [&_button]:border-0 [&_butt
 // every choice tile (discounts, charges, tags, reasons, theme…) the same fixed size: columns of one width, rows of one height,
 // so a tile never grows, shrinks or moves when it's picked or when a keypad opens beside the list
 export const PICK_GRID = "grid content-start grid-cols-[repeat(auto-fill,minmax(0,232px))] auto-rows-[88px] gap-3";
-export function Pick({ on, onClick, title, sub, disabled, right, className, color }: { on: boolean; onClick: () => void; title: ReactNode; sub?: ReactNode; disabled?: boolean; right?: ReactNode; className?: string; color?: string | null }) {
-  // color: the tile's colour (chosen on the discount, charge or tag in the back office), shown as a small dot before the name
-  const c = color && /^#[0-9a-f]{6}$/i.test(color) ? color : "";
+export function Pick({ on, onClick, title, sub, disabled, right, className }: { on: boolean; onClick: () => void; title: ReactNode; sub?: ReactNode; disabled?: boolean; right?: ReactNode; className?: string; color?: string | null }) {
+  // a row in a Foodics-style list: the name on the left, its value and a check on the right (no colour: the back office no longer sets one)
   return (
-    <Card asChild
-      className={cx("flex h-[88px] flex-col items-start justify-center gap-1 overflow-hidden rounded-lg px-4 py-3 disabled:opacity-50",
-        on ? "border-blue-500 dark:border-blue-500" : "active:bg-gray-50 dark:border-gray-800 dark:active:bg-gray-900", className)}><button type="button" disabled={disabled} onClick={onClick} aria-pressed={on}>
-      <span className="line-clamp-2 pe-9 text-base font-semibold leading-snug [&_svg]:shrink-0 [&_.truncate]:line-clamp-2 [&_.truncate]:min-w-0 [&_.truncate]:whitespace-normal [&_.truncate]:break-words text-gray-900 dark:text-gray-50">{c ? <span aria-hidden="true" className="me-2 inline-block size-2.5 rounded-full align-middle" style={{ background: c }} /> : null}{title}</span>{/* a long name goes on two lines, never cut off */}
-      {sub ? <span className="pe-9 text-sm text-gray-500 dark:text-gray-400">{sub}</span> : null}
-      {right ? <span className="absolute bottom-3 right-4">{right}</span> : null}
-      {on ? <span className="absolute right-3 top-3 flex size-7 items-center justify-center rounded-full text-white bg-blue-500"><RiCheckLine className="size-4" aria-hidden="true" /></span> : null}
-    </button></Card>);
+    <Button type="button" variant="ghost" disabled={disabled} onClick={onClick} aria-pressed={on}
+      className={cx("flex h-14 w-full items-center justify-start gap-3 rounded-none px-4 text-base font-normal text-gray-800 disabled:opacity-50 dark:text-gray-200", className)}>
+      <span className="flex min-w-0 flex-1 items-center gap-3 text-left [&_svg]:size-5 [&_svg]:shrink-0 [&_.truncate]:min-w-0">{title}</span>
+      {sub ? <span className="shrink-0 text-sm tabular-nums text-gray-500 dark:text-gray-400">{sub}</span> : null}
+      {right ? <span className="shrink-0">{right}</span> : null}
+      <span className="flex size-6 shrink-0 items-center justify-center">{on ? <RiCheckLine className="size-6 text-blue-600 dark:text-blue-500" aria-hidden="true" /> : null}</span>
+    </Button>);
 }
+/** the list the Pick rows go in, one under the other */
+export const PICK_LIST = "flex flex-col divide-y divide-gray-200 dark:divide-gray-800 -mx-4 -mt-4";
 
 /** a big two- or three-way switch (%, Amount; Pickup, Delivery) */
 export const Seg = <T extends string>({ value, onChange, items }: { value: T; onChange: (v: T) => void; items: [T, ReactNode][] }) => (
@@ -114,19 +115,22 @@ export function Keyboard({ onKey, value }: { onKey: (k: string) => void; value?:
   const [up0, setUp] = useState(false), [off, setOff] = useState(false);
   const auto = value !== undefined && (!value.trim() || /[.!?]\s+$|\n\s*$/.test(value)), up = up0 || (auto && !off);
   if (!touchUI()) return null;   // the Call Center types on the computer's keyboard
-  const rows = ["1234567890", "qwertyuiop", "asdfghjkl", "zxcvbnm"];
+  // laid out as the iPad's keyboard with its number row: white letter keys, grey keys around them, on a light grey tray
   const K = ({ k, label, wide, dark }: { k: string; label?: ReactNode; wide?: string; dark?: boolean }) =>
-    <Button type="button" variant={k === "\n" ? "primary" : "secondary"} onPointerDown={e => e.preventDefault()} onClick={() => { onKey(k); if (k.length === 1) { setUp(false); setOff(false); } }} aria-label={k === "\b" ? "Delete" : k === " " ? "Space" : k === "\n" ? "New line" : k}
-      className={cx("h-14 px-0 text-xl", wide || "flex-1", k !== "\n" && dark && "bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-900 dark:text-gray-300 hover:dark:bg-gray-800")}>{label ?? k}</Button>;
+    <Button type="button" variant="secondary" onPointerDown={e => e.preventDefault()} onClick={() => { onKey(k); if (k.length === 1) { setUp(false); setOff(false); } }} aria-label={k === "\b" ? "Delete" : k === "\n" ? "Return" : k === " " ? "Space" : undefined}
+      className={cx("h-14 rounded-lg border-0 px-0 text-2xl font-normal shadow-[0_1px_0_rgba(0,0,0,0.3)]", wide || "flex-1", dark ? "bg-gray-300 text-lg text-gray-900 hover:bg-gray-400/70 dark:bg-gray-700 dark:text-gray-100" : "bg-white text-gray-900 hover:bg-gray-100 dark:bg-gray-600 dark:text-gray-50")}>{label ?? k}</Button>;
+  const shift = (w: string) => <Button type="button" variant="secondary" onPointerDown={e => e.preventDefault()} onClick={() => { if (up) { setUp(false); setOff(true); } else { setUp(true); setOff(false); } }} aria-pressed={up} aria-label="Shift"
+    className={cx("h-14 rounded-lg border-0 px-0 shadow-[0_1px_0_rgba(0,0,0,0.3)]", w, up ? "bg-white text-gray-900 dark:bg-gray-600" : "bg-gray-300 text-gray-900 dark:bg-gray-700 dark:text-gray-100")}><RiArrowUpLine className="size-6" aria-hidden="true" /></Button>;
+  const L = (r: string) => r.split("").map(c => { const ch = up ? c.toUpperCase() : c; return <K key={c} k={ch} />; });
   // drawn over the screen from the bottom, full width, like a tablet keyboard: the page and its tiles don't move
   return createPortal(
-    <div className="pos-kb fixed inset-x-0 bottom-0 z-[70] border-t border-gray-200 bg-gray-50 px-3 pb-3 pt-2.5 shadow-lg dark:border-gray-900 dark:bg-gray-950" onPointerDown={e => e.preventDefault()}>
-    <div className="mx-auto max-w-[1200px] space-y-2">
-      {rows.map((r, i) => <div key={r} className={cx("flex gap-2", i === 2 && "px-6")}>
-        {i === 3 ? <Button type="button" variant={up ? "primary" : "secondary"} onClick={() => { if (up) { setUp(false); setOff(true); } else { setUp(true); setOff(false); } }} aria-pressed={up} aria-label="Shift" className={cx("h-14 w-20 px-0", !up && "bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-900 dark:text-gray-300 hover:dark:bg-gray-800")}><RiArrowUpLine className="size-6" aria-hidden="true" /></Button> : null}
-        {r.split("").map(c => { const ch = up ? c.toUpperCase() : c; return <K key={c} k={ch} />; })}
-        {i === 3 ? <K k={"\b"} label={<RiDeleteBack2Line className="size-6" aria-hidden="true" />} wide="w-20" dark /> : null}</div>)}
-      <div className="flex gap-2"><K k="," dark wide="w-20" /><K k="-" dark wide="w-20" /><K k=" " label="space" /><K k="." dark wide="w-20" /><K k={"\n"} label="return" dark wide="w-28" /></div>
+    <div className="pos-kb fixed inset-x-0 bottom-0 z-[70] bg-gray-200 px-2 pb-3 pt-2 dark:bg-gray-900" onPointerDown={e => e.preventDefault()}>
+    <div className="mx-auto max-w-[1240px] space-y-2">
+      <div className="flex gap-2">{"1234567890".split("").map(c => <K key={c} k={c} />)}<K k="-" /><K k={"\b"} label={<RiDeleteBack2Line className="size-6" aria-hidden="true" />} wide="w-28" dark /></div>
+      <div className="flex gap-2"><span className="w-12 shrink-0" />{L("qwertyuiop")}<K k="@" /></div>
+      <div className="flex gap-2"><span className="w-20 shrink-0" />{L("asdfghjkl")}<K k={"\n"} label="return" wide="w-32" dark /></div>
+      <div className="flex gap-2">{shift("w-28")}{L("zxcvbnm")}<K k="," /><K k="." />{shift("w-28")}</div>
+      <div className="flex gap-2"><K k="'" dark wide="w-24" /><K k="/" dark wide="w-24" /><K k=" " label="" /><K k="&" dark wide="w-24" /><K k="#" dark wide="w-24" /></div>
     </div></div>, document.body);
 }
 

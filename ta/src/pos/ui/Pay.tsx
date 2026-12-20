@@ -159,7 +159,7 @@ export function TillDialog({ x, onDone }: { x: Ctx; onDone: (msg?: string) => vo
   };
   const sales = sh ? shiftSales(x, sh) : [];
   return (
-    <Sheet title={sh ? "Close Till" : "Open Till"} width={touchUI() ? 720 : 354} onClose={() => onDone()} footer={<><Button variant="secondary" onClick={() => onDone()}>Cancel</Button><Button onClick={sh ? close : open}>{sh ? "Close Till" : "Open Till"}</Button></>}>
+    <Sheet title={sh ? "Close Till" : "Open Till"} width={touchUI() ? (sh ? 720 : 420) : 354} onClose={() => onDone()} footer={<><Button variant="secondary" onClick={() => onDone()}>Cancel</Button><Button onClick={sh ? close : open}>{sh ? "Close Till" : "Open Till"}</Button></>}>
       {/* one centred column: (the shift's figures,) the amount, the keypad */}
       {/* the tablet: the amount with its keypad right under it (one column); closing: the shift's figures on the left. The computer: one column, typed */}
       {(() => { const amt = <div className="flex h-20 items-center justify-center rounded-lg border-2 border-blue-500 text-4xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v === "" ? (sh ? cur(expectedCash(x, sh)) : cur(0)) : cur(+v)}</div>;
@@ -168,7 +168,7 @@ export function TillDialog({ x, onDone }: { x: Ctx; onDone: (msg?: string) => vo
             <div className="grid grid-cols-2 gap-2">
               {[["Orders", String(sales.filter(o => o.status === "closed").length)], ["Net sales", cur(sales.reduce((a, o) => a + (+o.total || 0) - (+o.tax || 0), 0))], ["Opening cash", cur(+sh.openingCash || 0)], ["Expected cash", cur(expectedCash(x, sh))]].map(([l, r]) => <Stat key={l} l={l} v={r} />)}
             </div></div> : null}{label}<PadBubble onKey={pad(setV)} dot>{amt}</PadBubble></div>;
-        const col = <div className="mx-auto w-[min(300px,38dvh)] space-y-3">{/* closing: the amount and keypad on the left, the shift's figures on the right */}{label}{amt}<NumPad onKey={pad(setV)} dot /></div>;
+        const col = <div className={cx("mx-auto space-y-3", sh ? "w-[min(300px,38dvh)]" : "w-full")}>{/* closing: the amount and keypad on the left, the shift's figures on the right */}{label}{amt}<NumPad onKey={pad(setV)} dot /></div>;
         return sh ? <div className="grid grid-cols-[min(300px,38dvh)_minmax(0,1fr)] items-start gap-6">{col}<div className="space-y-3"><p className="text-sm text-gray-500 dark:text-gray-400">Opened by {sh.cashier || "—"} at {new Date(sh.openedAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</p>
             <div className="grid grid-cols-2 gap-2">
               {[["Orders", String(sales.filter(o => o.status === "closed").length)], ["Net sales", cur(sales.reduce((a, o) => a + (+o.total || 0) - (+o.tax || 0), 0))], ["Opening cash", cur(+sh.openingCash || 0)], ["Expected cash", cur(expectedCash(x, sh))]].map(([l, r]) => <Stat key={l} l={l} v={r} />)}

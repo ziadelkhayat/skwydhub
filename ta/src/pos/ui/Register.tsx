@@ -2,7 +2,7 @@
 // The sale screen, from Tremor: the cart on the left (a third of the screen), the menu on the right (action buttons, search, 6×3 tiles),
 // the bottom bar: Functions, Orders, Tables, Pickup & Delivery, New. Same rules as the Android POS it replaces.
 import { ArchiveArrowUp, Clock3, LayoutGrid, Plus, BadgePercent, Ban, ChefHat, CircleDollarSign, CirclePause, Printer, StickyNote, Tags, Undo2 } from "lucide-react";
-import { RiAddLine, RiTimeLine, RiArrowDownSLine, RiArrowLeftSLine, RiBarChartBoxLine, RiCloseLine, RiComputerLine, RiDeleteBinLine, RiEBike2Line, RiLogoutBoxRLine, RiMoonLine, RiPriceTag3Line, RiRefreshLine, RiRestaurant2Line, RiRouteLine, RiGiftLine, RiSafe2Line, RiShoppingBasket2Line, RiShoppingBagLine, RiStickyNoteLine, RiStore2Line, RiSubtractLine, RiSunLine, RiVolumeMuteLine, RiVolumeUpLine } from "@remixicon/react";
+import { RiAddLine, RiTimeLine, RiArrowDownSLine, RiArrowLeftSLine, RiBarChartBoxLine, RiCloseLine, RiComputerLine, RiDeleteBinLine, RiEBike2Line, RiLogoutBoxRLine, RiMoonLine, RiPriceTag3Line, RiRefreshLine, RiRestaurant2Line, RiRouteLine, RiGiftLine, RiSafe2Line, RiShoppingBasket2Line, RiShoppingBagLine, RiStickyNoteLine, RiStore2Line, RiSubtractLine, RiSunLine, RiVolumeMuteLine, RiVolumeUpLine, RiListCheck3 } from "@remixicon/react";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
 import { RadioCardGroup, RadioCardIndicator, RadioCardItem } from "@/components/tremor/RadioCardGroup";
@@ -15,7 +15,7 @@ import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type
 import type { Row } from "../lib/db";
 import kv from "../lib/kv";
 import { isNet } from "../lib/db";
-import { rd, DEC, dsAll, orderDisc, comboGroups, comboOk, isCombo, addrJoin, addrParts, allowedTypes, retLeft, can, chg2, CUR2, custMissing, fullyBack, kidsOf, lineKey, lineNet, menu, modData, modLabel, money, money2, newId, num2, openShift, orderFields, posSources, prodOos, prodPrice, saleBlock, tilePrice, totals, pinsOn, type Ctx, type Cust, type Disc, type Line, type OType, lineDiscs, giftTypes } from "../lib/pos";
+import { rd, DEC, dsAll, orderDisc, comboGroups, comboOk, isCombo, addrJoin, addrParts, allowedTypes, retLeft, can, chg2, CUR2, custMissing, fullyBack, kidsOf, lineKey, lineNet, menu, modData, modLabel, money, money2, newId, num2, openShift, orderFields, posSources, prodOos, prodPrice, saleBlock, tilePrice, totals, pinsOn, type Ctx, type Cust, type Disc, type Line, type OType, lineDiscs, giftTypes, openDay } from "../lib/pos";
 import { appSet, kitchenText, printerHas, printJob, receiptText } from "../lib/print";
 import { useStore } from "../lib/store-lib";
 import { onAlertOpen, pendingCount, takeOrderNo } from "./alert-lib";
@@ -25,6 +25,7 @@ import { CustomerDialog } from "./Customer";
 import { DriverPick, DriversDialog } from "./Drivers";
 import { PrintersDialog, ReportsDialog, VoidReturnDialog } from "./Manage";
 import { banner, bar, note, notify } from "./notify";
+import { Availability } from "./Availability";
 import { ChangeShown, EndDayDialog, PayDialog, SplitDialog, TillDialog, type Paid } from "./Pay";
 import { endDayBlock } from "./pay-lib";
 import { ComboPicker, LineExtras, ModPicker, NumberAsk, Sheet, STEP_BTN, VariantPicker, type ComboPicked, type LineEdit, type Picked } from "./Pickers";
@@ -449,12 +450,13 @@ export function Register() {
   const fnPage = () => { setFromFn(false); const close = () => setDlg(null), go = (f: () => void) => () => { setFromFn(true); f(); };
     const till = () => { if (!can(S, cashier, "pos_shift")) return say("Your role doesn't allow opening or closing the till."); tillDlg(); };
     const endDay = () => { if (!can(S, cashier, "pos_endday")) return say("Your role doesn't allow ending the day."); const b = endDayBlock(x); if (b) return say(b); setDlg(<EndDayDialog x={x} onDone={m => { setDlg(null); done(m); }} />); };
+    const avail = () => setDlg(<Availability x={x} area={area} say={say} onClose={() => setDlg(null)} />);
     const reports = () => { if (!can(S, cashier, "pos_reports") && !can(S, cashier, "pos_endday")) return say("Your role doesn't allow POS reports."); setDlg(<ReportsDialog x={x} say={say} onClose={() => setDlg(null)} />); };
     const gift = () => { setDlg(null); void sellGift(); };
     const printers = () => { if (!can(S, cashier, "pos_settings")) return say("Your role doesn't allow device settings."); setDlg(<PrintersDialog x={x} onClose={() => setDlg(null)} />); };
     setDlg(<HomeMenu at={homeAt.current} title="Home" who={[[(S.brands || []).find((b: any) => b.id === branch?.brandId)?.name || "Brand", branch?.name || "—"], ["Device", device!.name], ["User", cashier?.name || "—"], ["Till", openShift(x) ? "Open" : "Closed"]]} onClose={close} groups={[
-      { title: "Shift", items: [...(pinsOn(S) && cashier ? [{ icon: RiTimeLine, label: tcOpen(S, cashier.id) ? "Clock Out" : "Clock In", onClick: () => { close(); void clock(); } }] : []), { icon: RiSafe2Line, label: openShift(x) ? "Close Till" : "Open Till", onClick: go(till) }, { icon: RiMoonLine, label: "End of Day", onClick: go(endDay) }, ...(giftTypes(S).length ? [{ icon: RiGiftLine, label: "Sell Gift Card", onClick: gift }] : []), ...(types.includes("delivery") ? [{ icon: RiEBike2Line, label: "Drivers", onClick: go(() => setDlg(<DriversDialog x={x} area={area} onOpen={openFrom} onClose={fnPage} />)) }] : [])] },
-      { title: "Device", items: [{ icon: RiBarChartBoxLine, label: "Reports", onClick: go(reports) }, { icon: RiComputerLine, label: "Printers & Devices", onClick: go(printers) },
+      { title: "Shift", items: [...(pinsOn(S) && cashier ? [{ icon: RiTimeLine, label: tcOpen(S, cashier.id) ? "Clock Out" : "Clock In", onClick: () => { close(); void clock(); } }] : []), { icon: RiSafe2Line, label: openShift(x) ? "Close Till" : "Open Till", onClick: go(till) }, { icon: RiMoonLine, label: "End of Day (" + openDay(x).split("-").reverse().join("-") + ")", onClick: go(endDay) }, ...(giftTypes(S).length ? [{ icon: RiGiftLine, label: "Sell Gift Card", onClick: gift }] : []), ...(types.includes("delivery") ? [{ icon: RiEBike2Line, label: "Drivers", onClick: go(() => setDlg(<DriversDialog x={x} area={area} onOpen={openFrom} onClose={fnPage} />)) }] : [])] },
+      { title: "Device", items: [{ icon: RiListCheck3, label: "Items Availability", onClick: go(avail) }, { icon: RiBarChartBoxLine, label: "Reports", onClick: go(reports) }, { icon: RiComputerLine, label: "Printers & Devices", onClick: go(printers) },
         { icon: sound ? RiVolumeUpLine : RiVolumeMuteLine, label: sound ? "Sound On" : "Sound Off", onClick: () => { const v = !sound; setSound(v); void kv.setItem("skwyd_sound", v ? "on" : "off").then(() => window.dispatchEvent(new Event("skwyd-sound")));   /* a ring already playing stops or starts at once */ setTimeout(() => fnRef.current()); }   /* Home stays open, its tile shows the new setting */ },
         { icon: RiRefreshLine, label: "Sync Now", onClick: () => { reload(); close(); say(online ? "Syncing…" : "No connection"); } },
         { icon: getTheme() === "dark" ? RiMoonLine : getTheme() === "system" ? RiComputerLine : RiSunLine, label: "Theme · " + ({ light: "Light", dark: "Dark", system: "System" } as const)[getTheme()], onClick: go(themePage) }] },
@@ -840,8 +842,7 @@ function SeatPick({ n, cur, onDone }: { n: number; cur: number; onDone: (v: numb
 }
 
 // Home (as Foodics): a menu above the Home button, one row per function (icon in blue, Sign Out in red); the store, device and user on top
-function HomeMenu({ who, groups, onClose, at }: { title: string; who: [string, string][]; groups: { title: string; items: { icon: any; label: string; onClick: () => void; bad?: boolean }[] }[]; onClose: () => void; area?: unknown; at: HTMLElement | null }) {
+function HomeMenu({ groups, onClose, at }: { title: string; who: [string, string][]; groups: { title: string; items: { icon: any; label: string; onClick: () => void; bad?: boolean }[] }[]; onClose: () => void; area?: unknown; at: HTMLElement | null }) {
   return <DropMenu side="top" width={340} dense at={at} onClose={onClose}
-    title={<span className="block truncate text-sm">{who.slice(0, 3).map(([a, b]) => (a === "Device" || a === "User" ? b : a + " · " + b)).join(" · ")}</span>}
     items={groups.flatMap(g => g.items).map(it => ({ label: it.label, icon: it.icon, red: !!it.bad, go: it.onClick }))} />;
 }

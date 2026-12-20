@@ -196,7 +196,7 @@ export function NotesDrawer({ init, onDone }: { init: { kitchen: string; receipt
 export function TagsDrawer({ settings, init, onDone }: { settings: any[]; init: string[]; onDone: (ids: string[] | null) => void }) {
   const l = orderTags({ settings } as any), [sel, setSel] = useState<string[]>(init);
   return (
-    <Side title="Tags" desc="Order tags (Manage → Tags). Tags are saved without the store's approval." onClose={() => onDone(null)}
+    <Side title="Tags" onClose={() => onDone(null)}
       foot={<><DrawerClose asChild><Button variant="secondary">Cancel</Button></DrawerClose><Button disabled={same(sel, init)} onClick={() => onDone(sel)}>Save</Button></>}>
       {!l.length ? <p className="text-sm text-gray-500">No order tags yet. Add them under Settings → Tags.</p> :
         <div className="space-y-1">{l.map(t => <Label key={t.id} className="flex cursor-pointer items-center gap-3 rounded-md border border-gray-200 px-3 py-2.5 hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-gray-900">

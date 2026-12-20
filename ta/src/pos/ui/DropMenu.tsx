@@ -15,14 +15,17 @@ export function DropMenu({ items, onClose, side = "bottom", width = 300, title, 
   const el = at || dropEl.current;
   const virtualRef = { current: el || { getBoundingClientRect: () => new DOMRect(0, 0, 0, 0) } };
   // the arrow: drawn here, measured against the button (Radix's own arrow is off on the zoomed page)
-  const [box, setBox] = useState<HTMLDivElement | null>(null), [ax, setAx] = useState<number | null>(null);
+  const [box, setBox] = useState<HTMLDivElement | null>(null), [ax, setAx] = useState<number | null>(null), [dy, setDy] = useState(0);
   useLayoutEffect(() => { if (!box || !el) return; const f = () => { const b = box.getBoundingClientRect(), r = el.getBoundingClientRect(), k = b.width / (box.offsetWidth || 1);
-    setAx(Math.max(16, Math.min(box.offsetWidth - 16, (r.left + r.width / 2 - b.left) / k))); }; f(); const t = setTimeout(f, 50); return () => clearTimeout(t); }, [box, el]);
+    setAx(Math.max(16, Math.min(box.offsetWidth - 16, (r.left + r.width / 2 - b.left) / k)));
+    // the zoomed and scaled page puts the menu too far from its button (most above the bottom bar): moved back to 10px from it
+    const gap = side === "top" ? r.top - b.bottom : b.top - r.bottom, fix = (gap - 10 * k) / k;
+    if (Math.abs(fix) > 1) setDy(d => d + (side === "top" ? fix : -fix)); }; f(); const t = setTimeout(f, 50); return () => clearTimeout(t); }, [box, el, side]);
   return (
     <Popover open onOpenChange={o => { if (!o) onClose(); }}>
       <PopoverAnchor virtualRef={virtualRef as any} />
       <PopoverContent side={side} align="center" sideOffset={10} collisionPadding={10} onOpenAutoFocus={e => e.preventDefault()}
-        ref={setBox} className="z-50 overflow-visible rounded-xl border-0 p-0 shadow-xl ring-1 ring-black/5 dark:ring-white/10" style={{ width }}>
+        ref={setBox} className="z-50 overflow-visible rounded-xl border-0 p-0 shadow-xl ring-1 ring-black/5 dark:ring-white/10" style={{ width, translate: `0 ${dy}px` }}>
         <div className="max-h-[var(--radix-popover-content-available-height)] overflow-y-auto rounded-xl">{/* the arrow sits outside the card: only the rows scroll and are clipped */}
         {title ? <p className="border-b border-gray-200 bg-gray-50 px-4 py-3 text-center text-base font-medium text-gray-700 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300">{title}</p> : null}
         <ul className="divide-y divide-gray-200 dark:divide-gray-800">

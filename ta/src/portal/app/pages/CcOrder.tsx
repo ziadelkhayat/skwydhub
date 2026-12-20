@@ -114,15 +114,7 @@ function Header({ C, onClose }: { C: C; onClose: () => void }) {
             {o && <Badge variant={DOT[dot] || (["declined", "void"].includes(o.status) ? "error" : o.status === "closed" ? "success" : ["draft"].includes(o.status) ? "neutral" : "warning")}>{st}</Badge>}
             {C.erWait && <Badge variant="warning">Change waiting for the store</Badge>}
           </div>
-          <p className="mt-1 text-sm text-gray-500">{o ? `${chName(o)}${srcName(o) ? " · " + srcName(o) : ""}${o.agent ? " · taken by " + o.agent : ""}` : "Take the customer's order and send it to the store that prepares it."}</p>
-        </div>
-        <div className="flex w-full flex-wrap gap-2 sm:w-auto">
-          {D.brands.length > 0 && <Select value={C.brand} onValueChange={v => { C.setBrand(v); C.setBranch(""); C.setCat(""); }} disabled={C.locked}>
-            <SelectTrigger className="w-full sm:w-52" aria-label="Brand"><SelectValue placeholder="Choose brand…" /></SelectTrigger>
-            <SelectContent>{D.brands.map(b => <SelectItem key={b.id} value={b.id}>{nm(b)}</SelectItem>)}</SelectContent></Select>}
-          <Select value={C.branch} onValueChange={v => { C.setBranch(v); C.setCat(""); if (v) C.reprice(v, C.type); }} disabled={C.locked || (D.brands.length > 0 && !C.brand)}>
-            <SelectTrigger className="w-full sm:w-56" aria-label="Store"><SelectValue placeholder="Choose store…" /></SelectTrigger>
-            <SelectContent>{D.branches.map(b => <SelectItem key={b.id} value={b.id}>{nm(b)}{C.brOpen(b, C.tz) ? "" : " · closed now"}</SelectItem>)}</SelectContent></Select>
+          {o ? <p className="mt-1 text-sm text-gray-500">{`${chName(o)}${srcName(o) ? " · " + srcName(o) : ""}${o.agent ? " · taken by " + o.agent : ""}`}</p> : null}
         </div>
       </div>
       {/* the order type and the order's windows */}
@@ -139,6 +131,14 @@ function Header({ C, onClose }: { C: C; onClose: () => void }) {
           .filter(z => z[0] !== "void" && z[0] !== "cancel" || z[4]).map(([k, t, Ic, on, can]) =>
             <Button key={k} variant="secondary" disabled={C.busy || !can} onClick={() => { if (k === "disc") C.setDiscSel([]); C.setDlg(k); }} className={cx("gap-1.5", (k === "void" || k === "cancel") && "text-red-600 dark:text-red-500", on && can && "border-blue-500 text-blue-600 dark:border-blue-500 dark:text-blue-500")}>
               <Ic className="-ml-0.5 size-4" aria-hidden="true" />{t}{on && can ? <span className="size-1.5 rounded-full bg-blue-500" aria-label="on" /> : null}</Button>)}
+          <div className="ml-auto flex w-full flex-wrap gap-2 sm:w-auto">
+            {D.brands.length > 0 && <Select value={C.brand} onValueChange={v => { C.setBrand(v); C.setBranch(""); C.setCat(""); }} disabled={C.locked}>
+              <SelectTrigger className="w-full sm:w-52" aria-label="Brand"><SelectValue placeholder="Choose brand…" /></SelectTrigger>
+              <SelectContent>{D.brands.map(b => <SelectItem key={b.id} value={b.id}>{nm(b)}</SelectItem>)}</SelectContent></Select>}
+            <Select value={C.branch} onValueChange={v => { C.setBranch(v); C.setCat(""); if (v) C.reprice(v, C.type); }} disabled={C.locked || (D.brands.length > 0 && !C.brand)}>
+              <SelectTrigger className="w-full sm:w-56" aria-label="Store"><SelectValue placeholder="Choose store…" /></SelectTrigger>
+              <SelectContent>{D.branches.map(b => <SelectItem key={b.id} value={b.id}>{nm(b)}{C.brOpen(b, C.tz) ? "" : " · closed now"}</SelectItem>)}</SelectContent></Select>
+          </div>
       </div>
       {C.discOff && <p className="mt-3 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-500/10 dark:text-amber-400">{C.discOff}.</p>}
     </>
@@ -149,7 +149,7 @@ function Header({ C, onClose }: { C: C; onClose: () => void }) {
 function Menu({ C }: { C: C }) {
   const { D } = C;
   if (!C.branch || (D.brands.length && !C.brand)) return <Card className="flex min-h-80 flex-col items-center justify-center gap-2 text-center"><RiRestaurant2Line className="size-6 text-gray-400" aria-hidden="true" />
-    <p className="font-medium text-gray-900 dark:text-gray-50">Choose the {D.brands.length && !C.brand ? "brand and the store" : "store"}</p><p className="max-w-sm text-sm text-gray-500">Pick them at the top right to see the call center menu and its prices.</p></Card>;
+    <p className="font-medium text-gray-900 dark:text-gray-50">Choose the {D.brands.length && !C.brand ? "brand and the store" : "store"}</p><p className="max-w-sm text-sm text-gray-500">Pick them above, on the right, to see the call center menu and its prices.</p></Card>;
   if (C.ro) return <Card className="flex min-h-80 items-center justify-center text-sm text-gray-500">This order can't be changed here.</Card>;
   return (
     <Card className="min-w-0 p-0">

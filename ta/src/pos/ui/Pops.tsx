@@ -1,7 +1,7 @@
 "use no memo"; // the POS code relies on checks the React Compiler would skip (it treats x! as never null), so it runs without the compiler
 // What opens under a top button of the register (inside a Tremor Popover): Discount, Charges, Notes, Held orders (Retrieve) and Tags;
 // and the reason picker (decline, reject an edit). Built from Tremor: buttons, checkboxes, tabs, inputs, a textarea, badges.
-import { RiAddLine, RiCoupon3Line, RiDeleteBinLine, RiMoneyDollarCircleLine, RiPercentLine, RiPriceTag3Line, RiRestaurant2Line, RiStickyNoteLine, RiSubtractLine } from "@remixicon/react";
+import { RiAddLine, RiCheckLine, RiCoupon3Line, RiDeleteBinLine, RiMoneyDollarCircleLine, RiPercentLine, RiPriceTag3Line, RiRestaurant2Line, RiStickyNoteLine, RiSubtractLine } from "@remixicon/react";
 import { Button } from "@/components/tremor/Button";
 import { Input as FInput } from "@/components/tremor/Input";
 import { F } from "@/skwyd/ui/kit";
@@ -14,7 +14,7 @@ import type { Data } from "../lib/db";
 import { chargeList, normPhone, phoneVariants, DEC, dsAll, dsCalc, dsHere, type Ctx, type CouponRef, type Disc, type Line, type LineDisc, giftCode, type GiftType } from "../lib/pos";
 import { Sheet, STEP_BTN, TileAsk } from "./Pickers";
 import { DropMenu } from "./DropMenu";
-import { Keyboard, Label, Panel, Pick, Seg, PICK_GRID } from "./Touch";
+import { Keyboard, Label, Panel, Pick, Seg, PICK_LIST } from "./Touch";
 import { AreaCtx, touchUI } from "./touch-lib";
 import { StatusDot } from "./StatusDot";
 import { alone, couponSet, loyaltySets, forItems, forOrder, orderTags, setIdOf, soloAdd, soloBlocked, type CouponCheck } from "./pops-lib";
@@ -134,7 +134,7 @@ function ItemDiscWin({ lines, cur, dec = 2, area, onClose, onLineDone, sets = []
               <span className="text-3xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{pct ? (v || "0") + "%" : v || "0"}</span></div></TileAsk> : null}
           {cpn && coupon ? <CouponBox kind="product" check={coupon} onBack={() => setCpn(false)} onOk={s => { setCpn(false); if (!picked.some(z => z.set.id === s.id)) tap(s); }} /> :
           !sets.length && !coupon ? <p className="text-gray-500 dark:text-gray-400">No discounts for items. Set a discount's Qualification to Item or Order &amp; Item in the portal under Marketing → Discounts.</p> :
-          <div ref={gridRef} className={cx(PICK_GRID, "relative min-h-0 flex-1 overflow-y-auto")}>
+          <div ref={gridRef} className={cx(PICK_LIST, "relative min-h-0 flex-1 overflow-y-auto")}>
             {[...sets, ...picked.map(z => z.set).filter(s => s.coupon)].map(x => { const z = picked.find(y => y.set.id === x.id), on = !!z || ask?.id === x.id, isP = x.type !== "fixed", big = !isP && !x.open && +x.amount > cap + 1e-9;   // an amount more than the item: greyed
               return <div key={x.id} data-tile={x.id}><Pick color={x.color} on={on} disabled={(big || soloBlocked(picked, x.id)) && !z} onClick={() => tap(x)}
                 title={<TileTitle x={x} />}
@@ -201,7 +201,7 @@ function DiscWin({ sym, cur, dec = 2, sub, init, initSet, initList, sets: all = 
             <div className="flex h-20 items-center justify-between gap-3 rounded-lg border-2 border-blue-600 px-5 dark:border-blue-500"><span className="min-w-0 truncate text-sm text-gray-500 dark:text-gray-400">{ask.name}</span>
               <span className="text-4xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{pct ? (v || "0") + "%" : sym + (v || "0")}</span></div></TileAsk> : null}
           {cpn && coupon ? <CouponBox kind="order" check={coupon} onBack={() => setCpn(false)} onOk={s => { setCpn(false); if (!picked.some(z => z.set.id === s.id)) tap(s); }} /> :
-          <div ref={gridRef} className={cx(PICK_GRID, "relative min-h-0 flex-1 overflow-y-auto")}>
+          <div ref={gridRef} className={cx(PICK_LIST, "relative min-h-0 flex-1 overflow-y-auto")}>
             {[...sets, ...picked.map(z => z.set).filter(s => s.coupon)].map(x => { const why = (offOf ? offOf(x) : "") || (x.type === "fixed" && !x.open && +x.amount > sub + 1e-9 ? "More than the order" : ""), z = picked.find(y => y.set.id === x.id), on = !!z || ask?.id === x.id, isP = x.type !== "fixed";
               return <div key={x.id} data-tile={x.id}><Pick color={x.color} on={on} disabled={(!!why || soloBlocked(picked, x.id)) && !z} onClick={() => tap(x)}
                 title={<TileTitle x={x} />}
@@ -235,7 +235,7 @@ function ChargesWin({ list, cur, picked, open, area, onDone }: { list: any[]; cu
         <div className="min-w-0 flex-1 relative">
           {ask ? <TileAsk key={ask} grid={gridRef} id={ask} onClose={closeAsk} onKey={k => setV(s => typed(k, s))} dot onEnter={() => { if (+v > 0) {  setO(m => ({ ...m, [ask]: +v })); setP(l => [...new Set([...l, ask])]); setAsk(null); setV("");  } }} footer={<Button className="h-12 shrink-0 gap-2 px-6 text-base w-full" disabled={!(+v > 0)} onClick={() => {  setO(m => ({ ...m, [ask]: +v })); setP(l => [...new Set([...l, ask])]); setAsk(null); setV("");  }}>Add</Button>}><div className="flex h-20 items-center justify-between gap-3 rounded-lg border-2 border-blue-600 px-5 dark:border-blue-500"><span className="min-w-0 truncate text-sm text-gray-500 dark:text-gray-400">{list.find(c => c.id === ask)?.name}</span><span className="text-4xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">{v || "0"}</span></div></TileAsk> : null}
           {!list.length ? <p className="text-gray-500 dark:text-gray-400">No charges for this order type. Add them in the portal under Settings → Charges.</p> : <>
-            <div ref={gridRef} className={cx(PICK_GRID, "relative")}>{list.map(c => <div key={c.id} data-tile={c.id}><Pick color={c.color} on={p.includes(c.id) || ask === c.id} onClick={() => tap(c)} title={<span className="flex items-center gap-2.5"><RiMoneyDollarCircleLine className="size-6 text-gray-500 dark:text-gray-400" aria-hidden="true" />{c.name}</span>} sub={amt(c)} /></div>)}</div></>}
+            <div ref={gridRef} className={cx(PICK_LIST, "relative")}>{list.map(c => <div key={c.id} data-tile={c.id}><Pick color={c.color} on={p.includes(c.id) || ask === c.id} onClick={() => tap(c)} title={<span className="flex items-center gap-2.5"><RiMoneyDollarCircleLine className="size-6 text-gray-500 dark:text-gray-400" aria-hidden="true" />{c.name}</span>} sub={amt(c)} /></div>)}</div></>}
         </div>
       </div>
     </Panel>);
@@ -303,8 +303,11 @@ export function TagsPop({ S, init, area, onDone }: { S: Data; init: string[]; ar
   return (
     <Panel area={area} box={460} drop title="Tags" onClose={() => onDone(null)} bar={{ off: same(sel, init), done: () => onDone(sel) }}>
       {!l.length ? <p className="text-gray-500 dark:text-gray-400">No order tags yet. Add them in the portal under Settings → Tags (type Order).</p> :
-        <div className={PICK_GRID}>{l.map(t => { const on = sel.includes(t.id);
-          return <Pick key={t.id} color={t.color} on={on} onClick={() => setSel(v => (on ? v.filter(y => y !== t.id) : [...v, t.id]))} title={<span className="flex items-center gap-2.5"><RiPriceTag3Line className="size-6 text-gray-500 dark:text-gray-400" aria-hidden="true" />{t.name}</span>} />; })}</div>}
+        <ul className="-m-4 divide-y divide-gray-200 dark:divide-gray-800">{l.map(t => { const on = sel.includes(t.id);
+          return <li key={t.id}><Button type="button" variant="ghost" aria-pressed={on} onClick={() => setSel(v => (on ? v.filter(y => y !== t.id) : [...v, t.id]))}
+            className="flex h-14 w-full items-center justify-start gap-3 rounded-none px-4 text-base font-normal text-gray-800 dark:text-gray-200">
+            <RiPriceTag3Line className="size-5 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" /><span className="min-w-0 flex-1 truncate text-left">{t.name}</span>
+            {on ? <RiCheckLine className="size-6 shrink-0 text-blue-600 dark:text-blue-500" aria-hidden="true" /> : null}</Button></li>; })}</ul>}
     </Panel>);
 }
 
