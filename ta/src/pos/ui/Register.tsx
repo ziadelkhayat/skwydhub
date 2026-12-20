@@ -813,18 +813,13 @@ const HomeMark = ({ className }: { className?: string }) => <span aria-hidden="t
 
 // a menu tile: a Tremor card with the photo across its top (cropped to fit), the name on up to 3 lines and the price in blue;
 // without a photo: a small tinted initial, the name larger and the price under it (same size, so the grid and motion stay put)
-// preview of the tile options (removed once one is chosen)
-const TOPT = (() => { try { return localStorage.getItem("tileopt") || "a"; } catch { return "a"; } })();
 function Tile({ name, img, sub, oos, snap, onClick }: { name: string; img?: string; sub?: string; oos?: boolean; snap?: boolean; onClick: () => void }) {
   // a white square card: the photo on top, the name and the price (Tremor blue) under it; without a photo, the name in the middle
   const price = sub ? <span className={cx("truncate text-sm font-semibold tabular-nums", oos ? "text-red-600 dark:text-red-500" : "text-blue-600 dark:text-blue-500")}>{oos ? "Out of stock" : sub}</span> : null;
   return (
     <Card asChild className={cx("flex h-full flex-col overflow-hidden rounded-lg p-0 text-left active:bg-gray-50 disabled:opacity-50 dark:border-gray-800 dark:active:bg-gray-900", snap && "snap-start")}><button type="button" disabled={oos} onClick={onClick} aria-label={name + (sub ? ", " + sub : "")}>
-      {img && TOPT === "b" ? <span className="relative flex min-h-0 w-full flex-1 flex-col justify-end">
-        <img src={img} alt="" className="absolute inset-0 size-full object-cover" />
-        <span className="relative flex flex-col gap-0.5 bg-white/90 px-2.5 pb-2 pt-1.5 dark:bg-gray-950/90"><span className="line-clamp-2 min-h-10 text-sm font-medium leading-5 text-gray-900 dark:text-gray-50">{name}</span>{price}</span>
-      </span> : img ? <>
-        <span className={cx("flex min-h-0 w-full flex-1 items-center justify-center bg-white dark:bg-gray-900", TOPT === "c" && "p-2")}><img src={img} alt="" className={cx("size-full", TOPT === "c" ? "object-contain" : "object-cover")} /></span>
+      {img ? <>
+        <span className="flex min-h-0 w-full flex-1 items-center justify-center bg-white dark:bg-gray-900"><img src={img} alt="" className="size-full object-cover" /></span>
         <span className="flex shrink-0 flex-col gap-0.5 px-2.5 pb-2 pt-1">
           <span className="line-clamp-2 min-h-10 text-sm font-medium leading-5 text-gray-900 dark:text-gray-50">{name}</span>{price}</span>
       </> : <span className="flex min-h-0 w-full flex-1 flex-col items-center justify-center gap-1 p-2.5 text-center">
