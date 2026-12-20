@@ -23,7 +23,7 @@ function TitleIcon({ name: N }: { name?: TIcon }) {
 
 export function Panel({ area, title, sub, onClose: close0, action, head, children, className, cartOpen, back: back0, icon, box, top, drop, bar, full }: { full?: boolean; area: { cartW: string; top?: number; bottom?: number; bg?: string }; title: ReactNode; sub?: ReactNode; onClose: () => void; action?: ReactNode; head?: ReactNode; children: ReactNode; className?: string; cartOpen?: boolean; back?: string; icon?: TIcon; box?: number | boolean; top?: boolean; drop?: boolean; bar?: { done: () => void; off?: boolean; label?: string } }) {
   // a page (not a small box): the whole screen, with ‹ Back (as Foodics); one that keeps the cart in view (cartOpen) stays beside it
-  const page = !box && !drop && !bar, wide = full ?? (page && !cartOpen);
+  const page = !box && !drop && !bar, wide = full ?? page;
   const fb = useContext(FnBack), back = back0 || (fb || wide ? "Back" : undefined), onClose = !back0 && fb ? fb : close0;
   const d = menuDrawer(area, cartOpen, onClose, wide);
   // one page replacing another (the old one is still on screen while this one is first drawn): the frame stays put and only the content fades in, no flash of the menu
@@ -37,7 +37,7 @@ export function Panel({ area, title, sub, onClose: close0, action, head, childre
   const headAct = inHead ? flat(action).filter(c => !(isValidElement(c) && (c.props as { children?: ReactNode }).children === "Cancel")) : null;
   const T = box ? DialogTitle : DrawerTitle, D = box ? DialogDescription : DrawerDescription;
   const headEl = (
-    <div className={cx("grid grid-cols-[minmax(0,1fr)_minmax(0,auto)_minmax(0,1fr)] items-center gap-x-3 border-b border-gray-200 bg-gray-50 px-3 py-2 dark:border-gray-900 dark:bg-gray-900/60", box ? "rounded-t-lg" : "-mx-6 -mt-6 mb-1 rounded-t-lg")}>
+    <div className={cx("grid grid-cols-[minmax(0,1fr)_minmax(0,auto)_minmax(0,1fr)] items-center gap-x-3 border-b border-gray-200 bg-gray-50 px-3 py-2 dark:border-gray-900 dark:bg-gray-900/60", box ? "rounded-t-xl" : "-mx-6 -mt-6 mb-1 rounded-t-lg")}>
       <div className="flex min-w-max items-center">
         {bar ? null : <Button variant="ghost" onClick={onClose} className="h-11 gap-1 px-3 text-base font-medium text-blue-600 hover:bg-transparent dark:text-blue-500 hover:dark:bg-transparent">
           {back ? <><RiArrowLeftSLine className="-ms-1 size-5" aria-hidden="true" />{back}</> : "Cancel"}</Button>}
@@ -55,17 +55,19 @@ export function Panel({ area, title, sub, onClose: close0, action, head, childre
     // the button's place in the frame's own pixels (the frame may be scaled to fit a browser window)
     const b = document.body, br = b.getBoundingClientRect(), k = br.width / (b.clientWidth || 1), VW = b.clientWidth, VH = b.clientHeight;
     const x = (r.left - br.left) / k, y = (r.bottom - br.top) / k, w = r.width / k, W = Math.min(bw, VW * 0.92);
-    const left = Math.max(8, Math.min(VW - W - 8, x + w / 2 - W / 2)), top = Math.min(y + 8, VH - 200);
-    return { left, top, maxH: VH - top - 12 }; })();
+    const left = Math.max(8, Math.min(VW - W - 8, x + w / 2 - W / 2)), top = Math.min(y + 12, VH - 200);
+    return { left, top, maxH: VH - top - 12, ax: Math.max(20, Math.min(W - 20, x + w / 2 - left)) }; })();
   if (box) return (
     <Dialog open onOpenChange={o => { if (!o) onClose(); }}>
-      <DialogContent ref={setWinEl} data-win tabIndex={-1} aria-describedby={undefined} onOpenAutoFocus={e => e.preventDefault()}
-        className={cx("flex max-h-[88dvh] flex-col gap-0 overflow-hidden p-0 focus-visible:outline-0", at && "translate-x-0 translate-y-0")} style={{ maxWidth: bw, width: "92vw", ...(at ? { left: at.left, top: at.top, maxHeight: at.maxH } : {}) }}>
-        {headEl}
+      {/* drop: a bubble under its button with an arrow pointing at it, no dimmed screen (as Foodics' Notes, Discount, Tags, Charges); its rows are a list */}
+      <DialogContent ref={setWinEl} data-win data-bubble={at ? "" : undefined} tabIndex={-1} aria-describedby={undefined} onOpenAutoFocus={e => e.preventDefault()}
+        className={cx("flex max-h-[88dvh] flex-col gap-0 p-0 focus-visible:outline-0", at ? "translate-x-0 translate-y-0 overflow-visible rounded-xl border-0 shadow-xl ring-1 ring-black/5 dark:ring-white/10" : "overflow-hidden")} style={{ maxWidth: bw, width: "92vw", ...(at ? { left: at.left, top: at.top, maxHeight: at.maxH } : {}) }}>
+        {at ? <span aria-hidden="true" className="absolute -top-1.5 size-3.5 rotate-45 bg-white ring-1 ring-black/5 [clip-path:polygon(0_0,100%_0,0_100%)] dark:bg-[#090E1A]" style={{ left: at.ax - 7 }} /> : null}
+        {at && bar ? null : headEl}
         <div data-panel-body className={cx("min-h-0 flex-1 overflow-y-auto p-5", className)}>{children}</div>
         {action && !inHead ? <div className="flex items-center justify-end gap-3 border-t border-gray-200 p-4 dark:border-gray-900">{action}</div> : null}
         {/* bar: a red Cancel and a blue Done side by side along the bottom (Foodics' lists: Tags, Charges) */}
-        {bar ? <div className="grid shrink-0 grid-cols-2"><Button variant="destructive" onClick={onClose} className="h-14 rounded-none text-base font-semibold">Cancel</Button>
+        {bar ? <div className="grid shrink-0 grid-cols-2 overflow-hidden rounded-b-xl"><Button variant="destructive" onClick={onClose} className="h-14 rounded-none text-base font-semibold">Cancel</Button>
           <Button disabled={bar.off} onClick={bar.done} className="h-14 rounded-none text-base font-semibold">{bar.label || "Done"}</Button></div> : null}
       </DialogContent>
     </Dialog>);
@@ -98,7 +100,7 @@ export function Pick({ on, onClick, title, sub, disabled, right, className }: { 
     </Button>);
 }
 /** the list the Pick rows go in, one under the other */
-export const PICK_LIST = "flex flex-col divide-y divide-gray-200 dark:divide-gray-800 -mx-4 -mt-4";
+export const PICK_LIST = "flex flex-col divide-y divide-gray-200 dark:divide-gray-800 -mx-5 -mt-5";
 
 /** a big two- or three-way switch (%, Amount; Pickup, Delivery) */
 export const Seg = <T extends string>({ value, onChange, items }: { value: T; onChange: (v: T) => void; items: [T, ReactNode][] }) => (

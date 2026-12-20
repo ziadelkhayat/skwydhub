@@ -231,3 +231,6 @@ html.dark { color-scheme: dark; }
 .order-app .no-bar::-webkit-scrollbar { display: none; }
 /* the on-screen keys are open (TouchKeys): room under a window's fields so the keys never cover the one being typed in */
 .pos-osk [data-panel-body] { padding-bottom: 380px; scroll-padding-bottom: 380px; }
+
+/* POS bubbles (Notes, Discount, Tags, Charges): no dimmed screen behind them, as Foodics */
+html.pos div:has(> [data-bubble]) { background: transparent; }

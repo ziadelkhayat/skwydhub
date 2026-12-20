@@ -2,7 +2,7 @@
 // The sale screen, from Tremor: the cart on the left (a third of the screen), the menu on the right (action buttons, search, 6×3 tiles),
 // the bottom bar: Functions, Orders, Tables, Pickup & Delivery, New. Same rules as the Android POS it replaces.
 import { ArchiveArrowUp, Clock3, LayoutGrid, Plus, BadgePercent, Ban, ChefHat, CircleDollarSign, CirclePause, Printer, StickyNote, Tags, Undo2 } from "lucide-react";
-import { RiAddLine, RiTimeLine, RiArrowDownSLine, RiArrowLeftSLine, RiBarChartBoxLine, RiCloseLine, RiComputerLine, RiDeleteBinLine, RiEBike2Line, RiLogoutBoxRLine, RiMoonLine, RiPriceTag3Line, RiRefreshLine, RiRestaurant2Line, RiRouteLine, RiGiftLine, RiSafe2Line, RiShoppingBasket2Line, RiShoppingBagLine, RiStickyNoteLine, RiStore2Line, RiSubtractLine, RiSunLine, RiVolumeMuteLine, RiVolumeUpLine, RiListCheck3 } from "@remixicon/react";
+import { RiAddLine, RiCheckLine, RiTimeLine, RiArrowDownSLine, RiArrowLeftSLine, RiBarChartBoxLine, RiCloseLine, RiComputerLine, RiDeleteBinLine, RiEBike2Line, RiLogoutBoxRLine, RiMoonLine, RiPriceTag3Line, RiRefreshLine, RiRestaurant2Line, RiRouteLine, RiGiftLine, RiSafe2Line, RiShoppingBasket2Line, RiShoppingBagLine, RiStickyNoteLine, RiStore2Line, RiSubtractLine, RiSunLine, RiVolumeMuteLine, RiVolumeUpLine, RiListCheck3 } from "@remixicon/react";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
 import { RadioCardGroup, RadioCardIndicator, RadioCardItem } from "@/components/tremor/RadioCardGroup";
@@ -10,7 +10,6 @@ import { Card } from "@/components/tremor/Card";
 import { Callout } from "@/components/tremor/Callout";
 import { Input } from "@/components/tremor/Input";
 import { cx } from "@/components/tremor/utils";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/tremor/Popover";
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Row } from "../lib/db";
 import kv from "../lib/kv";
@@ -48,6 +47,7 @@ const DLV_ST: Record<string, [string, string]> = { delivered: ["Delivered", "bg-
 const dlvSt = (o: any): [string, string] | null => !o || o.type !== "delivery" || !["active", "closed"].includes(o.status) ? null : DLV_ST[o.deliveredAt || o.driverStatus === "delivered" || o.status === "closed" ? "delivered" : o.driverStatus && DLV_ST[o.driverStatus] ? o.driverStatus : o.dispatchedAt ? "dispatched" : "preparing"];
 
 const TYPE_LBL: Record<OType, string> = { dinein: "In Store", takeaway: "Pickup", delivery: "Delivery" };
+const typeIcon = (k: string) => k === "delivery" ? RiEBike2Line : k === "dinein" ? RiStore2Line : RiShoppingBagLine;
 const CART_W = "33%", ROWS = 3, TG = 10;
 const CART0: Cust = { name: "", phone: "", source: "", addr: {} };
 
@@ -94,6 +94,7 @@ export function Register() {
       setTimeout(() => { const a = document.activeElement; if (a instanceof HTMLElement && !winTop.current?.contains(a) && !a.closest(".pos-kb")) setKb(false); }); };
     document.addEventListener("keydown", onTab); return () => document.removeEventListener("keydown", onTab);
   }, [kb]);
+  const typeBtn = useRef<HTMLButtonElement>(null);
   const [typeOpen, setTypeOpen] = useState(false), [pop, setPop] = useState<string | null>(null), [discLines, setDiscLines] = useState<number[]>([]), [lineBar, setLineBar] = useState<number | null>(null), [lineOn, setLineOn] = useState<number | null>(null);   // lineOn: the line whose Note or Edit is open (shown selected)   // bar: the cart line showing its buttons
   const say = (s: string) => notify(s);
   const done = (s?: string) => { if (s) note(s); };   // what a window finished, as the Android POS shows it ("Till closed · drawer balanced")
@@ -635,11 +636,13 @@ export function Register() {
           </div>
           <div className="flex h-10 min-w-0 flex-nowrap items-center gap-1.5">
             {/* the order type: a dropdown on a new order (Pickup / Delivery open the customer window) */}
-            {!live_eo && types.length > 1 ? <Popover open={typeOpen} onOpenChange={setTypeOpen}>
-              <PopoverTrigger asChild><Button type="button" variant="ghost" className="-ms-2 h-9 shrink-0 gap-1 px-2 text-sm font-bold uppercase tracking-wide">{TYPE_LBL[otype] || otype}<RiArrowDownSLine className="size-5 text-gray-500 dark:text-gray-400" aria-hidden="true" /></Button></PopoverTrigger>
-              <PopoverContent align="start" sideOffset={6} className="w-56 space-y-1 p-2">{types.map(k => <Button key={k} type="button" variant="ghost" onClick={() => { setTypeOpen(false); if (k === otype) return; if (k === "dinein" && custWas.current === null) switchType("dinein"); else void askCust(k); }}
-                className={cx("h-12 w-full justify-start gap-3 px-3 text-base", k === otype && "bg-blue-50 text-blue-700 hover:bg-blue-50 dark:bg-blue-500/10 dark:text-blue-400 hover:dark:bg-blue-500/10")}>
-                {(() => { const TI = k === "delivery" ? RiEBike2Line : k === "dinein" ? RiStore2Line : RiShoppingBagLine; return <TI className="size-5" aria-hidden="true" />; })()}{TYPE_LBL[k]}</Button>)}</PopoverContent></Popover>
+            {!live_eo && types.length > 1 ? <>
+              <Button ref={typeBtn} type="button" variant="ghost" onClick={() => setTypeOpen(v => !v)} aria-expanded={typeOpen} className="-ms-2 h-9 shrink-0 gap-1.5 px-2 text-sm font-bold uppercase tracking-wide">
+                {(() => { const TI = typeIcon(otype); return <TI className="size-5 text-blue-600 dark:text-blue-500" aria-hidden="true" />; })()}{TYPE_LBL[otype] || otype}<RiArrowDownSLine className="size-5 text-gray-500 dark:text-gray-400" aria-hidden="true" /></Button>
+              {/* under the selection, with its arrow (the same menu as Discount and Notes) */}
+              {typeOpen ? <DropMenu at={typeBtn.current} width={240} dense onClose={() => setTypeOpen(false)} items={types.map(k => ({ label: TYPE_LBL[k], icon: typeIcon(k),
+                value: k === otype ? <RiCheckLine className="size-5 text-blue-600 dark:text-blue-500" aria-hidden="true" /> : undefined,
+                go: () => { setTypeOpen(false); if (k === otype) return; if (k === "dinein" && custWas.current === null) switchType("dinein"); else void askCust(k); } }))} /> : null}</>
                 : <span className="shrink-0 whitespace-nowrap text-sm font-bold uppercase tracking-wide text-gray-900 dark:text-gray-50">{TYPE_LBL[otype] || otype}</span>}
             {/* the table: tap to change it, ✕ to take the order off the table */}
             {otype === "dinein" && table ? <span className="flex h-9 min-w-0 items-center rounded-md">
