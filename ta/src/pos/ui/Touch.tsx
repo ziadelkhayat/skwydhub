@@ -9,21 +9,16 @@ import { Drawer, DrawerBody, DrawerContent, DrawerDescription, DrawerFooter, Dra
 import { Tabs, TabsList, TabsTrigger } from "@/components/tremor/Tabs";
 import { cx } from "@/components/tremor/utils";
 import { useWinKeys } from "@/lib/win-keys";
-import { SkwydMark } from "@/components/shared/skwyd-logo";
 import { dropAt } from "./touch-lib";
 import { Children, Fragment, isValidElement, useContext, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { FnBack, menuDrawer, type TIcon, titleIcon, touchUI } from "./touch-lib";
+import { FnBack, menuDrawer, type TIcon, touchUI } from "./touch-lib";
 
-function TitleIcon({ name: N }: { name?: TIcon }) {
-  if (!N) return null;
-  return N === "mascot" ? <span className="shrink-0 [--sk-mark:#D23C24] dark:[--sk-mark:#FF7F66]"><SkwydMark markClass="h-10 w-8" sw={7.2} /></span>
-    : <N className="size-6 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" />;
-}
 
-export function Panel({ area, title, sub, onClose: close0, action, head, children, className, cartOpen, back: back0, icon, box, top, drop, bar, full }: { full?: boolean; area: { cartW: string; top?: number; bottom?: number; bg?: string }; title: ReactNode; sub?: ReactNode; onClose: () => void; action?: ReactNode; head?: ReactNode; children: ReactNode; className?: string; cartOpen?: boolean; back?: string; icon?: TIcon; box?: number | boolean; top?: boolean; drop?: boolean; bar?: { done: () => void; off?: boolean; label?: string } }) {
+export function Panel({ area, title, sub, onClose: close0, action, head, children, className, cartOpen, back: back0, box, top, drop, bar, full }: { full?: boolean; area: { cartW: string; top?: number; bottom?: number; bg?: string }; title: ReactNode; sub?: ReactNode; onClose: () => void; action?: ReactNode; head?: ReactNode; children: ReactNode; className?: string; cartOpen?: boolean; back?: string; icon?: TIcon; box?: number | boolean; top?: boolean; drop?: boolean; bar?: { done: () => void; off?: boolean; label?: string } }) {
   // a page (not a small box): the whole screen, with ‹ Back (as Foodics); one that keeps the cart in view (cartOpen) stays beside it
-  const page = !box && !drop && !bar, wide = full ?? page;
+  // every window opens over the whole menu side (the cart stays in view); only the dropdowns (drop: Discount, Charges, Tags) are bubbles
+  const pop = !!box && !!drop, page = !drop && !bar, wide = full ?? page;
   const fb = useContext(FnBack), back = back0 || (fb || wide ? "Back" : undefined), onClose = !back0 && fb ? fb : close0;
   const d = menuDrawer(area, cartOpen, onClose, wide);
   // one page replacing another (the old one is still on screen while this one is first drawn): the frame stays put and only the content fades in, no flash of the menu
@@ -35,15 +30,15 @@ export function Panel({ area, title, sub, onClose: close0, action, head, childre
   // in the head, Cancel is already on the left: a window's own Cancel button is left out there
   const flat = (n: ReactNode): ReactNode[] => Children.toArray(n).flatMap(c => isValidElement(c) && c.type === Fragment ? flat((c.props as { children?: ReactNode }).children) : [c]);
   const headAct = inHead ? flat(action).filter(c => !(isValidElement(c) && (c.props as { children?: ReactNode }).children === "Cancel")) : null;
-  const T = box ? DialogTitle : DrawerTitle, D = box ? DialogDescription : DrawerDescription;
+  const T = pop ? DialogTitle : DrawerTitle, D = pop ? DialogDescription : DrawerDescription;
   const headEl = (
-    <div className={cx("grid grid-cols-[minmax(0,1fr)_minmax(0,auto)_minmax(0,1fr)] items-center gap-x-3 border-b border-gray-200 bg-gray-50 px-3 py-2 dark:border-gray-900 dark:bg-gray-900/60", box ? "rounded-t-xl" : "-mx-6 -mt-6 mb-1 rounded-t-lg")}>
+    <div className={cx("grid grid-cols-[minmax(0,1fr)_minmax(0,auto)_minmax(0,1fr)] items-center gap-x-3 border-b border-gray-200 bg-gray-50 px-3 py-2 dark:border-gray-900 dark:bg-gray-900/60", pop ? "rounded-t-xl" : "-mx-6 -mt-6 mb-1 rounded-t-lg")}>
       <div className="flex min-w-max items-center">
         {bar ? null : <Button variant="ghost" onClick={onClose} className="h-11 gap-1 px-3 text-base font-medium text-blue-600 hover:bg-transparent dark:text-blue-500 hover:dark:bg-transparent">
           {back ? <><RiArrowLeftSLine className="-ms-1 size-5" aria-hidden="true" />{back}</> : "Cancel"}</Button>}
       </div>
       <div className="flex min-w-0 flex-col items-center">
-        <T className="flex min-w-0 max-w-full items-center gap-2 text-base font-semibold text-gray-900 dark:text-gray-50"><TitleIcon name={titleIcon(title, icon)} /><span className="truncate">{title}</span></T>
+        <T className="flex min-w-0 max-w-full items-center gap-2 text-base font-semibold text-gray-900 dark:text-gray-50"><span className="truncate">{title}</span></T>
         {sub ? <D className="truncate text-xs text-gray-500 dark:text-gray-400">{sub}</D> : null}
       </div>
       <div className={cx("flex min-w-max items-center justify-end gap-1", inHead && HEAD_ACT)}>{head}{headAct}</div>{/* head: controls beside the title (e.g. the Orders page's dates) */}
@@ -57,7 +52,7 @@ export function Panel({ area, title, sub, onClose: close0, action, head, childre
     const x = (r.left - br.left) / k, y = (r.bottom - br.top) / k, w = r.width / k, W = Math.min(bw, VW * 0.92);
     const left = Math.max(8, Math.min(VW - W - 8, x + w / 2 - W / 2)), top = Math.min(y + 12, VH - 200);
     return { left, top, maxH: VH - top - 12, ax: Math.max(20, Math.min(W - 20, x + w / 2 - left)) }; })();
-  if (box) return (
+  if (pop) return (
     <Dialog open onOpenChange={o => { if (!o) onClose(); }}>
       {/* drop: a bubble under its button with an arrow pointing at it, no dimmed screen (as Foodics' Notes, Discount, Tags, Charges); its rows are a list */}
       <DialogContent ref={setWinEl} data-win data-bubble={at ? "" : undefined} tabIndex={-1} aria-describedby={undefined} onOpenAutoFocus={e => e.preventDefault()}
@@ -76,7 +71,7 @@ export function Panel({ area, title, sub, onClose: close0, action, head, childre
     <Drawer {...d.root}>
       <DrawerContent {...d.content} ref={setWinEl} data-win tabIndex={-1} aria-describedby={undefined}>
         {headEl}
-        <DrawerBody data-panel-body className={cx("min-h-0 overflow-y-auto", className)}>{children}</DrawerBody>
+        <DrawerBody data-panel-body className={cx("min-h-0 overflow-y-auto", className)}>{box ? <div className="mx-auto w-full" style={{ maxWidth: bw }}>{children}</div> : children}</DrawerBody>
         {action && !inHead ? <DrawerFooter className="items-center gap-3 [&>button]:h-14 [&>button]:min-w-36 [&>button]:px-7 [&>button]:text-base">{action}</DrawerFooter> : null}
       </DrawerContent>
     </Drawer>);

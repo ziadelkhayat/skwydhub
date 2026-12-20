@@ -168,7 +168,7 @@ export function TillDialog({ x, onDone }: { x: Ctx; onDone: (msg?: string) => vo
             <div className="grid grid-cols-2 gap-2">
               {[["Orders", String(sales.filter(o => o.status === "closed").length)], ["Net sales", cur(sales.reduce((a, o) => a + (+o.total || 0) - (+o.tax || 0), 0))], ["Opening cash", cur(+sh.openingCash || 0)], ["Expected cash", cur(expectedCash(x, sh))]].map(([l, r]) => <Stat key={l} l={l} v={r} />)}
             </div></div> : null}{label}<PadBubble onKey={pad(setV)} dot>{amt}</PadBubble></div>;
-        const col = <div className={cx("mx-auto space-y-3", sh ? "w-[min(300px,38dvh)]" : "w-full")}>{/* closing: the amount and keypad on the left, the shift's figures on the right */}{label}{amt}<NumPad onKey={pad(setV)} dot /></div>;
+        const col = <div className={cx("mx-auto space-y-3", sh ? "w-[min(300px,38dvh)]" : "w-full")}>{/* closing: the amount and keypad on the left, the shift's figures on the right */}{sh ? label : null}{amt}<NumPad onKey={pad(setV)} dot /></div>;
         return sh ? <div className="grid grid-cols-[min(300px,38dvh)_minmax(0,1fr)] items-start gap-6">{col}<div className="space-y-3"><p className="text-sm text-gray-500 dark:text-gray-400">Opened by {sh.cashier || "—"} at {new Date(sh.openedAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</p>
             <div className="grid grid-cols-2 gap-2">
               {[["Orders", String(sales.filter(o => o.status === "closed").length)], ["Net sales", cur(sales.reduce((a, o) => a + (+o.total || 0) - (+o.tax || 0), 0))], ["Opening cash", cur(+sh.openingCash || 0)], ["Expected cash", cur(expectedCash(x, sh))]].map(([l, r]) => <Stat key={l} l={l} v={r} />)}

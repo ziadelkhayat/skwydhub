@@ -1,6 +1,7 @@
 "use no memo"; // the POS code relies on checks the React Compiler would skip (it treats x! as never null), so it runs without the compiler
 // The windows the register opens over the sale, from Tremor: modifiers, variants, a number (open price, table…), a cart line's note / discount.
 // Same rules as modpick.js: min/max per modifier, free options, repeatable options, a note on the item.
+import { createPortal } from "react-dom";
 import { RiAddLine, RiCheckLine, RiDeleteBack2Line, RiDeleteBinLine, RiRestaurantLine, RiSubtractLine } from "@remixicon/react";
 import { Badge } from "@/components/tremor/Badge";
 import { Button } from "@/components/tremor/Button";
@@ -243,7 +244,7 @@ export function NumPad({ onKey, dot }: { onKey: (k: string) => void; dot?: boole
   const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", dot ? "." : "c", "0", "b"];
   // finger-sized square keys, white with light numbers (after the Foodics Cashier app); the same pad everywhere (POS and Call Center),
   // as wide as its column so it lines up with the buttons under it
-  return <div className="mx-auto grid w-full max-w-[min(330px,40dvh)] grid-cols-3 gap-2.5">{/* shrinks with a short screen so the window never scrolls */}{keys.map(k => <Button type="button" key={k} variant="secondary" aria-label={k === "c" ? "Clear" : k === "b" ? "Delete" : k} onClick={() => onKey(k)}
+  return <div className="mx-auto grid w-full grid-cols-3 gap-2.5">{/* shrinks with a short screen so the window never scrolls */}{keys.map(k => <Button type="button" key={k} variant="secondary" aria-label={k === "c" ? "Clear" : k === "b" ? "Delete" : k} onClick={() => onKey(k)}
     className="aspect-square h-auto w-full rounded-lg border-gray-200 p-0 text-2xl font-normal text-gray-700 shadow-xs active:bg-gray-100 dark:border-gray-800 dark:text-gray-200 dark:active:bg-gray-900">
     {k === "b" ? <RiDeleteBack2Line className="size-7" aria-hidden="true" /> : k === "c" ? <span className="text-xl">C</span> : k}</Button>)}</div>;
 }
@@ -269,7 +270,7 @@ export function PadBubble({ children, onKey, dot, className, footer }: { childre
 
 // an open discount's or charge's value: a Tremor Popover at the tile that was tapped (its box, the keypad, Cancel / Add).
 // grid: the tiles' grid (each tile in a wrapper with data-tile={id})
-export function TileAsk({ grid, id, children, onKey, dot, footer, onClose, onEnter }: { grid: RefObject<HTMLDivElement | null>; id: string; children: ReactNode; onKey: (k: string) => void; dot?: boolean; footer?: ReactNode; onClose: () => void; onEnter?: () => void }) {
+export function TileAsk({ grid, id, children, onKey, dot, footer, onClose, onEnter, slot }: { slot?: HTMLElement | null; grid: RefObject<HTMLDivElement | null>; id: string; children: ReactNode; onKey: (k: string) => void; dot?: boolean; footer?: ReactNode; onClose: () => void; onEnter?: () => void }) {
   const [tile, setTile] = useState<HTMLElement | null>(null), keyRef = useRef(onKey), enterRef = useRef(onEnter), touch = touchUI();
   useLayoutEffect(() => { keyRef.current = onKey; enterRef.current = onEnter; });
   // eslint-disable-next-line react-hooks/set-state-in-effect -- the tapped tile is found on the page once it is drawn
@@ -282,6 +283,8 @@ export function TileAsk({ grid, id, children, onKey, dot, footer, onClose, onEnt
     const h = (e: KeyboardEvent) => { const t = e.target as HTMLElement; if (t?.closest("input, textarea, select, [contenteditable]") || e.ctrlKey || e.metaKey || e.altKey) return;
       const k = /^[0-9]$/.test(e.key) ? e.key : e.key === "." || e.key === "," ? (dot ? "." : "") : e.key === "Backspace" ? "b" : e.key === "Delete" ? "c" : ""; if (k) { e.preventDefault(); keyRef.current(k); } };
     window.addEventListener("keydown", h); return () => window.removeEventListener("keydown", h); }, [touch, dot]);
+  // slot: drawn inside the window, in the place kept for it beside the list (as Foodics), not in a bubble over it
+  if (slot !== undefined) return slot ? createPortal(<div data-keys className="space-y-2.5">{children}{touch ? <NumPad onKey={onKey} dot={dot} /> : null}{footer}</div>, slot) : null;
   if (!tile) return null;
   // a Tremor Popover at the tile (under it, or above when there's no room); a tap outside closes it, a tap on another tile switches to that one
   return (

@@ -75,7 +75,7 @@ export function Tile({ o, onOpen, onDriver, onDispatch, badge, foot }: { o: Row;
 }
 
 // as on the Android POS: a delivery being prepared has Assign Driver and Dispatch on its tile; Drivers and + New Order at the top
-export function PDBoard({ x: x0, onOpen, onClose, area, onDriver, onNew, onDrivers }: { x: Ctx; onOpen: (o: Row) => void; onClose: () => void; area: { cartW: string }; onDriver?: (o: Row) => void; onNew?: () => void; onDrivers?: () => void }) {   // area: in the menu's place (the cart stays on the left), like Orders
+export function PDBoard({ x: x0, onOpen, onClose, area, onDriver, onDrivers }: { x: Ctx; onOpen: (o: Row) => void; onClose: () => void; area: { cartW: string }; onDriver?: (o: Row) => void; onNew?: () => void; onDrivers?: () => void }) {   // area: in the menu's place (the cart stays on the left), like Orders
   const { S, write } = useStore(), x: Ctx = { ...x0, S };
   const dispatch = (o: Row) => { const now = new Date().toISOString(); write("orders", o.id, { dispatchedAt: now, updatedAt: now }); note("Order " + ordRef(o) + " dispatched" + (o.driverName ? " with " + o.driverName : "")); };
   const l = today(x).filter(o => ["pickup", "takeaway", "delivery"].includes(o.type)).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
@@ -92,9 +92,9 @@ export function PDBoard({ x: x0, onOpen, onClose, area, onDriver, onNew, onDrive
         </div></section>; })}
     </div>;
   // on the register: a window in the menu's place, framed like Tables and the other windows
-  const top = <>{onDrivers ? <Button variant="secondary" className="h-14 rounded-md px-5 text-base" onClick={onDrivers}>Drivers</Button> : null}
-    {onNew ? <Button className="h-14 rounded-md px-5 text-base" onClick={onNew}>+ New Order</Button> : null}</>;
-  return <Panel area={area} onClose={onClose} back="Back" title="Pickup & Delivery" action={onDrivers || onNew ? <div className="flex shrink-0 items-center gap-2">{top}</div> : undefined} className="flex flex-col overflow-hidden p-0">{cols}</Panel>;
+  // Drivers at the top right, as blue text (as Foodics); a new order starts from New on the bottom bar
+  const drv = onDrivers ? <Button variant="ghost" onClick={onDrivers} className="h-11 shrink-0 gap-1.5 px-3 text-base font-bold text-blue-600 dark:text-blue-500"><RiEBike2Line className="size-5" aria-hidden="true" />Drivers</Button> : null;
+  return <Panel area={area} onClose={onClose} back="Back" title="Pickup & Delivery" head={drv} className="flex flex-col overflow-hidden p-0">{cols}</Panel>;
 }
 
 const isoD = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
