@@ -13,7 +13,6 @@ import { useStore } from "../lib/store-lib";
 import type { Data } from "../lib/db";
 import { chargeList, normPhone, phoneVariants, DEC, dsAll, dsCalc, dsHere, type Ctx, type CouponRef, type Disc, type Line, type LineDisc, giftCode, type GiftType } from "../lib/pos";
 import { Sheet, STEP_BTN, TileAsk } from "./Pickers";
-import { DropMenu } from "./DropMenu";
 import { Keyboard, Label, Panel, Pick, Seg, PICK_LIST } from "./Touch";
 import { AreaCtx, touchUI } from "./touch-lib";
 import { StatusDot } from "./StatusDot";
@@ -248,19 +247,24 @@ function ChargesWin({ list, cur, picked, open, area, onDone }: { list: any[]; cu
 export function NotesPop({ init, area, onDone, keys = true }: { init: { receipt: string; kitchen: string }; area: { cartW: string }; onDone: (v: { receipt: string; kitchen: string } | null) => void; keys?: boolean }) {   // keys: false = typed on a real keyboard (the Call Center), no on-screen keyboard
   const [which, setWhich] = useState<"kitchen" | "receipt">("kitchen"), [n, setN] = useState(init), t = n[which], [kb, setKb] = useState(false);   // the keyboard opens when the note is touched
   const key = (k: string) => setN(m => ({ ...m, [which]: k === "\b" ? m[which].slice(0, -1) : (m[which] + k).slice(0, 300) }));
-  // on the register (as Foodics): first a small menu under Notes (Kitchen Notes, Receipt Notes), then that one note on its own with Cancel and Save
-  const [step, setStep] = useState<"menu" | "edit">(keys ? "menu" : "edit");
-  const short = (v: string) => (v ? (v.length > 14 ? v.slice(0, 14) + "…" : v) : "");
-  if (step === "menu") return <DropMenu page="Notes" onClose={() => onDone(null)} items={[
-    { label: "Kitchen Notes", value: short(init.kitchen || ""), go: () => { setWhich("kitchen"); setStep("edit"); setKb(true); } },
-    { label: "Receipt Notes", value: short(init.receipt || ""), go: () => { setWhich("receipt"); setStep("edit"); setKb(true); } }]} />;
-  if (keys) { const ttl = which === "kitchen" ? "Kitchen Notes" : "Receipt Notes";
-    return (
-      <Panel area={area} box={460} title={ttl} onClose={() => onDone(null)}
-        action={<Button disabled={t.trim() === (init[which] || "").trim()} onClick={() => onDone({ ...init, [which]: t.trim() } as { receipt: string; kitchen: string })}>Save</Button>} className="flex flex-col gap-3 p-3">
-        <Textarea autoCapitalize="sentences" value={t} inputMode="none" onFocus={() => setKb(true)} onClick={() => setKb(true)} onChange={e => setN(m => ({ ...m, [which]: e.target.value }))} placeholder="Type the note" aria-label={ttl} className="min-h-24 border-0 text-base shadow-none" />
-        {kb ? <Keyboard value={t} onKey={k => (k === "\n" ? setKb(false) : key(k))} /> : null}
-      </Panel>); }
+  // on the register: one Notes page, Kitchen Notes and Receipt Notes as a list, the picked one's note typed under them; Save keeps both
+  const changed = n.kitchen.trim() !== (init.kitchen || "").trim() || n.receipt.trim() !== (init.receipt || "").trim();
+  if (keys) return (
+    <Panel area={area} title="Notes" onClose={() => onDone(null)}
+      action={<Button disabled={!changed} onClick={() => onDone({ kitchen: n.kitchen.trim(), receipt: n.receipt.trim() })}>Save</Button>} className="flex flex-col gap-4">
+      <ul className="-mx-6 -mt-4 divide-y divide-gray-200 border-b border-gray-200 dark:divide-gray-800 dark:border-gray-800">{(["kitchen", "receipt"] as const).map(k => <li key={k}>
+        <Button type="button" variant="ghost" aria-pressed={which === k} onClick={() => { setWhich(k); setKb(true); }}
+          className="flex h-16 w-full items-center justify-start gap-4 rounded-none px-6 text-lg font-normal text-gray-900 dark:text-gray-50">
+          <span className="min-w-0 flex-1 truncate text-left">{k === "kitchen" ? "Kitchen Notes" : "Receipt Notes"}</span>
+          {n[k] ? <span className="max-w-[45%] shrink-0 truncate text-base text-gray-500 dark:text-gray-400">{n[k]}</span> : null}
+          <span className="flex size-6 shrink-0 items-center justify-center">{which === k ? <RiCheckLine className="size-6 text-blue-600 dark:text-blue-500" aria-hidden="true" /> : null}</span></Button></li>)}</ul>
+      <div className="relative">
+        <Textarea autoCapitalize="sentences" value={t} inputMode="none" onFocus={() => setKb(true)} onClick={() => setKb(true)} onChange={e => setN(m => ({ ...m, [which]: e.target.value }))}
+          placeholder={which === "kitchen" ? "Type the kitchen note" : "Type the receipt note"} aria-label={which === "kitchen" ? "Kitchen note" : "Receipt note"} className="min-h-28 text-base" />
+        {t ? <Button type="button" variant="ghost" onClick={() => setN(m => ({ ...m, [which]: "" }))} className="absolute right-2 top-2 rounded-lg text-red-600 dark:text-red-500">Clear</Button> : null}
+      </div>
+      {kb ? <Keyboard value={t} onKey={k => (k === "\n" ? setKb(false) : key(k))} /> : null}
+    </Panel>);
   return (
     <Panel area={area} box={460} drop title="Notes" onClose={() => onDone(null)}
       action={<Button disabled={n.kitchen.trim() === (init.kitchen || "").trim() && n.receipt.trim() === (init.receipt || "").trim()} onClick={() => onDone({ kitchen: n.kitchen.trim(), receipt: n.receipt.trim() })} className="h-12 shrink-0 gap-2 px-6 text-base">Save</Button>} className="flex flex-col gap-4">

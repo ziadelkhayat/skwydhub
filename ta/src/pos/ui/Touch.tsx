@@ -15,7 +15,7 @@ import { createPortal } from "react-dom";
 import { FnBack, menuDrawer, type TIcon, touchUI } from "./touch-lib";
 
 
-export function Panel({ area, title, sub, onClose: close0, action, head, children, className, cartOpen, back: back0, box, top, drop, bar, full }: { full?: boolean; area: { cartW: string; top?: number; bottom?: number; bg?: string }; title: ReactNode; sub?: ReactNode; onClose: () => void; action?: ReactNode; head?: ReactNode; children: ReactNode; className?: string; cartOpen?: boolean; back?: string; icon?: TIcon; box?: number | boolean; top?: boolean; drop?: boolean; bar?: { done: () => void; off?: boolean; label?: string } }) {
+export function Panel({ area, title, sub, onClose: close0, action, head, children, className, cartOpen, back: back0, box, drop, bar, full }: { full?: boolean; area: { cartW: string; top?: number; bottom?: number; bg?: string }; title: ReactNode; sub?: ReactNode; onClose: () => void; action?: ReactNode; head?: ReactNode; children: ReactNode; className?: string; cartOpen?: boolean; back?: string; icon?: TIcon; box?: number | boolean; top?: boolean; drop?: boolean; bar?: { done: () => void; off?: boolean; label?: string } }) {
   // a page (not a small box): the whole screen, with ‹ Back (as Foodics); one that keeps the cart in view (cartOpen) stays beside it
   // every window opens over the whole menu side (the cart stays in view); only the dropdowns (drop: Discount, Charges, Tags) are bubbles
   // every window, dropdowns too, is a page over the menu side (the cart stays in view)
@@ -27,7 +27,7 @@ export function Panel({ area, title, sub, onClose: close0, action, head, childre
   const [winEl, setWinEl] = useState<HTMLDivElement | null>(null), win = useMemo(() => ({ current: winEl }), [winEl]); useWinKeys(win, onClose);
   // the head (after the Foodics Cashier app): Cancel (or ‹ Back) on the left in blue, the title in the middle, and on the right its own
   // controls, or (box / top) the window's Save / Apply / Done as blue text (a red one for Remove / Delete)
-  const inHead = !!(box || top) && !!action;
+  const inHead = !!action;   // a page's actions (Save, Done…) always at the top right, as Foodics, never under the keyboard
   // in the head, Cancel is already on the left: a window's own Cancel button is left out there
   const flat = (n: ReactNode): ReactNode[] => Children.toArray(n).flatMap(c => isValidElement(c) && c.type === Fragment ? flat((c.props as { children?: ReactNode }).children) : [c]);
   const headAct = inHead ? flat(action).filter(c => !(isValidElement(c) && (c.props as { children?: ReactNode }).children === "Cancel")) : null;

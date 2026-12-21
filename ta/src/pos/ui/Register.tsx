@@ -785,14 +785,14 @@ export function Register() {
             ...((discLines.length ? discLines.some(i => cart[i]?.disc || cart[i]?.discs?.length) : !!disc) ? [{ label: "Clear", red: true, go: () => {
               if (discLines.length) lineDone(discLines.map(i => ({ idx: i, disc: 0, discs: [] }))); else { setDisc(null); setPop(null); } } }] : [])]} />
         : pop === "Discount" && (discStep === "amt" || discStep === "pct") ? <NumberAsk title={discStep === "pct" ? "Enter discount percent" : "Enter discount amount"} money={discStep === "amt" ? cur : undefined}
-            onDone={v => { if (v == null || v <= 0) { setPop(null); setDiscLines([]); return; } const pct = discStep === "pct", val = pct ? Math.min(100, v) : v;
+            onDone={v => { if (v == null) { setDiscStep("menu"); return; } if (v <= 0) { setPop(null); setDiscLines([]); return; } const pct = discStep === "pct", val = pct ? Math.min(100, v) : v;
               if (discLines.length) lineDone(discLines.filter(i => cart[i]).map(i => { const F = cart[i].price * cart[i].qty, d = +(pct ? F * val / 100 : Math.min(val, F)).toFixed(3);
                 return { idx: i, disc: d, discs: [pct ? { name: "Discount", pct: val } : { name: "Discount", amt: d }] }; }));
               else { setDisc({ type: pct ? "pct" : "amt", value: val, name: "Discount" }); setPop(null); } }} />
         : pop === "Discount" ? <DiscountPop x={x} cart={cart} cur={cur} sym={sym} allowPct={allowPct} allowAmt={allowAmt} init={disc} area={area} coupon={couponCheck} phone={live_eo?.phone || cust.phone}
           lines={discLines.filter(i => cart[i] && !cart[i].giftCard).map(i => ({ idx: i, name: cart[i].name, qty: cart[i].qty, price: cart[i].price, disc: cart[i].disc, discPct: cart[i].discPct, discs: cart[i].discs }))}
           onLineDone={lineDone}
-          onDone={d => { setPop(null); setDiscLines([]); if (d !== undefined) setDisc(d); }} />
+          onDone={d => { if (d === undefined) return setDiscStep("menu"); setPop(null); setDiscLines([]); setDisc(d); }} />
         : pop === "Charges" ? <ChargesPop x={x} cur={cur} picked={picked} open={openCh} area={area} onDone={r => { setPop(null); if (r) { setPicked(r.picked); setOpenCh(r.open); } }} />
         : pop === "Notes" ? <NotesPop init={notes} area={area} onDone={r => { setPop(null); if (r) setNotes(r); }} /> : null}
       <FnBack.Provider value={fromFn ? fnPage : null}>{dlg}</FnBack.Provider>
