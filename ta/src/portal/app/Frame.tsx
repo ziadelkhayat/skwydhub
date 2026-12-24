@@ -1,9 +1,10 @@
 // The app frame: the Tremor Dashboard template's sidebar (lg+) and top bar with a drawer (smaller screens),
 // with Skwyd's pages, the business on top and the signed-in person at the bottom.
-import type { ComponentType, ReactNode } from "react";
+import { useState, type ComponentType, type ReactNode } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router";
 import { useTheme } from "next-themes";
 import {
+  RiCloseLine, RiMenuLine,
   RiArchive2Line, RiCustomerService2Line, RiMegaphoneLine, RiStore2Line, RiBarChartBoxLine, RiBookOpenLine, RiComputerLine, RiGroupLine, RiHome2Line, RiLogoutBoxRLine,
   RiMoonLine, RiMore2Fill, RiSettings5Line, RiShoppingBag3Line, RiSunLine, RiGlobalLine, RiApps2Line, RiTeamLine, RiCalendarEventLine, RiUserLine, RiBankCardLine,
 } from "@remixicon/react";
@@ -126,18 +127,27 @@ function Me({ compact }: { compact?: boolean }) {
 }
 
 export default function Frame() {
+  // a phone (narrower than 640px): the sidebar folds away behind a menu button and slides in over the page; it closes when a page is picked
+  const loc = useLocation(), [openAt, setOpenAt] = useState<string | null>(null), open = openAt === loc.pathname;
+  const setOpen = (v: boolean) => setOpenAt(v ? loc.pathname : null);
   return (
     <div className="font-inter min-h-dvh overflow-y-scroll scroll-auto antialiased selection:bg-blue-100 selection:text-blue-700 dark:bg-gray-950">
       <div className="w-full">
-        {/* sidebar: always shown and fixed on the left, at every screen size (as Foodics) */}
-        <nav className="fixed inset-y-0 left-0 z-50 flex w-40 flex-col sm:w-56 lg:w-72">
-          <aside className="flex grow flex-col gap-y-5 overflow-y-auto border-r border-gray-200 bg-gray-100 p-2 sm:p-4 dark:border-gray-800 dark:bg-gray-925">{/* grey, as Foodics; the open page on a darker grey */}
-            <Business />
+        <div className="sticky top-0 z-40 flex h-14 items-center gap-2 border-b border-gray-200 bg-gray-100 px-2 sm:hidden dark:border-gray-800 dark:bg-gray-925">
+          <Button variant="ghost" aria-label="Open the menu" aria-expanded={open} onClick={() => setOpen(true)} className="p-2"><RiMenuLine className="size-6" aria-hidden="true" /></Button>
+          <span className="min-w-0 flex-1"><Business /></span>
+        </div>
+        {open ? <div className="fixed inset-0 z-40 bg-black/40 sm:hidden" aria-hidden="true" onClick={() => setOpen(false)} /> : null}
+        {/* sidebar: fixed on the left from a tablet up (grey, as Foodics); on a phone only while open */}
+        <nav className={cx("fixed inset-y-0 left-0 z-50 w-72 flex-col transition-transform sm:flex sm:w-56 sm:translate-x-0 lg:w-72", open ? "flex translate-x-0" : "hidden -translate-x-full")}>
+          <aside className="flex grow flex-col gap-y-5 overflow-y-auto border-r border-gray-200 bg-gray-100 p-4 dark:border-gray-800 dark:bg-gray-925">
+            <div className="flex items-center gap-2"><span className="min-w-0 flex-1"><Business /></span>
+              <Button variant="ghost" aria-label="Close the menu" onClick={() => setOpen(false)} className="p-2 sm:hidden"><RiCloseLine className="size-5" aria-hidden="true" /></Button></div>
             <NavList />
             <div className="mt-auto"><Me /></div>
           </aside>
         </nav>
-        <main className="pl-40 sm:pl-56 lg:pl-72">
+        <main className="sm:pl-56 lg:pl-72">
           <div className="min-w-0 p-3 sm:px-6 sm:pb-10 sm:pt-7 lg:px-10"><Outlet /></div>
         </main>
       </div>
